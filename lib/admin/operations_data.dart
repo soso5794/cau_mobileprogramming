@@ -1,3 +1,4 @@
+import '../group_merge/merge_model.dart';
 import '../community/community_data.dart';
 import '../members/member_models.dart';
 
@@ -53,6 +54,7 @@ class OperationsData {
     List<RankingEntry>? rankings,
     List<RecruitmentPreview>? posts,
     List<OperationLog> logs = const [],
+    List<MergeRequest> mergeRequests = const [],
   }) : rankings = List.unmodifiable(
          rankings ??
              const [
@@ -68,10 +70,12 @@ class OperationsData {
              ],
        ),
        posts = List.unmodifiable(posts ?? demoRecruitments),
-       logs = List.unmodifiable(logs);
+       logs = List.unmodifiable(logs),
+       mergeRequests = List.unmodifiable(mergeRequests);
   final List<RankingEntry> rankings;
   final List<RecruitmentPreview> posts;
   final List<OperationLog> logs;
+  final List<MergeRequest> mergeRequests;
   List<RankingEntry> get sortedRankings => [...rankings]
     ..sort((a, b) {
       final byCount = b.count.compareTo(a.count);
@@ -82,9 +86,11 @@ class OperationsData {
     String target, {
     List<RankingEntry>? rankings,
     List<RecruitmentPreview>? posts,
+    List<MergeRequest>? mergeRequests,
   }) => OperationsData(
     rankings: rankings ?? this.rankings,
     posts: posts ?? this.posts,
+    mergeRequests: mergeRequests ?? this.mergeRequests,
     logs: [
       OperationLog(action: action, target: target, at: DateTime.now()),
       ...logs,
@@ -94,6 +100,7 @@ class OperationsData {
     'rankings': rankings.map((e) => e.toJson()).toList(),
     'posts': posts.map((e) => e.toJson()).toList(),
     'logs': logs.map((e) => e.toJson()).toList(),
+    'mergeRequests': mergeRequests.map((e) => e.toJson()).toList(),
   };
   factory OperationsData.fromJson(Map<String, dynamic> j) => OperationsData(
     rankings: (j['rankings'] as List)
@@ -105,6 +112,7 @@ class OperationsData {
               RecruitmentPreview.fromJson(Map<String, dynamic>.from(e as Map)),
         )
         .toList(),
+    mergeRequests: (j['mergeRequests'] as List? ?? []).map((e) => MergeRequest.fromJson(Map<String,dynamic>.from(e as Map))).toList(),
     logs: (j['logs'] as List? ?? [])
         .map((e) => OperationLog.fromJson(Map<String, dynamic>.from(e as Map)))
         .toList(),

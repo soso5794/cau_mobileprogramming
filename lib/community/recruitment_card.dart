@@ -1,3 +1,4 @@
+import '../group_merge/merge_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../models/sport_icons.dart';
@@ -64,7 +65,7 @@ class RecruitmentCard extends StatelessWidget {
                     visualDensity: VisualDensity.compact,
                   ),
                   Chip(
-                    label: Text(post.people),
+                    label: Text(post.peopleLabel),
                     visualDensity: VisualDensity.compact,
                   ),
                 ],
@@ -89,7 +90,7 @@ class RecruitmentDetailScreen extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Chip(
-          label: Text(post.isDemo ? '예시 모집 · 실제 신청 불가' : '${post.sourceLabel} · 참가 신청 준비 중'),
+          label: Text(post.isDemo ? '예시 모집 · 실제 신청 불가' : post.merged ? '병합 확정 · 모집 종료' : post.isMemberPost && post.recruitmentInput != null ? '회원 등록 · 기기 내 참가' : '${post.sourceLabel} · 참가 신청 준비 중'),
         ),
         const SizedBox(height: 16),
         Text(
@@ -99,7 +100,7 @@ class RecruitmentDetailScreen extends StatelessWidget {
           ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 20),
-        Text('${post.sport} · ${post.people}'),
+        Text('${post.sport} · ${post.peopleLabel}'),
         const SizedBox(height: 12),
         Text(
           '일시  ${post.time}\n장소  ${post.place}\n모집 조건  ${post.condition}',
@@ -126,11 +127,11 @@ class RecruitmentDetailScreen extends StatelessWidget {
           post.isDemo
               ? '화면 확인용 모집글입니다. 일정·장소는 실제 모임이나 예약을 의미하지 않으며, 참가 신청은 아직 지원하지 않아요.'
               : post.isMemberPost
-              ? '이 기기에 저장된 회원 모집글입니다. 다른 기기와 공유되지 않으며 참가 신청은 아직 지원하지 않아요.'
+              ? '이 기기에 저장된 회원 모집글입니다. 참가 및 병합 요청은 다른 기기와 공유되지 않아요.'
               : '운영자가 등록한 모집글입니다. 앱 내 참가 신청·시설 예약은 아직 지원하지 않아요.',
         ),
         const SizedBox(height: 20),
-        const FilledButton(onPressed: null, child: Text('참가 신청 준비 중')),
+        RecruitmentMergeActions(post: post),
         TextButton(
           onPressed: () =>
               context.go('/community/${AppRoutes.sportId(post.sport)}'),
