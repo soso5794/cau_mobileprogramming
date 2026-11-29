@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 
 import 'package:geolocator/geolocator.dart';
 
@@ -20,14 +21,19 @@ abstract interface class LocationService {
 /// geolocator 패키지를 사용하는 실제 구현.
 /// 권한 → 위치 서비스 → 좌표 순서로 확인하고, 실패 이유를 한국어로 알려준다.
 class GeolocatorLocationService implements LocationService {
-  const GeolocatorLocationService({
-    this.timeout = const Duration(seconds: 12),
-  });
+  const GeolocatorLocationService({this.timeout = const Duration(seconds: 12)});
   final Duration timeout;
 
   @override
   Future<GeoPoint> current() async {
     try {
+      if (kIsWeb &&
+          Uri.base.scheme != 'https' &&
+          !['localhost', '127.0.0.1', '::1'].contains(Uri.base.host)) {
+        throw const LocationFailure(
+          '현재 위치는 HTTPS 주소에서 사용할 수 있어요. 장소 검색이나 지도 선택을 이용해주세요.',
+        );
+      }
       if (!await Geolocator.isLocationServiceEnabled()) {
         throw const LocationFailure('기기의 위치 서비스(GPS)가 꺼져 있어요. 설정에서 켜주세요.');
       }
@@ -47,6 +53,12 @@ class GeolocatorLocationService implements LocationService {
           timeLimit: timeout,
         ),
       );
+      if (!position.latitude.isFinite ||
+          !position.longitude.isFinite ||
+          position.latitude.abs() > 90 ||
+          position.longitude.abs() > 180) {
+        throw const LocationFailure('위치 정보를 확인하지 못했어요. 다시 시도해주세요.');
+      }
       return GeoPoint(position.latitude, position.longitude);
     } on LocationFailure {
       rethrow;

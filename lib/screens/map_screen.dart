@@ -1,3 +1,4 @@
+import '../map/map_attribution.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:go_router/go_router.dart';
@@ -5,6 +6,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
 
 import '../map/location_service.dart';
+import '../map/resilient_tile_layer.dart';
 import '../map/place_sheet.dart';
 import '../map/recruitment_pins.dart';
 import '../map/sport_place.dart';
@@ -50,6 +52,7 @@ class _MapScreenState extends State<MapScreen> {
   RecruitmentLocation? _picked; // 검색으로 고른 장소 (빨간 핀)
   final _searchedByName = <String, RecruitmentLocation>{}; // 내 장소에서 다시 찾기용
   bool _searching = false;
+  int _searchRevision = 0;
   String? _searchMessage;
 
   @override
@@ -62,6 +65,7 @@ class _MapScreenState extends State<MapScreen> {
 
   Future<void> _runSearch() async {
     if (_searching) return;
+    final revision = ++_searchRevision;
     FocusScope.of(context).unfocus();
     setState(() {
       _searching = true;
@@ -70,19 +74,27 @@ class _MapScreenState extends State<MapScreen> {
     });
     try {
       final results = await _search.search(_query.text);
-      if (!mounted) return;
+      if (!mounted || revision != _searchRevision) return;
       setState(() {
         _results = results;
-        if (results.isEmpty) _searchMessage = '검색 결과가 없어요. 다른 장소명이나 주소로 검색해보세요.';
+        if (results.isEmpty) {
+          _searchMessage = '검색 결과가 없어요. 다른 장소명이나 주소로 검색해보세요.';
+        }
       });
     } on PlaceSearchFailure catch (e) {
-      if (mounted) setState(() => _searchMessage = e.message);
+      if (mounted && revision == _searchRevision) {
+        setState(() => _searchMessage = e.message);
+      }
     } finally {
-      if (mounted) setState(() => _searching = false);
+      if (mounted && revision == _searchRevision) {
+        setState(() => _searching = false);
+      }
     }
   }
 
   void _clearSearch() {
+    _searchRevision++;
+    _searching = false;
     _query.clear();
     setState(() {
       _results = [];
@@ -101,22 +113,24 @@ class _MapScreenState extends State<MapScreen> {
     _map.move(_latLng(location.latitude, location.longitude), 16);
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(
-        content: Text('${location.name} · 빨간 핀을 누르면 날씨와 운동 지수를 볼 수 있어요.'),
-        duration: const Duration(seconds: 3),
-      ));
+      ..showSnackBar(
+        SnackBar(
+          content: Text('${location.name} · 빨간 핀을 누르면 날씨와 운동 지수를 볼 수 있어요.'),
+          duration: const Duration(seconds: 3),
+        ),
+      );
   }
 
   /// 검색한 장소를 기존 PlaceSheet(날씨·지수·즐겨찾기)에서 쓸 수 있게 변환.
   SportPlace _asSportPlace(RecruitmentLocation location) => SportPlace(
-        id: 'search',
-        name: location.name,
-        area: location.address.isEmpty ? '검색한 장소' : location.address,
-        latitude: location.latitude,
-        longitude: location.longitude,
-        sports: SportPlaces.mapSports,
-        kind: '검색 결과',
-      );
+    id: 'search',
+    name: location.name,
+    area: location.address.isEmpty ? '검색한 장소' : location.address,
+    latitude: location.latitude,
+    longitude: location.longitude,
+    sports: SportPlaces.mapSports,
+    kind: '검색 결과',
+  );
 
   static LatLng _latLng(double lat, double lng) => LatLng(lat, lng);
 
@@ -125,6 +139,7 @@ class _MapScreenState extends State<MapScreen> {
       : distanceKm(_me!, GeoPoint(place.latitude, place.longitude));
 
   Future<void> _locate() async {
+    if (_locating) return;
     final app = context.read<AppState>();
     final messenger = ScaffoldMessenger.of(context);
     setState(() => _locating = true);
@@ -134,7 +149,7 @@ class _MapScreenState extends State<MapScreen> {
       setState(() => _me = me);
       _map.move(_latLng(me.latitude, me.longitude), 14);
     } on LocationFailure catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(e.message)));
+      if (mounted) messenger.showSnackBar(SnackBar(content: Text(e.message)));
     } finally {
       if (mounted) setState(() => _locating = false);
     }
@@ -168,15 +183,18 @@ class _MapScreenState extends State<MapScreen> {
         final app = sheetContext.watch<AppState>();
         final entries = [
           for (final sport in app.selectedSports)
-            for (final name in app.locationsOf(sport)) (sport: sport, name: name),
+            for (final name in app.locationsOf(sport))
+              (sport: sport, name: name),
         ];
         return SafeArea(
           child: ListView(
             shrinkWrap: true,
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
             children: [
-              const Text('내 운동 장소',
-                  style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900)),
+              const Text(
+                '내 운동 장소',
+                style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900),
+              ),
               const SizedBox(height: 8),
               if (entries.isEmpty)
                 const Padding(
@@ -190,9 +208,13 @@ class _MapScreenState extends State<MapScreen> {
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   leading: Icon(sportIcon(e.sport), color: sportColor(e.sport)),
-                  title: Text(e.name, style: const TextStyle(fontWeight: FontWeight.w700)),
+                  title: Text(
+                    e.name,
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
                   subtitle: Text(
-                    SportPlaces.byName(e.name) != null || _searchedByName.containsKey(e.name)
+                    SportPlaces.byName(e.name) != null ||
+                            _searchedByName.containsKey(e.name)
                         ? '${e.sport} · 지도에서 보기'
                         : '${e.sport} · 운동 분석 보기',
                   ),
@@ -247,24 +269,39 @@ class _MapScreenState extends State<MapScreen> {
             shrinkWrap: true,
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
             children: [
-              Text(pin.place,
-                  style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900)),
+              Text(
+                pin.place,
+                style: const TextStyle(
+                  fontSize: 19,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
               const SizedBox(height: 2),
-              Text('모집 중인 글 ${pin.posts.length}개',
-                  style: TextStyle(
-                      color: Theme.of(sheetContext).colorScheme.onSurfaceVariant)),
+              Text(
+                '모집 중인 글 ${pin.posts.length}개',
+                style: TextStyle(
+                  color: Theme.of(sheetContext).colorScheme.onSurfaceVariant,
+                ),
+              ),
               const SizedBox(height: 8),
               for (final post in pin.posts)
                 Card(
                   margin: const EdgeInsets.only(bottom: 8),
                   child: ListTile(
                     key: ValueKey('map-post-${post.id}'),
-                    leading: Icon(sportIcon(post.sport), color: sportColor(post.sport)),
-                    title: Text(post.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontWeight: FontWeight.w800)),
-                    subtitle: Text('${post.time}\n${post.people} · ${post.sourceLabel}'),
+                    leading: Icon(
+                      sportIcon(post.sport),
+                      color: sportColor(post.sport),
+                    ),
+                    title: Text(
+                      post.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontWeight: FontWeight.w800),
+                    ),
+                    subtitle: Text(
+                      '${post.time}\n${post.people} · ${post.sourceLabel}',
+                    ),
                     isThreeLine: true,
                     trailing: const Icon(Icons.chevron_right_rounded),
                     onTap: () {
@@ -274,39 +311,46 @@ class _MapScreenState extends State<MapScreen> {
                   ),
                 ),
               const SizedBox(height: 4),
-              Row(children: [
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: () {
-                      Navigator.of(sheetContext).pop();
-                      _open(SportPlace(
-                        id: 'posts',
-                        name: pin.place,
-                        area: '모집글 장소',
-                        latitude: pin.latitude,
-                        longitude: pin.longitude,
-                        sports: SportPlaces.mapSports.contains(pin.mainSport)
-                            ? [pin.mainSport]
-                            : SportPlaces.mapSports,
-                        kind: '모집 장소',
-                      ));
-                    },
-                    icon: const Icon(Icons.wb_sunny_outlined),
-                    label: const Text('이곳 날씨'),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: () {
+                        Navigator.of(sheetContext).pop();
+                        _open(
+                          SportPlace(
+                            id: 'posts',
+                            name: pin.place,
+                            area: '모집글 장소',
+                            latitude: pin.latitude,
+                            longitude: pin.longitude,
+                            sports:
+                                SportPlaces.mapSports.contains(pin.mainSport)
+                                ? [pin.mainSport]
+                                : SportPlaces.mapSports,
+                            kind: '모집 장소',
+                          ),
+                        );
+                      },
+                      icon: const Icon(Icons.wb_sunny_outlined),
+                      label: const Text('이곳 날씨'),
+                    ),
                   ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: FilledButton.icon(
-                    onPressed: () {
-                      Navigator.of(sheetContext).pop();
-                      context.push(AppRoutes.recruitmentCreate(pin.mainSport));
-                    },
-                    icon: const Icon(Icons.edit_outlined),
-                    label: const Text('모집글 쓰기'),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: FilledButton.icon(
+                      onPressed: () {
+                        Navigator.of(sheetContext).pop();
+                        context.push(
+                          AppRoutes.recruitmentCreate(pin.mainSport),
+                        );
+                      },
+                      icon: const Icon(Icons.edit_outlined),
+                      label: const Text('모집글 쓰기'),
+                    ),
                   ),
-                ),
-              ]),
+                ],
+              ),
             ],
           ),
         ),
@@ -348,12 +392,19 @@ class _MapScreenState extends State<MapScreen> {
                   controller: _query,
                   textInputAction: TextInputAction.search,
                   onSubmitted: (_) => _runSearch(),
-                  onChanged: (_) => setState(() {}),
+                  onChanged: (_) => setState(() {
+                    _searchRevision++;
+                    _searching = false;
+                    _results = [];
+                    _searchMessage = null;
+                  }),
                   decoration: InputDecoration(
                     isDense: true,
                     prefixIcon: const Icon(Icons.search),
                     hintText: '장소명 또는 주소 검색',
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
                     suffixIcon: _query.text.isEmpty && _picked == null
                         ? null
                         : IconButton(
@@ -398,7 +449,11 @@ class _MapScreenState extends State<MapScreen> {
               for (final sport in chips) ...[
                 const SizedBox(width: 6),
                 ChoiceChip(
-                  avatar: Icon(sportIcon(sport), size: 18, color: sportColor(sport)),
+                  avatar: Icon(
+                    sportIcon(sport),
+                    size: 18,
+                    color: sportColor(sport),
+                  ),
                   label: Text(sport),
                   selected: _sport == sport,
                   onSelected: (_) => setState(() => _sport = sport),
@@ -443,9 +498,12 @@ class _MapScreenState extends State<MapScreen> {
                 ),
                 children: [
                   if (MapScreen.showTiles)
-                    TileLayer(
-                      urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                      userAgentPackageName: 'com.example.exercise_assist',
+                    const ResilientTileLayer(
+                      url: String.fromEnvironment(
+                        'RECRUITMENT_TILE_URL',
+                        defaultValue:
+                            'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                      ),
                     ),
                   MarkerLayer(
                     markers: [
@@ -477,7 +535,8 @@ class _MapScreenState extends State<MapScreen> {
                             alignment: Alignment.topCenter,
                             child: _PostPinMarker(
                               key: ValueKey(
-                                  'post-pin-${pin.latitude.toStringAsFixed(4)},${pin.longitude.toStringAsFixed(4)}'),
+                                'post-pin-${pin.latitude.toStringAsFixed(4)},${pin.longitude.toStringAsFixed(4)}',
+                              ),
                               pin: pin,
                               onTap: () => _openPosts(pin),
                             ),
@@ -491,19 +550,16 @@ class _MapScreenState extends State<MapScreen> {
                           child: GestureDetector(
                             key: const ValueKey('marker-search'),
                             onTap: () => _open(_asSportPlace(_picked!)),
-                            child: const Icon(Icons.location_on,
-                                size: 46, color: Color(0xFFE53935)),
+                            child: const Icon(
+                              Icons.location_on,
+                              size: 46,
+                              color: Color(0xFFE53935),
+                            ),
                           ),
                         ),
                     ],
                   ),
-                  if (MapScreen.showTiles)
-                    const RichAttributionWidget(
-                      attributions: [
-                        TextSourceAttribution('OpenStreetMap contributors'),
-                        TextSourceAttribution('검색: Geoapify'),
-                      ],
-                    ),
+                  if (MapScreen.showTiles) const MapAttribution(),
                 ],
               ),
 
@@ -572,8 +628,12 @@ class _MapScreenState extends State<MapScreen> {
                         children: [
                           ListTile(
                             dense: true,
-                            title: Text('검색 결과 ${_results.length}곳',
-                                style: const TextStyle(fontWeight: FontWeight.w800)),
+                            title: Text(
+                              '검색 결과 ${_results.length}곳',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
                             trailing: IconButton(
                               tooltip: '결과 닫기',
                               icon: const Icon(Icons.close),
@@ -585,12 +645,18 @@ class _MapScreenState extends State<MapScreen> {
                               key: ValueKey('search-result-$i'),
                               dense: true,
                               leading: const Icon(Icons.place_outlined),
-                              title: Text(r.name,
-                                  maxLines: 1, overflow: TextOverflow.ellipsis),
+                              title: Text(
+                                r.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
                               subtitle: r.address.isEmpty
                                   ? null
-                                  : Text(r.address,
-                                      maxLines: 1, overflow: TextOverflow.ellipsis),
+                                  : Text(
+                                      r.address,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
                               onTap: () => _pickResult(r),
                             ),
                         ],
@@ -642,7 +708,11 @@ class _PlaceMarker extends StatelessWidget {
               shape: BoxShape.circle,
               border: Border.all(color: Colors.white, width: 3),
               boxShadow: const [
-                BoxShadow(color: Colors.black26, blurRadius: 6, offset: Offset(0, 2)),
+                BoxShadow(
+                  color: Colors.black26,
+                  blurRadius: 6,
+                  offset: Offset(0, 2),
+                ),
               ],
             ),
             alignment: Alignment.center,
@@ -652,7 +722,11 @@ class _PlaceMarker extends StatelessWidget {
             const Positioned(
               right: -2,
               top: -2,
-              child: Icon(Icons.star_rounded, color: Color(0xFFFFC21A), size: 18),
+              child: Icon(
+                Icons.star_rounded,
+                color: Color(0xFFFFC21A),
+                size: 18,
+              ),
             ),
         ],
       ),
@@ -665,13 +739,13 @@ class _MyLocationDot extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        decoration: BoxDecoration(
-          color: const Color(0xFF2F80ED),
-          shape: BoxShape.circle,
-          border: Border.all(color: Colors.white, width: 4),
-          boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 6)],
-        ),
-      );
+    decoration: BoxDecoration(
+      color: const Color(0xFF2F80ED),
+      shape: BoxShape.circle,
+      border: Border.all(color: Colors.white, width: 4),
+      boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 6)],
+    ),
+  );
 }
 
 class _PlaceCard extends StatelessWidget {
@@ -703,18 +777,24 @@ class _PlaceCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(children: [
-                  Expanded(
-                    child: Text(
-                      place.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontWeight: FontWeight.w900),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        place.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontWeight: FontWeight.w900),
+                      ),
                     ),
-                  ),
-                  if (saved)
-                    const Icon(Icons.star_rounded, color: Color(0xFFFFC21A), size: 18),
-                ]),
+                    if (saved)
+                      const Icon(
+                        Icons.star_rounded,
+                        color: Color(0xFFFFC21A),
+                        size: 18,
+                      ),
+                  ],
+                ),
                 const SizedBox(height: 2),
                 Text(
                   distance == null
@@ -722,16 +802,25 @@ class _PlaceCard extends StatelessWidget {
                       : '${formatDistance(distance!)} · ${place.kind}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: scheme.onSurfaceVariant,
+                  ),
                 ),
                 const Spacer(),
-                Row(children: [
-                  for (final sport in place.sports)
-                    Padding(
-                      padding: const EdgeInsets.only(right: 6),
-                      child: Icon(sportIcon(sport), size: 18, color: sportColor(sport)),
-                    ),
-                ]),
+                Row(
+                  children: [
+                    for (final sport in place.sports)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 6),
+                        child: Icon(
+                          sportIcon(sport),
+                          size: 18,
+                          color: sportColor(sport),
+                        ),
+                      ),
+                  ],
+                ),
               ],
             ),
           ),
@@ -759,7 +848,11 @@ class _PostPinMarker extends StatelessWidget {
           borderRadius: BorderRadius.circular(17),
           border: Border.all(color: color, width: 2.5),
           boxShadow: const [
-            BoxShadow(color: Colors.black26, blurRadius: 6, offset: Offset(0, 2)),
+            BoxShadow(
+              color: Colors.black26,
+              blurRadius: 6,
+              offset: Offset(0, 2),
+            ),
           ],
         ),
         child: Row(
@@ -773,7 +866,10 @@ class _PostPinMarker extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.clip,
                 style: TextStyle(
-                    fontSize: 12, fontWeight: FontWeight.w900, color: color),
+                  fontSize: 12,
+                  fontWeight: FontWeight.w900,
+                  color: color,
+                ),
               ),
             ),
           ],

@@ -15,6 +15,8 @@ abstract final class AppRoutes {
   static const sports = '/sports'; // 홈 대시보드 (기존 주소 유지)
   static const match = '/match'; // 이전 링크 호환
   static const community = '/community';
+  static const mates = '/community/mates';
+  static const qrAttendance = '/community/qr';
   static const map = '/map';
   static const ranking = '/ranking';
   static const me = '/me';
@@ -68,6 +70,8 @@ abstract final class AppRoutes {
       sports,
       match,
       community,
+      mates,
+      qrAttendance,
       map,
       ranking,
       me,

@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
-import 'package:flutter/foundation.dart';
+import '../shared/shared_api.dart';
 import 'package:http/http.dart' as http;
 
 class AiTurn {
@@ -31,16 +31,9 @@ class HttpAiGateway implements AiGateway {
   }) : _client = client ?? http.Client(),
        baseUrl =
            baseUrl ??
-           Uri.parse(
-             const String.fromEnvironment(
-                   'AI_BASE_URL',
-                   defaultValue: '',
-                 ).isNotEmpty
-                 ? const String.fromEnvironment('AI_BASE_URL')
-                 : !kIsWeb && defaultTargetPlatform == TargetPlatform.android
-                 ? 'http://10.0.2.2:8787'
-                 : 'http://127.0.0.1:8787',
-           );
+           (const String.fromEnvironment('AI_BASE_URL').isNotEmpty
+               ? Uri.parse(const String.fromEnvironment('AI_BASE_URL'))
+               : accountBaseUrl());
   final http.Client _client;
   final Uri baseUrl;
   final Duration timeout;
@@ -50,7 +43,11 @@ class HttpAiGateway implements AiGateway {
       final response = await _client
           .post(
             baseUrl.resolve('/api/chat'),
-            headers: {'Content-Type': 'application/json'},
+            headers: {
+              'Content-Type': 'application/json',
+              if (ApiSession.token != null)
+                'Authorization': 'Bearer ${ApiSession.token}',
+            },
             body: jsonEncode({
               'messages': history.map((m) => m.toJson()).toList(),
             }),
@@ -58,6 +55,7 @@ class HttpAiGateway implements AiGateway {
           .timeout(timeout);
       if (response.statusCode != 200) {
         throw AiFailure(switch (response.statusCode) {
+          401 => 'AI 도우미를 이용하려면 공용 서버 계정으로 로그인해주세요.',
           503 => 'AI 서버의 OpenAI API 키 설정이 필요해요. 서버 설정 후 다시 시도해주세요.',
           429 => '요청이 많거나 API 사용 한도에 도달했어요. 잠시 후 다시 시도해주세요.',
           504 => 'AI 응답 시간이 초과됐어요. 다시 시도해주세요.',

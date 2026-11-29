@@ -1,3 +1,5 @@
+import 'package:exercise_assist/map/map_attribution.dart';
+import 'dart:async';
 import 'package:exercise_assist/map/location_service.dart';
 import 'package:exercise_assist/map/sport_place.dart';
 import 'package:exercise_assist/recruitment/place_search_service.dart';
@@ -143,16 +145,18 @@ void main() {
         final query = (jsonDecode(request.body) as Map)['query'];
         expect(query, '흑석로 84');
         return http.Response.bytes(
-          utf8.encode(jsonEncode({
-            'results': [
-              {
-                'name': '중앙대학교',
-                'address': '서울 동작구 흑석로 84',
-                'latitude': 37.5045,
-                'longitude': 126.9572,
-              },
-            ],
-          })),
+          utf8.encode(
+            jsonEncode({
+              'results': [
+                {
+                  'name': '중앙대학교',
+                  'address': '서울 동작구 흑석로 84',
+                  'latitude': 37.5045,
+                  'longitude': 126.9572,
+                },
+              ],
+            }),
+          ),
           200,
           headers: {'content-type': 'application/json'},
         );
@@ -160,16 +164,23 @@ void main() {
     );
     final app = makeApp(weatherService: FixtureWeatherService());
     await app.members.initialize();
-    await tester.pumpWidget(ChangeNotifierProvider.value(
-      value: app,
-      child: MaterialApp(home: Scaffold(body: MapScreen(searchService: service))),
-    ));
+    await tester.pumpWidget(
+      ChangeNotifierProvider.value(
+        value: app,
+        child: MaterialApp(
+          home: Scaffold(body: MapScreen(searchService: service)),
+        ),
+      ),
+    );
     await tester.pumpAndSettle();
 
     // 기존 운동 장소 마커는 그대로 있다.
     expect(find.byKey(const ValueKey('marker-cau')), findsOneWidget);
 
-    await tester.enterText(find.byKey(const ValueKey('map-search-field')), '흑석로 84');
+    await tester.enterText(
+      find.byKey(const ValueKey('map-search-field')),
+      '흑석로 84',
+    );
     await tester.tap(find.byKey(const ValueKey('map-search-button')));
     await tester.pumpAndSettle();
     expect(requests, ['/api/places/search']);
@@ -193,14 +204,93 @@ void main() {
     );
     final app = makeApp(weatherService: FixtureWeatherService());
     await app.members.initialize();
-    await tester.pumpWidget(ChangeNotifierProvider.value(
-      value: app,
-      child: MaterialApp(home: Scaffold(body: MapScreen(searchService: service))),
-    ));
-    await tester.enterText(find.byKey(const ValueKey('map-search-field')), '중앙대');
+    await tester.pumpWidget(
+      ChangeNotifierProvider.value(
+        value: app,
+        child: MaterialApp(
+          home: Scaffold(body: MapScreen(searchService: service)),
+        ),
+      ),
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('map-search-field')),
+      '중앙대',
+    );
     await tester.tap(find.byKey(const ValueKey('map-search-button')));
     await tester.pumpAndSettle();
     expect(find.textContaining('장소 검색 서버에 연결할 수 없어요'), findsOneWidget);
     expect(find.byKey(const ValueKey('marker-cau')), findsOneWidget);
   });
+  testWidgets('late search results are discarded after query changes', (
+    tester,
+  ) async {
+    MapScreen.showTiles = false;
+    final response = Completer<http.Response>();
+    final service = PlaceSearchService(
+      baseUrl: Uri.parse('http://127.0.0.1:8787'),
+      client: MockClient((_) => response.future),
+    );
+    final app = makeApp(weatherService: FixtureWeatherService());
+    await app.members.initialize();
+    await tester.pumpWidget(
+      ChangeNotifierProvider.value(
+        value: app,
+        child: MaterialApp(
+          home: Scaffold(body: MapScreen(searchService: service)),
+        ),
+      ),
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('map-search-field')),
+      '중앙대',
+    );
+    await tester.tap(find.byKey(const ValueKey('map-search-button')));
+    await tester.pump();
+    await tester.enterText(
+      find.byKey(const ValueKey('map-search-field')),
+      '잠실',
+    );
+    response.complete(
+      http.Response.bytes(
+        utf8.encode(
+          jsonEncode({
+            'results': [
+              {
+                'name': '오래된 검색 결과',
+                'address': '이전 주소',
+                'latitude': 37.5,
+                'longitude': 127.0,
+              },
+            ],
+          }),
+        ),
+        200,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('오래된 검색 결과'), findsNothing);
+    expect(find.byKey(const ValueKey('marker-cau')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+  testWidgets(
+    'map attribution stays visible at 200 percent on a narrow screen',
+    (tester) async {
+      tester.view.physicalSize = const Size(320, 600);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: MediaQuery(
+              data: MediaQueryData(textScaler: TextScaler.linear(2)),
+              child: MapAttribution(),
+            ),
+          ),
+        ),
+      );
+      expect(find.text('© OpenStreetMap contributors'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

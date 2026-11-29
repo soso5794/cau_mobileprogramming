@@ -81,8 +81,10 @@ class _PlaceSheetState extends State<PlaceSheet> {
             const SizedBox(height: 14),
 
             // ── 내 운동 장소로 저장 (종목별 토글) ──
-            const Text('내 운동 장소로 저장',
-                style: TextStyle(fontWeight: FontWeight.w800)),
+            const Text(
+              '내 운동 장소로 저장',
+              style: TextStyle(fontWeight: FontWeight.w800),
+            ),
             const SizedBox(height: 6),
             Wrap(
               spacing: 8,
@@ -91,16 +93,29 @@ class _PlaceSheetState extends State<PlaceSheet> {
                 for (final sport in place.sports)
                   FilterChip(
                     key: ValueKey('save-${place.id}-$sport'),
-                    avatar: Icon(sportIcon(sport), size: 18, color: sportColor(sport)),
+                    avatar: Icon(
+                      sportIcon(sport),
+                      size: 18,
+                      color: sportColor(sport),
+                    ),
                     label: Text(sport),
                     selected: app.locationsOf(sport).contains(place.name),
-                    onSelected: (on) {
-                      if (on) {
-                        app.addLocation(sport, place.name);
-                      } else {
-                        app.removeLocation(sport, place.name);
-                      }
-                    },
+                    onSelected: app.members.busy
+                        ? null
+                        : (on) async {
+                            final ok = on
+                                ? await app.addLocation(sport, place.name)
+                                : await app.removeLocation(sport, place.name);
+                            if (!ok && context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    app.members.error ?? '장소를 저장하지 못했어요.',
+                                  ),
+                                ),
+                              );
+                            }
+                          },
                   ),
               ],
             ),
@@ -122,15 +137,19 @@ class _PlaceSheetState extends State<PlaceSheet> {
                 }
                 if (snap.hasError || !snap.hasData) {
                   final error = snap.error;
-                  return Row(children: [
-                    Expanded(
-                      child: Text(
-                        error is WeatherFailure ? error.message : '날씨를 불러오지 못했어요.',
-                        style: TextStyle(color: scheme.error),
+                  return Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          error is WeatherFailure
+                              ? error.message
+                              : '날씨를 불러오지 못했어요.',
+                          style: TextStyle(color: scheme.error),
+                        ),
                       ),
-                    ),
-                    TextButton(onPressed: _retry, child: const Text('다시 시도')),
-                  ]);
+                      TextButton(onPressed: _retry, child: const Text('다시 시도')),
+                    ],
+                  );
                 }
                 return _WeatherSummary(forecast: snap.data!, sports: sports);
               },
@@ -171,28 +190,43 @@ class _WeatherSummary extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
 
     Widget stat(IconData icon, String value, String label) => Expanded(
-          child: Column(children: [
-            Icon(icon, size: 20, color: scheme.primary),
-            const SizedBox(height: 3),
-            Text(value, style: const TextStyle(fontWeight: FontWeight.w900)),
-            Text(label,
-                style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant)),
-          ]),
-        );
+      child: Column(
+        children: [
+          Icon(icon, size: 20, color: scheme.primary),
+          const SizedBox(height: 3),
+          Text(value, style: const TextStyle(fontWeight: FontWeight.w900)),
+          Text(
+            label,
+            style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
+          ),
+        ],
+      ),
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('지금 날씨 · ${koreanWeatherTime(now.time)} 기준',
-            style: const TextStyle(fontWeight: FontWeight.w800)),
+        Text(
+          '지금 날씨 · ${koreanWeatherTime(now.time)} 기준',
+          style: const TextStyle(fontWeight: FontWeight.w800),
+        ),
         const SizedBox(height: 8),
-        Row(children: [
-          stat(Icons.thermostat, '${now.temperature.toStringAsFixed(1)}°C', '기온'),
-          stat(Icons.umbrella_outlined,
-              '${(now.rainProbability ?? 0).round()}%', '강수확률'),
-          stat(Icons.air, '${now.wind.toStringAsFixed(1)}m/s', '바람'),
-          stat(Icons.water_drop_outlined, '${now.humidity.round()}%', '습도'),
-        ]),
+        Row(
+          children: [
+            stat(
+              Icons.thermostat,
+              '${now.temperature.toStringAsFixed(1)}°C',
+              '기온',
+            ),
+            stat(
+              Icons.umbrella_outlined,
+              '${(now.rainProbability ?? 0).round()}%',
+              '강수확률',
+            ),
+            stat(Icons.air, '${now.wind.toStringAsFixed(1)}m/s', '바람'),
+            stat(Icons.water_drop_outlined, '${now.humidity.round()}%', '습도'),
+          ],
+        ),
         const SizedBox(height: 14),
         for (final sport in sports) ...[
           _SportScoreRow(sport: sport, now: now, hours: next12),
@@ -204,7 +238,11 @@ class _WeatherSummary extends StatelessWidget {
 }
 
 class _SportScoreRow extends StatelessWidget {
-  const _SportScoreRow({required this.sport, required this.now, required this.hours});
+  const _SportScoreRow({
+    required this.sport,
+    required this.now,
+    required this.hours,
+  });
   final String sport;
   final WeatherSample now;
   final List<WeatherSample> hours;
@@ -226,14 +264,18 @@ class _SportScoreRow extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(children: [
-          Icon(sportIcon(sport), color: sportColor(sport), size: 20),
-          const SizedBox(width: 6),
-          Text(sport, style: const TextStyle(fontWeight: FontWeight.w800)),
-          const Spacer(),
-          Text('$score점 · ${grade.label}',
-              style: TextStyle(fontWeight: FontWeight.w900, color: grade.color)),
-        ]),
+        Row(
+          children: [
+            Icon(sportIcon(sport), color: sportColor(sport), size: 20),
+            const SizedBox(width: 6),
+            Text(sport, style: const TextStyle(fontWeight: FontWeight.w800)),
+            const Spacer(),
+            Text(
+              '$score점 · ${grade.label}',
+              style: TextStyle(fontWeight: FontWeight.w900, color: grade.color),
+            ),
+          ],
+        ),
         const SizedBox(height: 5),
         ClipRRect(
           borderRadius: BorderRadius.circular(6),

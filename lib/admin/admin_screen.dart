@@ -25,7 +25,11 @@ class _AdminScreenState extends State<AdminScreen> {
         context: context,
         builder: (c) => AlertDialog(
           title: Text(title),
-          content: const Text('이 기기의 저장된 데이터에서 삭제됩니다.'),
+          content: Text(
+            context.read<AppState>().members.sharedMode
+                ? '공용 서버에서 삭제되어 모든 회원에게 반영됩니다.'
+                : '이 기기의 저장된 데이터에서 삭제됩니다.',
+          ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(c, false),
@@ -74,7 +78,18 @@ class _AdminScreenState extends State<AdminScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const MemberHeading('운영자 대시보드', '이 브라우저에 저장된 데이터를 관리합니다.'),
+          MemberHeading(
+            '운영자 대시보드',
+            vm.sharedMode
+                ? '공용 서버의 회원과 운영 데이터를 관리합니다.'
+                : '이 브라우저에 저장된 데이터를 관리합니다.',
+          ),
+          if (vm.sharedMode)
+            OutlinedButton.icon(
+              onPressed: vm.busy ? null : vm.refresh,
+              icon: const Icon(Icons.refresh),
+              label: const Text('공용 데이터 새로고침'),
+            ),
           Text(
             '회원 ${vm.managedMembers.length}명 · 일정 ${vm.managedMembers.fold<int>(0, (n, p) => n + p.events.length)}개 · 모집글 ${vm.operations.posts.length}개',
           ),
@@ -199,7 +214,9 @@ class _AdminScreenState extends State<AdminScreen> {
                         children: [
                           TextButton(
                             key: Key('admin-post-${post.id}'),
-                            onPressed: vm.busy || post.isMemberPost ? null : () => postEditor(post),
+                            onPressed: vm.busy || post.isMemberPost
+                                ? null
+                                : () => postEditor(post),
                             child: const Text('수정'),
                           ),
                           TextButton(
@@ -220,7 +237,11 @@ class _AdminScreenState extends State<AdminScreen> {
               ),
           ],
           if (section == 4) ...[
-            const Text('최근 100건 · 이 기기에 저장된 변경 이력'),
+            Text(
+              vm.sharedMode
+                  ? '최근 100건 · 공용 서버 변경 이력'
+                  : '최근 100건 · 이 기기에 저장된 변경 이력',
+            ),
             if (vm.operations.logs.isEmpty)
               const Padding(
                 padding: EdgeInsets.all(16),

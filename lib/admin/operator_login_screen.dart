@@ -34,7 +34,7 @@ class _OperatorLoginScreenState extends State<OperatorLoginScreen> {
           const Text('계정: $operatorEmail'),
           const SizedBox(height: 12),
           const Text(
-            'DEMO 계정과 별개입니다. 운영자 비밀번호로 로그인하며 현재 브라우저에 저장된 데이터를 관리합니다.',
+            'DEMO 계정과 별개입니다. 운영자 비밀번호로 로그인하며 연결된 서버의 운영 권한으로 회원과 운영 데이터를 관리합니다.',
           ),
           const SizedBox(height: 24),
           TextField(

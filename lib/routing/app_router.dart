@@ -24,6 +24,8 @@ import '../screens/plan_screen.dart';
 import '../screens/profile_screen.dart';
 import '../screens/ranking_screen.dart';
 import '../screens/route_error_screen.dart';
+import '../features/mate_matching_screen.dart';
+import '../features/qr_attendance_screen.dart';
 import '../screens/signup_screen.dart';
 import '../screens/sport_select_screen.dart';
 import '../screens/sport_setup_screen.dart';
@@ -202,6 +204,16 @@ GoRouter createAppRouter(AppState app, {String? initialLocation}) {
                 path: AppRoutes.community,
                 builder: (context, state) => const SportSelectScreen(),
                 routes: [
+                  GoRoute(
+                    path: 'mates',
+                    parentNavigatorKey: rootKey,
+                    builder: (context, state) => const MateMatchingScreen(),
+                  ),
+                  GoRoute(
+                    path: 'qr',
+                    parentNavigatorKey: rootKey,
+                    builder: (context, state) => const QrAttendanceScreen(),
+                  ),
                   GoRoute(
                     path: 'posts/:id',
                     parentNavigatorKey: rootKey,

@@ -55,3 +55,9 @@ node_modules/
 
 # Local operator credentials (never publish)
 server/.operator-*
+
+# Shared member database
+server/data/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm

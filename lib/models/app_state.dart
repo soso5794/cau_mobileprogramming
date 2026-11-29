@@ -150,23 +150,44 @@ class AppState extends ChangeNotifier {
   }
 
   List<String> locationsOf(String sport) {
+    final saved = members.profile?.savedLocations[sport];
+    if (saved != null) return List.unmodifiable(saved);
     _seedLocations(sport);
     return List.unmodifiable(_locations[sport] ?? const []);
   }
 
-  void addLocation(String sport, String location) {
-    final list = _locations.putIfAbsent(sport, () => []);
-    if (location.trim().isEmpty || list.contains(location)) return;
-    list.add(location.trim());
-    notifyListeners();
+  Future<bool> addLocation(String sport, String location) async {
+    final p = members.profile;
+    final name = location.trim();
+    if (p == null || name.isEmpty || name.length > 120) return false;
+    final list = locationsOf(sport);
+    if (list.contains(name)) return true;
+    return members.save(
+      p.copyWith(
+        savedLocations: {
+          ...p.savedLocations,
+          sport: [...list, name],
+        },
+      ),
+    );
   }
 
-  void removeLocation(String sport, String location) {
-    _locations[sport]?.remove(location);
-    if (currentSport == sport && currentLocation == location) {
+  Future<bool> removeLocation(String sport, String location) async {
+    final p = members.profile;
+    if (p == null) return false;
+    final ok = await members.save(
+      p.copyWith(
+        savedLocations: {
+          ...p.savedLocations,
+          sport: locationsOf(sport).where((n) => n != location).toList(),
+        },
+      ),
+    );
+    if (ok && currentSport == sport && currentLocation == location) {
       currentLocation = null;
+      notifyListeners();
     }
-    notifyListeners();
+    return ok;
   }
 
   // ───────────────────────── 현재 분석 대상 ─────────────────────────

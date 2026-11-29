@@ -1,0 +1,8 @@
+**/.env
+**/.env.*
+**/.operator-*
+**/node_modules
+server/data
+.git
+.dart_tool
+*.sqlite*

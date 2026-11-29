@@ -11,6 +11,7 @@ import '../models/app_state.dart';
 import '../models/sport_icons.dart';
 import '../routing/app_routes.dart';
 import '../theme/app_theme.dart';
+import '../features/workout_tier.dart';
 
 /// 내정보 탭. 프로필 → 참여/완료 → 내 운동 프로필 → 이번 주 운동 →
 /// 캘린더 → 내 활동 → 나만 보는 설정 순서로 보여준다.
@@ -109,6 +110,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
             _header(context, p, vm.isOperator, scheme),
             const SizedBox(height: 12),
             _stats(p, scheme),
+            const SizedBox(height: 14),
+            _tierCard(context, p, scheme),
             const SizedBox(height: 24),
             const _Heading('내 운동 프로필'),
             _sportProfile(context, p, sport, vm, scheme),
@@ -138,6 +141,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   '주간 운동 계획',
                   '이번 주 운동 계획 세우기',
                   () => context.go(AppRoutes.planPage),
+                ),
+                _MenuItem(
+                  Icons.qr_code_scanner_rounded,
+                  'QR 운동 인증',
+                  'QR 인증으로 나의 경험치와 티어 올리기',
+                  () => context.push(AppRoutes.qrAttendance),
+                ),
+                _MenuItem(
+                  Icons.auto_awesome_rounded,
+                  'AI 메이트 매칭',
+                  '실력·지역·시간이 맞는 운동 상대 찾기',
+                  () => context.push(AppRoutes.mates),
                 ),
                 _MenuItem(
                   Icons.monitor_heart_outlined,
@@ -173,10 +188,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 _MenuItem(
                   Icons.place_outlined,
                   '시간·장소 선호',
-                  [
-                    p.common['times'],
-                    p.common['region'],
-                  ].where((e) => e != null && e.isNotEmpty).join(' · ').isEmpty
+                  [p.common['times'], p.common['region']]
+                          .where((e) => e != null && e.isNotEmpty)
+                          .join(' · ')
+                          .isEmpty
                       ? '선호 시간대와 지역을 설정해보세요'
                       : [
                           p.common['times'],
@@ -257,8 +272,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       spacing: 6,
                       runSpacing: 6,
                       children: [
-                        for (final s in p.sports)
-                          _SportPill(sport: s),
+                        for (final s in p.sports) _SportPill(sport: s),
                         if (p.sports.isEmpty)
                           const Text(
                             '운동을 선택해주세요',
@@ -272,9 +286,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ],
           ),
           const SizedBox(height: 14),
-          Text(
-            bio != null && bio.isNotEmpty ? bio : '자기소개를 작성하고 나를 알려주세요.',
-          ),
+          Text(bio != null && bio.isNotEmpty ? bio : '자기소개를 작성하고 나를 알려주세요.'),
           const SizedBox(height: 14),
           OutlinedButton.icon(
             key: const Key('edit-profile'),
@@ -299,14 +311,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Text(label, style: const TextStyle(fontSize: 13)),
+            Flexible(child: Text(label, style: const TextStyle(fontSize: 13))),
             const SizedBox(width: 8),
-            Text(
-              '$n회',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w800,
-                color: scheme.primary,
+            Flexible(
+              child: Text(
+                '$n회',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                  color: scheme.primary,
+                ),
               ),
             ),
           ],
@@ -327,6 +341,196 @@ class _ProfileScreenState extends State<ProfileScreen> {
           Container(width: 1, height: 24, color: scheme.outlineVariant),
           cell('완료', done),
         ],
+      ),
+    );
+  }
+
+  Widget _tierCard(
+    BuildContext context,
+    MemberProfile profile,
+    ColorScheme scheme,
+  ) {
+    final xp = profile.tierExperiencePoints;
+    final tier = WorkoutTier.forXp(xp);
+    final next = WorkoutTier.nextForXp(xp);
+    final progress = WorkoutTier.progressForXp(xp);
+    return Card(
+      key: const Key('personal-tier-card'),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 58,
+                  height: 58,
+                  decoration: BoxDecoration(
+                    color: tier.color.withAlpha(28),
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: tier.color.withAlpha(170),
+                      width: 1.5,
+                    ),
+                  ),
+                  child: Icon(
+                    Icons.military_tech_rounded,
+                    size: 34,
+                    color: tier.color,
+                  ),
+                ),
+                const SizedBox(width: 13),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        '나의 운동 티어',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      Text(
+                        tier.name,
+                        style: Theme.of(context).textTheme.headlineSmall
+                            ?.copyWith(
+                              color: tier.color,
+                              fontWeight: FontWeight.w900,
+                            ),
+                      ),
+                      Text(
+                        profile.isDemo
+                            ? '시연용 누적 경험치 · $xp XP'
+                            : '$xp XP · QR 인증 ${profile.verifiedSessionIds.length}회',
+                        style: TextStyle(
+                          color: scheme.onSurfaceVariant,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const Icon(Icons.trending_up_rounded),
+              ],
+            ),
+            const SizedBox(height: 14),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Flexible(
+                  child: Text(
+                    next == null ? '최고 티어 달성!' : '다음 티어 · ${next.name}',
+                    style: const TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Flexible(
+                  child: Text(
+                    next == null ? 'MAX' : '${WorkoutTier.xpToNext(xp)} XP 남음',
+                    textAlign: TextAlign.end,
+                    style: TextStyle(
+                      color: scheme.primary,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: LinearProgressIndicator(
+                value: progress,
+                minHeight: 10,
+                color: tier.color,
+                backgroundColor: scheme.surfaceContainerHighest,
+              ),
+            ),
+            const SizedBox(height: 7),
+            Text(
+              next == null
+                  ? '모든 단계를 돌파했어요.'
+                  : '${tier.minimumXp} XP에서 ${next.minimumXp} XP까지 성장 중이에요.',
+              style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
+            ),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton.icon(
+                onPressed: () => _showTierGuide(context, xp),
+                icon: const Icon(Icons.workspace_premium_outlined, size: 18),
+                label: const Text('전체 티어 보기'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showTierGuide(BuildContext context, int xp) {
+    final currentIndex = WorkoutTier.indexForXp(xp);
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (sheetContext) => SafeArea(
+        child: SizedBox(
+          height: MediaQuery.of(sheetContext).size.height * .72,
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+            children: [
+              Text(
+                '티어 등급표',
+                style: Theme.of(sheetContext).textTheme.headlineSmall?.copyWith(
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+              const SizedBox(height: 4),
+              const Text('운동 QR을 발급하거나 참가 인증하면 경험치를 얻어요.'),
+              const SizedBox(height: 14),
+              for (var index = 0; index < WorkoutTier.all.length; index++)
+                Builder(
+                  builder: (context) {
+                    final tier = WorkoutTier.all[index];
+                    final isCurrent = index == currentIndex;
+                    return Card(
+                      color: isCurrent ? tier.color.withAlpha(24) : null,
+                      child: ListTile(
+                        leading: Container(
+                          width: 44,
+                          height: 44,
+                          decoration: BoxDecoration(
+                            color: tier.color.withAlpha(28),
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            Icons.military_tech_rounded,
+                            color: tier.color,
+                            size: 28,
+                          ),
+                        ),
+                        title: Text(
+                          tier.name,
+                          style: TextStyle(
+                            fontWeight: FontWeight.w900,
+                            color: tier.color,
+                          ),
+                        ),
+                        subtitle: Text(
+                          '${tier.minimumXp} XP부터 · ${tier.description}',
+                        ),
+                        trailing: isCurrent
+                            ? const Chip(label: Text('현재'))
+                            : null,
+                      ),
+                    );
+                  },
+                ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -357,13 +561,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       );
     }
     final color = sportColor(sport);
-    final tier = p.isDemo
-        ? 'DEMO 티어 · ${sport == '농구'
-              ? 'SILVER II'
-              : sport == '축구'
-              ? 'BRONZE I'
-              : '5km 러너'}'
-        : '티어 미배정 · 경기 기록이 쌓이면 산정 예정';
+    final tier = WorkoutTier.forXp(p.tierExperiencePoints);
     final skill = _answer(p, sport, 'skill', '미설정');
     final isRunning = sport == '런닝';
     final detail = isRunning
@@ -456,7 +654,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 text: '현재 실력: $skill · 자기평가',
               ),
               const SizedBox(height: 6),
-              _InfoRow(icon: Icons.emoji_events_outlined, text: tier),
+              _InfoRow(
+                icon: Icons.emoji_events_outlined,
+                text: '현재 티어: ${tier.name} · QR 운동 인증으로 상승',
+              ),
               Align(
                 alignment: Alignment.centerRight,
                 child: TextButton(
@@ -490,16 +691,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final goal = _weeklyGoal(p) > 0 ? _weeklyGoal(p) : week.length;
     final progress = goal == 0 ? 0.0 : (done.length / goal).clamp(0.0, 1.0);
 
-    final upcoming = p.events.where((e) => !e.completed && e.end.isAfter(now))
-        .toList()
-      ..sort((a, b) => a.start.compareTo(b.start));
+    final upcoming =
+        p.events.where((e) => !e.completed && e.end.isAfter(now)).toList()
+          ..sort((a, b) => a.start.compareTo(b.start));
     final next = upcoming.isEmpty ? null : upcoming.first;
 
     return SectionCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const SectionTitle(icon: Icons.local_fire_department_outlined, text: '이번 주 운동'),
+          const SectionTitle(
+            icon: Icons.local_fire_department_outlined,
+            text: '이번 주 운동',
+          ),
           const SizedBox(height: 12),
           Row(
             children: [
@@ -526,9 +730,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
           const SizedBox(height: 4),
           Text(
-            goal == 0
-                ? '캘린더에 운동 일정을 추가해보세요.'
-                : '목표는 종목 프로필의 주간 운동 횟수 기준이에요.',
+            goal == 0 ? '캘린더에 운동 일정을 추가해보세요.' : '목표는 종목 프로필의 주간 운동 횟수 기준이에요.',
             style: const TextStyle(fontSize: 12),
           ),
           const Divider(height: 24),

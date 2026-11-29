@@ -1,5 +1,8 @@
 import http from 'node:http';
-import {createAdminAuth, AdminError} from './admin-auth.mjs';
+import {readFile, stat} from 'node:fs/promises';
+import {resolve, extname, sep} from 'node:path';
+import {createSharedStore, SharedError} from './shared-store.mjs';
+import {createAdminAuth, hashOperatorPassword, AdminError} from './admin-auth.mjs';
 import {createPasswordReset, ResetError} from './password-reset.mjs';
 import { pathToFileURL } from 'node:url';
 import {createPlaceSearch, PlaceSearchError} from './place-search.mjs';
@@ -58,7 +61,9 @@ export function extractRecruitment(data) {
   if (!validText(draft?.title,60,1) || !validText(draft?.body,1000,1) || !Array.isArray(draft?.conditions) || draft.conditions.length > 12 || !draft.conditions.every(v=>validText(v,120,1))) throw new ApiError(502,'INVALID_DRAFT');
   return {title:draft.title.trim(),body:draft.body.trim(),conditions:[...new Set(draft.conditions.map(v=>v.trim()))]};
 }
-export function createAiServer({ apiKey = process.env.OPENAI_API_KEY ?? '', model = process.env.OPENAI_MODEL || 'gpt-4.1-mini', recruitmentModel = process.env.OPENAI_RECRUITMENT_MODEL || 'gpt-5.4-mini', fetchImpl = fetch, timeoutMs = 45000, maxPerMinute = 20, passwordReset = createPasswordReset(), adminAuth = createAdminAuth(), placeSearch = createPlaceSearch() } = {}) {
+export function createAiServer({ apiKey = process.env.OPENAI_API_KEY ?? '', model = process.env.OPENAI_MODEL || 'gpt-4.1-mini', recruitmentModel = process.env.OPENAI_RECRUITMENT_MODEL || 'gpt-5.4-mini', fetchImpl = fetch, timeoutMs = 45000, maxPerMinute = 20, passwordReset = createPasswordReset(), adminAuth = createAdminAuth(), placeSearch = createPlaceSearch(), shared = null, publicUrl = process.env.PUBLIC_URL || '', webRoot = process.env.WEB_ROOT || '' } = {}) {
+  const publicOrigin = publicUrl ? new URL(publicUrl).origin : null;
+  const publicHost = publicUrl ? new URL(publicUrl).host : null;
   let active = 0, used = 0, windowStart = Date.now();
   return http.createServer(async (req, res) => {
     const origin = req.headers.origin;
@@ -69,30 +74,53 @@ export function createAiServer({ apiKey = process.env.OPENAI_API_KEY ?? '', mode
       res.writeHead(status, {'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff'});
       res.end(JSON.stringify(body));
     };
-    if (!localHost.test(host) || (origin && !localOrigin.test(origin))) { send(403, {error:'LOCAL_ACCESS_ONLY'}); return; }
+    if ((!localHost.test(host) && host !== publicHost) || (origin && !localOrigin.test(origin) && origin !== publicOrigin)) { send(403, {error:'LOCAL_ACCESS_ONLY'}); return; }
     if (origin) { res.setHeader('Access-Control-Allow-Origin', origin); res.setHeader('Vary', 'Origin'); }
+    const sharedRoute = shared && /^\/api\/shared\/[a-z-]+$/.test(req.url);
     const adminRoute = ['/api/admin/login', '/api/admin/session', '/api/admin/logout'].includes(req.url);
     const placeRoute = req.url === '/api/places/search';
     const resetRoute = ['/api/password-reset/request', '/api/password-reset/verify'].includes(req.url);
-    if (req.method === 'OPTIONS' && (req.url === '/api/chat' || req.url === recruitmentPath || resetRoute || adminRoute || placeRoute)) {
+    if (req.method === 'OPTIONS' && (req.url === '/api/chat' || req.url === recruitmentPath || resetRoute || adminRoute || placeRoute || sharedRoute)) {
       res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
       res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
       res.writeHead(204); res.end(); return;
     }
-    if (req.method === 'GET' && req.url === '/health') { send(200, {configured: Boolean(apiKey.trim()), model, mailConfigured: passwordReset.configured, adminConfigured: adminAuth.configured}); return; }
-    if (req.method !== 'POST' || (req.url !== '/api/chat' && req.url !== recruitmentPath && !resetRoute && !adminRoute && !placeRoute)) { send(404, {error:'NOT_FOUND'}); return; }
+    if (req.method === 'GET' && req.url === '/health') { send(200, {configured: Boolean(apiKey.trim()), model, mailConfigured: passwordReset.configured, adminConfigured: shared ? shared.adminConfigured : adminAuth.configured, sharedDatabase: Boolean(shared)}); return; }
+    if (req.method === 'GET' && webRoot && !req.url.startsWith('/api/')) {
+      try {
+        const pathname = decodeURIComponent(new URL(req.url,'http://localhost').pathname);
+        const root = resolve(webRoot);
+        let file = resolve(root, '.' + pathname);
+        if (!file.startsWith(root + sep) && file !== root) {send(404,{error:'NOT_FOUND'});return;}
+        if (pathname.split('/').some(part=>part.startsWith('.'))) {send(404,{error:'NOT_FOUND'});return;}
+        try {if((await stat(file)).isDirectory())file=resolve(root,'index.html');}
+        catch {if(extname(file)){send(404,{error:'NOT_FOUND'});return;}file=resolve(root,'index.html');}
+        const content = await readFile(file);
+        const mime = {'.html':'text/html; charset=utf-8','.js':'text/javascript','.json':'application/json','.wasm':'application/wasm','.png':'image/png','.svg':'image/svg+xml','.ico':'image/x-icon','.woff2':'font/woff2','.ttf':'font/ttf','.css':'text/css'};
+        res.writeHead(200,{'Content-Type':mime[extname(file)]||'application/octet-stream','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff','Referrer-Policy':'strict-origin-when-cross-origin'});
+        res.end(content);
+      } catch {send(404,{error:'NOT_FOUND'});}
+      return;
+    }
+    if (req.method !== 'POST' || (req.url !== '/api/chat' && req.url !== recruitmentPath && !resetRoute && !adminRoute && !placeRoute && !sharedRoute)) { send(404, {error:'NOT_FOUND'}); return; }
     let acquired = false;
     try {
       if (!req.headers['content-type']?.startsWith('application/json')) throw new ApiError(400, 'JSON_REQUIRED');
-      if (Number(req.headers['content-length']) > 64000) throw new ApiError(413, 'BODY_TOO_LARGE');
+      const bodyLimit = sharedRoute ? 1024 * 1024 : 64000;
+      if (Number(req.headers['content-length']) > bodyLimit) throw new ApiError(413, 'BODY_TOO_LARGE');
       const chunks = []; let size = 0;
       for await (const chunk of req) {
         size += chunk.length;
-        if (size > 64000) throw new ApiError(413, 'BODY_TOO_LARGE');
+        if (size > bodyLimit) throw new ApiError(413, 'BODY_TOO_LARGE');
         chunks.push(chunk);
       }
       let data;
       try { data = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch { throw new ApiError(400, 'INVALID_JSON'); }
+      if (sharedRoute) {
+        const token = req.headers.authorization?.replace(/^Bearer /,'');
+        send(200, await shared.handle(req.url.split('/').at(-1),data,token,passwordReset)); return;
+      }
+      if (shared && (placeRoute || req.url === recruitmentPath || req.url === '/api/chat')) shared.authorize(req.headers.authorization?.replace(/^Bearer /,''));
       if (placeRoute) { send(200, await placeSearch(data)); return; }
       if (adminRoute) {
         const token = req.headers.authorization?.replace(/^Bearer /, '');
@@ -125,14 +153,19 @@ export function createAiServer({ apiKey = process.env.OPENAI_API_KEY ?? '', mode
       send(200, isRecruitment ? {...extractRecruitment(resultData), model: recruitmentModel} : {reply: extractReply(resultData), model});
     } catch (e) {
       const timedOut = e?.name === 'TimeoutError' || e?.name === 'AbortError';
-      send((e instanceof ApiError || e instanceof ResetError || e instanceof AdminError || e instanceof PlaceSearchError) ? e.status : timedOut ? 504 : 502, {error: (e instanceof ApiError || e instanceof ResetError || e instanceof AdminError || e instanceof PlaceSearchError) ? e.message : timedOut ? 'TIMEOUT' : 'UPSTREAM_UNAVAILABLE'});
+      send((e instanceof ApiError || e instanceof ResetError || e instanceof AdminError || e instanceof PlaceSearchError || e instanceof SharedError) ? e.status : timedOut ? 504 : 502, {error: (e instanceof ApiError || e instanceof ResetError || e instanceof AdminError || e instanceof PlaceSearchError || e instanceof SharedError) ? e.message : timedOut ? 'TIMEOUT' : 'UPSTREAM_UNAVAILABLE'});
     } finally { if (acquired) active--; }
   });
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const port = Number(process.env.PORT || 8787);
   if (!Number.isInteger(port) || port < 1024 || port > 65535) throw new Error('PORT must be 1024..65535');
-  const server = createAiServer();
+  const operator = process.env.OPERATOR_PASSWORD ? await hashOperatorPassword(process.env.OPERATOR_PASSWORD) : undefined;
+  const shared = createSharedStore({operator});
+  const server = createAiServer({shared});
   server.requestTimeout = 15000;
-  server.listen(port, '127.0.0.1', () => console.log(`AI server: http://127.0.0.1:${port} — OpenAI key ${process.env.OPENAI_API_KEY?.trim() ? 'configured' : 'missing'}`));
+  const bindHost = process.env.BIND_HOST || '127.0.0.1';
+  server.listen(port, bindHost, () => console.log(`Team server listening on ${bindHost}:${port}`));
+  const stop = () => server.close(() => {shared.close();process.exit(0);});
+  process.on('SIGTERM',stop); process.on('SIGINT',stop);
 }

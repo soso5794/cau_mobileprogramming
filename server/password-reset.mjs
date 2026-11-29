@@ -27,7 +27,8 @@ export function smtpMailer(env = process.env) {
   };
 }
 
-// Verifies mailbox ownership only. Accounts/passwords remain on the device.
+// Verifies mailbox ownership. SharedStore consumes the verified code to reset
+// the server password and revoke every session in one transaction.
 // No reset codes, passwords, mail credentials, or addresses are logged.
 export function createPasswordReset({sendMail = smtpMailer(), now = Date.now} = {}) {
   const records = new Map();

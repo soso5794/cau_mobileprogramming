@@ -22,7 +22,11 @@ class RecruitmentPreview {
   final RecruitmentInput? recruitmentInput;
   final List<String> extraConditions;
   bool get isMemberPost => authorId != null;
-  String get sourceLabel => isDemo ? '예시 모집' : isMemberPost ? '회원 등록' : '운영자 등록';
+  String get sourceLabel => isDemo
+      ? '예시 모집'
+      : isMemberPost
+      ? '회원 등록'
+      : '운영자 등록';
   Map<String, Object> toJson() => {
     'id': id,
     'sport': sport,
@@ -35,7 +39,8 @@ class RecruitmentPreview {
     'equipment': equipment,
     'isDemo': isDemo,
     if (authorId != null) 'authorId': authorId!,
-    if (recruitmentInput != null) 'recruitmentInput': recruitmentInput!.toJson(),
+    if (recruitmentInput != null)
+      'recruitmentInput': recruitmentInput!.toJson(),
     if (extraConditions.isNotEmpty) 'extraConditions': extraConditions,
   };
   factory RecruitmentPreview.fromJson(Map<String, dynamic> j) =>
@@ -43,7 +48,11 @@ class RecruitmentPreview {
         id: j['id'] as String,
         sport: j['sport'] as String,
         title: j['title'] as String,
-        time: j['time'] as String,
+        time: j['recruitmentInput'] is Map
+            ? RecruitmentInput.fromJson(
+                Map<String, dynamic>.from(j['recruitmentInput'] as Map),
+              ).schedule
+            : j['time'] as String,
         place: j['place'] as String,
         condition: j['condition'] as String,
         people: j['people'] as String,
@@ -52,7 +61,9 @@ class RecruitmentPreview {
         isDemo: j['isDemo'] as bool? ?? true,
         authorId: j['authorId'] as String?,
         recruitmentInput: j['recruitmentInput'] is Map
-            ? RecruitmentInput.fromJson(Map<String, dynamic>.from(j['recruitmentInput'] as Map))
+            ? RecruitmentInput.fromJson(
+                Map<String, dynamic>.from(j['recruitmentInput'] as Map),
+              )
             : null,
         extraConditions: List<String>.from(j['extraConditions'] as List? ?? []),
       );

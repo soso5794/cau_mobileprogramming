@@ -10,12 +10,14 @@ abstract interface class MemberStore {
 }
 
 class PreferencesMemberStore implements MemberStore {
+  PreferencesMemberStore({this.storageKey = key});
+  final String storageKey;
   final SharedPreferencesAsync _prefs = SharedPreferencesAsync();
   static const key = 'exercise_assist_members_v1';
   @override
-  Future<String?> read() => _prefs.getString(key);
+  Future<String?> read() => _prefs.getString(storageKey);
   @override
-  Future<void> write(String value) => _prefs.setString(key, value);
+  Future<void> write(String value) => _prefs.setString(storageKey, value);
 }
 
 class MemoryMemberStore implements MemberStore {

@@ -72,11 +72,15 @@ List<RecruitmentPin> recruitmentPins(
 }
 
 /// 지도 위치가 없어 핀으로 못 올린 (진행 중) 모집글 수. 안내 문구용.
-int unmappedRecruitmentCount(Iterable<RecruitmentPreview> posts,
-        {String? sport, DateTime? now}) =>
-    posts
-        .where((p) =>
-            (sport == null || p.sport == sport) &&
-            isRecruitmentOpen(p, now ?? DateTime.now()) &&
-            recruitmentPoint(p) == null)
-        .length;
+int unmappedRecruitmentCount(
+  Iterable<RecruitmentPreview> posts, {
+  String? sport,
+  DateTime? now,
+}) => posts
+    .where(
+      (p) =>
+          (sport == null || p.sport == sport) &&
+          isRecruitmentOpen(p, now ?? DateTime.now()) &&
+          recruitmentPoint(p) == null,
+    )
+    .length;
