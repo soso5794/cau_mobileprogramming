@@ -10,6 +10,7 @@ import '../members/member_repository.dart';
 import '../members/member_store.dart';
 import '../weather/weather_service.dart';
 import '../weather/weather_forecast.dart';
+import '../recruitment/recruitment_location.dart';
 import '../notifications/notification_center.dart';
 
 /// 앱 전체가 공유하는 상태 (5강: ChangeNotifier + Provider 패턴)
@@ -201,31 +202,68 @@ class AppState extends ChangeNotifier {
     return List.unmodifiable(_locations[sport] ?? const []);
   }
 
-  Future<bool> addLocation(String sport, String location) async {
+  /// [at]이 있으면 좌표·주소도 함께 저장해서 지도에 ★로 다시 띄울 수 있다.
+  Future<bool> addLocation(
+    String sport,
+    String location, {
+    RecruitmentLocation? at,
+  }) async {
     final p = members.profile;
     final name = location.trim();
     if (p == null || name.isEmpty || name.length > 120) return false;
     final list = locationsOf(sport);
-    if (list.contains(name)) return true;
+    final coords = at != null && at.isValid && at.name.trim() == name
+        ? at
+        : null;
+    if (list.contains(name) &&
+        (coords == null || p.savedPlaces[name] != null)) {
+      return true;
+    }
     return members.save(
       p.copyWith(
         savedLocations: {
           ...p.savedLocations,
-          sport: [...list, name],
+          sport: list.contains(name) ? list : [...list, name],
         },
+        savedPlaces: coords == null ? null : {...p.savedPlaces, name: coords},
       ),
     );
+  }
+
+  /// 저장된 장소의 좌표 (없으면 null: 직접 입력한 이름만 있는 장소)
+  RecruitmentLocation? savedPlace(String name) =>
+      members.profile?.savedPlaces[name];
+
+  /// 좌표가 있는 저장 장소들과, 그 장소를 저장한 종목 목록.
+  List<({RecruitmentLocation place, List<String> sports})>
+  get savedPlacesOnMap {
+    final p = members.profile;
+    if (p == null) return const [];
+    return [
+      for (final e in p.savedPlaces.entries)
+        (
+          place: e.value,
+          sports: [
+            for (final s in selectedSports)
+              if (locationsOf(s).contains(e.key)) s,
+          ],
+        ),
+    ].where((e) => e.sports.isNotEmpty).toList();
   }
 
   Future<bool> removeLocation(String sport, String location) async {
     final p = members.profile;
     if (p == null) return false;
+    final remaining = {
+      ...p.savedLocations,
+      sport: locationsOf(sport).where((n) => n != location).toList(),
+    };
+    // 어느 종목에도 남아 있지 않으면 좌표도 지운다
+    final stillUsed = remaining.values.any((names) => names.contains(location));
     final ok = await members.save(
       p.copyWith(
-        savedLocations: {
-          ...p.savedLocations,
-          sport: locationsOf(sport).where((n) => n != location).toList(),
-        },
+        savedLocations: remaining,
+        savedPlaces: stillUsed ? null : ({...p.savedPlaces}..remove(location)),
       ),
     );
     if (ok) {

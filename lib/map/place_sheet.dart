@@ -1,3 +1,4 @@
+import '../recruitment/recruitment_location.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -111,7 +112,11 @@ class _PlaceSheetState extends State<PlaceSheet> {
                         ? null
                         : (on) async {
                             final ok = on
-                                ? await app.addLocation(sport, place.name)
+                                ? await app.addLocation(
+                                    sport,
+                                    place.name,
+                                    at: _asLocation(place), // 좌표도 저장 → 지도에 ★
+                                  )
                                 : await app.removeLocation(sport, place.name);
                             if (!ok && context.mounted) {
                               ScaffoldMessenger.of(context).showSnackBar(
@@ -162,6 +167,25 @@ class _PlaceSheetState extends State<PlaceSheet> {
               },
             ),
             const SizedBox(height: 18),
+            // 지도 → 모집글 작성: 장소·좌표를 미리 채운 작성 화면으로 이동
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                key: const ValueKey('place-create-recruitment'),
+                onPressed: () {
+                  final sport = widget.sport ?? place.sports.first;
+                  // 시트가 닫히면 이 context는 사라지므로 router를 먼저 잡아둔다.
+                  final router = GoRouter.of(context);
+                  Navigator.of(context).pop();
+                  router.push(
+                    AppRoutes.recruitmentCreate(sport, at: _asLocation(place)),
+                  );
+                },
+                icon: const Icon(Icons.edit_outlined),
+                label: const Text('이 장소로 모집하기'),
+              ),
+            ),
+            const SizedBox(height: 8),
             SizedBox(
               width: double.infinity,
               child: OutlinedButton.icon(
@@ -343,3 +367,12 @@ class _SportScoreRow extends StatelessWidget {
     );
   }
 }
+
+/// 지도 장소 → 저장·모집용 위치 (이름·좌표·주소)
+RecruitmentLocation _asLocation(SportPlace place) => RecruitmentLocation(
+  name: place.name,
+  latitude: place.latitude,
+  longitude: place.longitude,
+  // 운동 장소 목록은 "동작구"처럼 구 이름, 검색 결과는 전체 주소가 들어 있다
+  address: place.area.contains(' ') ? place.area : '서울 ${place.area}',
+);

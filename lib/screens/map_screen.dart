@@ -124,15 +124,24 @@ class _MapScreenState extends State<MapScreen> {
   }
 
   /// 검색한 장소를 기존 PlaceSheet(날씨·지수·즐겨찾기)에서 쓸 수 있게 변환.
-  SportPlace _asSportPlace(RecruitmentLocation location) => SportPlace(
-    id: 'search',
+  SportPlace _asSportPlace(
+    RecruitmentLocation location, {
+    String id = 'search',
+    List<String> sports = SportPlaces.mapSports,
+    String kind = '검색 결과',
+  }) => SportPlace(
+    id: id,
     name: location.name,
     area: location.address.isEmpty ? '검색한 장소' : location.address,
     latitude: location.latitude,
     longitude: location.longitude,
-    sports: SportPlaces.mapSports,
-    kind: '검색 결과',
+    sports: sports,
+    kind: kind,
   );
+
+  /// 검색으로 찾아 저장한 장소(카탈로그에 없는 곳)를 지도 마커용 SportPlace로.
+  SportPlace _savedAsPlace(RecruitmentLocation at, List<String> sports) =>
+      _asSportPlace(at, id: 'saved-${at.name}', sports: sports, kind: '내 장소');
 
   static LatLng _latLng(double lat, double lng) => LatLng(lat, lng);
 
@@ -217,6 +226,7 @@ class _MapScreenState extends State<MapScreen> {
                   ),
                   subtitle: Text(
                     SportPlaces.byName(e.name) != null ||
+                            app.savedPlace(e.name) != null ||
                             _searchedByName.containsKey(e.name)
                         ? '${e.sport} · 지도에서 보기'
                         : '${e.sport} · 운동 분석 보기',
@@ -225,8 +235,12 @@ class _MapScreenState extends State<MapScreen> {
                     Navigator.of(sheetContext).pop();
                     final place = SportPlaces.byName(e.name);
                     final searched = _searchedByName[e.name];
+                    // 앱을 다시 켜도 남아 있는 저장 좌표 (회원 정보에 저장됨)
+                    final stored = app.savedPlace(e.name);
                     if (place != null) {
                       _open(place);
+                    } else if (stored != null) {
+                      _open(_savedAsPlace(stored, [e.sport]));
                     } else if (searched != null) {
                       _pickResult(searched);
                       _open(_asSportPlace(searched));
@@ -391,6 +405,13 @@ class _MapScreenState extends State<MapScreen> {
       ...SportPlaces.mapSports.where((s) => !app.selectedSports.contains(s)),
     ];
     final showLabels = _zoom >= 13.5;
+    // 카탈로그에 없는 "내 장소"(검색해서 저장한 곳)도 ★ 마커로 보여준다.
+    final savedExtra = [
+      for (final e in app.savedPlacesOnMap)
+        if (SportPlaces.byName(e.place.name) == null &&
+            (_sport == null || e.sports.contains(_sport)))
+          _savedAsPlace(e.place, e.sports),
+    ];
 
     // 네이버지도식 구성: 지도가 화면 전체, 그 위에 떠 있는 검색창·카테고리·버튼·장소 카드
     return Stack(
@@ -428,6 +449,22 @@ class _MapScreenState extends State<MapScreen> {
                         name: place.name,
                         sport: _sport ?? place.sports.first,
                         saved: _isSaved(app, place),
+                        selected: place.id == _selectedId,
+                        showLabel: showLabels || place.id == _selectedId,
+                        onTap: () => _open(place),
+                      ),
+                    ),
+                  for (final place in savedExtra)
+                    Marker(
+                      point: _latLng(place.latitude, place.longitude),
+                      width: _PlaceMarker.width,
+                      height: _PlaceMarker.height,
+                      alignment: _PlaceMarker.anchor,
+                      child: _PlaceMarker(
+                        key: ValueKey('marker-${place.id}'),
+                        name: place.name,
+                        sport: _sport ?? place.sports.first,
+                        saved: true,
                         selected: place.id == _selectedId,
                         showLabel: showLabels || place.id == _selectedId,
                         onTap: () => _open(place),
@@ -741,7 +778,9 @@ class _MapScreenState extends State<MapScreen> {
               const SizedBox(height: 10),
               SizedBox(
                 // 글자를 크게 설정해도 카드 안 글씨가 넘치지 않도록 높이를 함께 키운다
-                height: MediaQuery.textScalerOf(context).scale(100).clamp(100, 180),
+                height: MediaQuery.textScalerOf(
+                  context,
+                ).scale(100).clamp(100, 180),
                 child: places.isEmpty
                     ? const SizedBox.shrink()
                     : ListView.separated(

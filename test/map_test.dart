@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:exercise_assist/map/location_service.dart';
 import 'package:exercise_assist/map/sport_place.dart';
 import 'package:exercise_assist/recruitment/place_search_service.dart';
+import 'package:exercise_assist/recruitment/recruitment_create_screen.dart';
 import 'package:exercise_assist/screens/map_screen.dart';
 import 'package:exercise_assist/weather/weather_forecast.dart';
 import 'package:exercise_assist/weather/weather_service.dart';
@@ -295,4 +296,20 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('장소 시트의 "이 장소로 모집하기"는 장소·좌표를 채운 작성 화면을 연다', (
+    tester,
+  ) async {
+    await openMap(tester);
+    await tester.tap(find.byKey(const ValueKey('marker-cau')));
+    await tester.pumpAndSettle();
+    await tap(tester, find.byKey(const ValueKey('place-create-recruitment')));
+
+    expect(find.byType(RecruitmentCreateScreen), findsOneWidget);
+    final field = tester.widget<TextFormField>(
+      find.byKey(const Key('recruitment-place')),
+    );
+    expect(field.controller!.text, '중앙대 서울캠퍼스 운동장');
+    expect(tester.takeException(), isNull);
+  });
 }

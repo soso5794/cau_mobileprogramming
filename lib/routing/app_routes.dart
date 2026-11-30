@@ -1,3 +1,5 @@
+import '../recruitment/recruitment_location.dart';
+
 /// 화면 주소와 종목 URL 식별자를 한 곳에서 관리한다.
 abstract final class AppRoutes {
   static const demo = '/demo';
@@ -50,7 +52,36 @@ abstract final class AppRoutes {
       '/sports/${sportId(sport)}/locations';
   static String setupPath(String sport, {bool isNew = false}) =>
       '/sports/${sportId(sport)}/setup${isNew ? '?new=1' : ''}';
-  static String recruitmentCreate(String sport) => '/community/${sportId(sport)}/create';
+
+  /// [at]을 주면 지도에서 고른 장소(이름·좌표·주소)를 주소창 쿼리로 넘겨 작성 화면에 미리 채운다.
+  static String recruitmentCreate(String sport, {RecruitmentLocation? at}) {
+    final path = '/community/${sportId(sport)}/create';
+    if (at == null || !at.isValid) return path;
+    return Uri(
+      path: path,
+      queryParameters: {
+        'place': at.name,
+        'lat': '${at.latitude}',
+        'lng': '${at.longitude}',
+        if (at.address.isNotEmpty) 'addr': at.address,
+      },
+    ).toString();
+  }
+
+  /// 위 쿼리를 다시 장소로. 값이 이상하면(직접 주소를 고친 경우 등) null.
+  static RecruitmentLocation? locationFromQuery(Map<String, String> q) {
+    final name = q['place']?.trim() ?? '';
+    final lat = double.tryParse(q['lat'] ?? '');
+    final lng = double.tryParse(q['lng'] ?? '');
+    if (name.isEmpty || lat == null || lng == null) return null;
+    final at = RecruitmentLocation(
+      name: name,
+      latitude: lat,
+      longitude: lng,
+      address: q['addr'] ?? '',
+    );
+    return at.isValid ? at : null;
+  }
 
   static String sportId(String label) =>
       sportLabels.entries.firstWhere((entry) => entry.value == label).key;
@@ -92,7 +123,9 @@ abstract final class AppRoutes {
     ];
     if (staticPaths.contains(uri.path) ||
         RegExp(r'^/sports/[^/]+/(locations|setup)$').hasMatch(uri.path) ||
-        RegExp(r'^/community/(posts/[^/]+|[^/]+(?:/create)?)$').hasMatch(uri.path) ||
+        RegExp(
+          r'^/community/(posts/[^/]+|[^/]+(?:/create)?)$',
+        ).hasMatch(uri.path) ||
         RegExp(r'^/admin/member/[^/]+$').hasMatch(uri.path)) {
       return uri.toString();
     }
