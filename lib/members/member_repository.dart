@@ -1,3 +1,4 @@
+import '../shared/local_samples.dart';
 import '../group_merge/merge_model.dart';
 import 'dart:convert';
 import '../admin/admin_gateway.dart';
@@ -991,6 +992,30 @@ class MemberRepository {
         '회원 모집글 등록',
         post.title,
         posts: [post, ..._operations.posts],
+      ),
+    );
+  }
+
+  /// 로컬 시연 모드 전용: 앞으로 열릴 "예시 회원" 모집글이 하나도 없으면 새로 채운다.
+  /// (지난 예시 글은 교체하고, 실제 회원·운영자 글은 건드리지 않는다)
+  Future<void> ensureLocalSamplePosts(DateTime now) async {
+    bool sample(RecruitmentPreview p) => p.id.startsWith(localSamplePrefix);
+    final hasUpcoming = _operations.posts.any(
+      (p) => sample(p) && (p.recruitmentInput?.start.isAfter(now) ?? false),
+    );
+    if (hasUpcoming) return;
+    await _commit(
+      _profiles,
+      _credentials,
+      sessionId,
+      _remember,
+      operations: _operations.changed(
+        '예시 회원 모집 준비',
+        '로컬 시연 데이터',
+        posts: [
+          ..._operations.posts.where((p) => !sample(p)),
+          ...localSamplePosts(now),
+        ],
       ),
     );
   }

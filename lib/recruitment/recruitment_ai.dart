@@ -1,4 +1,6 @@
 import 'dart:async';
+import '../shared/app_mode.dart';
+import '../shared/local_services.dart';
 import 'dart:convert';
 import '../shared/shared_api.dart';
 import 'package:http/http.dart' as http;
@@ -7,10 +9,14 @@ import 'recruitment.dart';
 class RecruitmentAi {
   RecruitmentAi({http.Client? client, Uri? baseUrl})
     : _client = client ?? http.Client(),
-      baseUrl = baseUrl ?? accountBaseUrl();
+      baseUrl = baseUrl ?? accountBaseUrl(),
+      _local = !useServer && client == null && baseUrl == null;
   final http.Client _client;
   final Uri baseUrl;
+  final bool _local;
   Future<RecruitmentDraft> generate(RecruitmentInput input) async {
+    // 로컬 모드: OpenAI 대신 입력값으로 초안을 만든다. (서버·API 키 불필요)
+    if (_local) return localRecruitmentDraft(input);
     try {
       final response = await _client
           .post(

@@ -4,6 +4,8 @@ import 'package:flutter/material.dart'; // ThemeMode 때문에 foundation → ma
 
 import 'weather.dart';
 import '../ai/ai_gateway.dart';
+import '../shared/app_mode.dart';
+import '../shared/local_services.dart';
 import '../map/location_service.dart';
 import '../members/member_controller.dart';
 import '../members/member_repository.dart';
@@ -33,7 +35,7 @@ class AppState extends ChangeNotifier {
     AiGateway? aiGateway,
     WeatherService? weatherService,
     LocationService? locationService,
-  }) : aiGateway = aiGateway ?? HttpAiGateway(),
+  }) : aiGateway = aiGateway ?? (useServer ? HttpAiGateway() : LocalAiGateway()),
        weatherService = weatherService ?? OpenMeteoWeatherService(),
        locationService = locationService ?? const GeolocatorLocationService(),
        members =
