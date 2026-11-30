@@ -1,8 +1,8 @@
 # AI 모임 병합 · 공용 서버 통합
 
-## 현재 로컬 통합 상태
+## 공용 서버 통합 내용
 
-- 작업 브랜치: `feature/group-integration_sangmin` (로컬 전용; GitHub push 및 main 병합 없음).
+- 통합 브랜치: `feature/group-integration_sangmin`. main 반영 이력은 GitHub Pull requests에서 확인할 수 있다.
 - 기준: `feature/integration-fixes_sangmin`의 `64656e8` + `feature/group-merge_jaemin`의 `0ecd97d`.
 - 6개 충돌 파일을 수동 통합하여 QR 세션·중복 방지·랭킹·공용 인증·정적 웹 제공을 유지한다.
 - 일반 계정의 참가/취소, 병합 요청/동의/거절/수정 제안은 공용 SQLite에 저장한다. DEMO는 기존 기기 내 저장을 유지한다.
@@ -24,7 +24,7 @@
 
 테스트는 임시 SQLite 및 로컬 HTTP 서버를 사용하며, 실제 팀 DB/SMTP/OpenAI를 호출하지 않는다. `test/shared_repository_test.dart`는 서로 독립된 Flutter 저장소 클라이언트가 HTTP로 참가·조건 수정·최종 승인 및 조회를 수행한다. 실제 키를 사용하는 LLM 응답과 실제 여러 기기의 UI는 별도 확인 대상이다.
 
-실행 시에는 선택한 작업 폴더의 서버와 앱을 함께 사용한다. 기존 서버의 `.env`나 운영 DB를 시험 폴더에 복사하지 않는다. 필요하면 별도 임시 DB와 포트를 지정한다. 배포 및 원격 push는 별도 작업이다.
+실행 시에는 선택한 작업 폴더의 서버와 앱을 함께 사용한다. 기존 서버의 `.env`나 운영 DB를 시험 폴더에 복사하지 않는다. 필요하면 별도 임시 DB와 포트를 지정한다. 외부 공용 서버 배포는 별도 작업이다. GitHub 병합만으로 실행 중인 서버가 갱신되지는 않는다.
 
 ---
 
