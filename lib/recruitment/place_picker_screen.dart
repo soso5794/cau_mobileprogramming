@@ -46,10 +46,6 @@ class _PlacePickerScreenState extends State<PlacePickerScreen> {
       : null;
   String? _message;
   int _searchRevision = 0;
-  static const _tileUrl = String.fromEnvironment(
-    'RECRUITMENT_TILE_URL',
-    defaultValue: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-  );
 
   @override
   void dispose() {
@@ -299,7 +295,7 @@ class _PlacePickerScreenState extends State<PlacePickerScreen> {
                     onTap: (_, point) => _pickPin(point),
                   ),
                   children: [
-                    const ResilientTileLayer(url: _tileUrl),
+                    const ResilientTileLayer(), // 지도 탭과 같은 지도 그림
                     MarkerLayer(
                       markers: [
                         for (final place in places)

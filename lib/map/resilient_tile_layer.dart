@@ -1,9 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 
+/// 지도 그림(타일) 주소. 기본은 CARTO Voyager: 네이버지도처럼 밝고 깔끔한 색의 OpenStreetMap 지도.
+/// (OSM 기본 그림으로 바꾸려면 --dart-define=RECRUITMENT_TILE_URL=https://tile.openstreetmap.org/{z}/{x}/{y}.png)
+const mapTileUrl = String.fromEnvironment(
+  'RECRUITMENT_TILE_URL',
+  defaultValue: 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
+);
+
 /// Keep catalogue/search controls usable when the tile network fails.
 class ResilientTileLayer extends StatefulWidget {
-  const ResilientTileLayer({super.key, required this.url});
+  const ResilientTileLayer({super.key, this.url = mapTileUrl});
   final String url;
   @override
   State<ResilientTileLayer> createState() => _ResilientTileLayerState();
@@ -18,6 +25,9 @@ class _ResilientTileLayerState extends State<ResilientTileLayer> {
       TileLayer(
         key: ValueKey(attempt),
         urlTemplate: widget.url,
+        subdomains: const ['a', 'b', 'c', 'd'],
+        // {r}: 고해상도 화면이면 @2x 그림을 받아 글씨가 선명하게 보인다
+        retinaMode: widget.url.contains('{r}') && RetinaMode.isHighDensity(context),
         maxNativeZoom: 19,
         userAgentPackageName: 'com.exerciseassist.team',
         errorTileCallback: (_, error, stack) {

@@ -2,7 +2,7 @@ import '../map/map_attribution.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:go_router/go_router.dart';
-import 'package:latlong2/latlong.dart';
+import 'package:latlong2/latlong.dart' hide Path;
 import 'package:provider/provider.dart';
 
 import '../map/location_service.dart';
@@ -43,6 +43,8 @@ class _MapScreenState extends State<MapScreen> {
   GeoPoint? _me;
   bool _locating = false;
   bool _showPosts = true; // 모집글 핀 표시 여부
+  double _zoom = 12; // 확대 정도: 가까이 보면 마커 아래 장소 이름을 보여준다 (네이버지도식)
+  String? _selectedId; // 마지막으로 누른 장소 (이름표를 항상 표시)
 
   // ── 장소·주소 검색 상태 ──
   final _query = TextEditingController();
@@ -157,6 +159,7 @@ class _MapScreenState extends State<MapScreen> {
 
   void _open(SportPlace place) {
     final app = context.read<AppState>();
+    setState(() => _selectedId = place.id);
     _map.move(
       _latLng(place.latitude, place.longitude),
       _map.camera.zoom < 14 ? 14 : _map.camera.zoom,
@@ -361,6 +364,15 @@ class _MapScreenState extends State<MapScreen> {
   bool _isSaved(AppState app, SportPlace place) =>
       place.sports.any((s) => app.locationsOf(s).contains(place.name));
 
+  /// 네이버지도식 카테고리 이름 (종목 → 장소 종류)
+  static const _categoryLabel = {'농구': '농구장', '축구': '축구장', '런닝': '러닝코스'};
+
+  void _onCamera(MapCamera camera, bool _) {
+    final before = _zoom >= 13.5, after = camera.zoom >= 13.5;
+    _zoom = camera.zoom;
+    if (before != after && mounted) setState(() {}); // 이름표 표시 여부만 바뀔 때 다시 그림
+  }
+
   @override
   Widget build(BuildContext context) {
     final app = context.watch<AppState>();
@@ -378,304 +390,378 @@ class _MapScreenState extends State<MapScreen> {
       ...app.selectedSports.where(SportPlaces.mapSports.contains),
       ...SportPlaces.mapSports.where((s) => !app.selectedSports.contains(s)),
     ];
+    final showLabels = _zoom >= 13.5;
 
-    return Column(
+    // 네이버지도식 구성: 지도가 화면 전체, 그 위에 떠 있는 검색창·카테고리·버튼·장소 카드
+    return Stack(
       children: [
-        // ── 장소·주소 검색 ──
-        Padding(
-          padding: const EdgeInsets.fromLTRB(14, 8, 14, 2),
-          child: Row(
-            children: [
-              Expanded(
-                child: TextField(
-                  key: const ValueKey('map-search-field'),
-                  controller: _query,
-                  textInputAction: TextInputAction.search,
-                  onSubmitted: (_) => _runSearch(),
-                  onChanged: (_) => setState(() {
-                    _searchRevision++;
-                    _searching = false;
-                    _results = [];
-                    _searchMessage = null;
-                  }),
-                  decoration: InputDecoration(
-                    isDense: true,
-                    prefixIcon: const Icon(Icons.search),
-                    hintText: '장소명 또는 주소 검색',
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    suffixIcon: _query.text.isEmpty && _picked == null
-                        ? null
-                        : IconButton(
-                            tooltip: '검색 지우기',
-                            onPressed: _clearSearch,
-                            icon: const Icon(Icons.close),
-                          ),
-                  ),
-                ),
+        // ── 지도 (화면 전체) ──
+        Positioned.fill(
+          child: FlutterMap(
+            mapController: _map,
+            options: MapOptions(
+              initialCenter: _latLng(
+                SportPlaces.defaultCenter.latitude,
+                SportPlaces.defaultCenter.longitude,
               ),
-              const SizedBox(width: 8),
-              FilledButton(
-                key: const ValueKey('map-search-button'),
-                onPressed: _searching ? null : _runSearch,
-                child: const Text('검색'),
+              initialZoom: 12,
+              minZoom: 6,
+              maxZoom: 18,
+              backgroundColor: const Color(0xFFF2EFE9),
+              onPositionChanged: _onCamera,
+              interactionOptions: const InteractionOptions(
+                flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
               ),
-            ],
-          ),
-        ),
-        if (_searching) const LinearProgressIndicator(minHeight: 2),
-        if (_searchMessage != null)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(18, 4, 18, 0),
-            child: Text(
-              _searchMessage!,
-              style: TextStyle(fontSize: 12, color: scheme.error),
             ),
-          ),
-
-        // ── 종목 필터 ──
-        SizedBox(
-          height: 48,
-          child: ListView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 14),
             children: [
-              ChoiceChip(
-                label: const Text('전체'),
-                selected: _sport == null,
-                onSelected: (_) => setState(() => _sport = null),
-              ),
-              for (final sport in chips) ...[
-                const SizedBox(width: 6),
-                ChoiceChip(
-                  avatar: Icon(
-                    sportIcon(sport),
-                    size: 18,
-                    color: sportColor(sport),
-                  ),
-                  label: Text(sport),
-                  selected: _sport == sport,
-                  onSelected: (_) => setState(() => _sport = sport),
-                ),
-              ],
-              const SizedBox(width: 6),
-              FilterChip(
-                key: const ValueKey('map-posts-toggle'),
-                avatar: const Icon(Icons.campaign_outlined, size: 18),
-                label: Text('모집글 $pinPostCount'),
-                selected: _showPosts,
-                showCheckmark: false,
-                onSelected: (on) => setState(() => _showPosts = on),
-              ),
-              const SizedBox(width: 6),
-              ActionChip(
-                avatar: const Icon(Icons.bookmark_outline, size: 18),
-                label: Text('내 장소 $savedCount'),
-                onPressed: _openSaved,
-              ),
-            ],
-          ),
-        ),
-
-        // ── 지도 + 오버레이 ──
-        Expanded(
-          child: Stack(
-            children: [
-              FlutterMap(
-                mapController: _map,
-                options: MapOptions(
-                  initialCenter: _latLng(
-                    SportPlaces.defaultCenter.latitude,
-                    SportPlaces.defaultCenter.longitude,
-                  ),
-                  initialZoom: 12,
-                  minZoom: 6,
-                  maxZoom: 18,
-                  interactionOptions: const InteractionOptions(
-                    flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
-                  ),
-                ),
-                children: [
-                  if (MapScreen.showTiles)
-                    const ResilientTileLayer(
-                      url: String.fromEnvironment(
-                        'RECRUITMENT_TILE_URL',
-                        defaultValue:
-                            'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+              if (MapScreen.showTiles) const ResilientTileLayer(),
+              MarkerLayer(
+                markers: [
+                  for (final place in places)
+                    Marker(
+                      point: _latLng(place.latitude, place.longitude),
+                      width: _PlaceMarker.width,
+                      height: _PlaceMarker.height,
+                      alignment: _PlaceMarker.anchor,
+                      child: _PlaceMarker(
+                        key: ValueKey('marker-${place.id}'),
+                        name: place.name,
+                        sport: _sport ?? place.sports.first,
+                        saved: _isSaved(app, place),
+                        selected: place.id == _selectedId,
+                        showLabel: showLabels || place.id == _selectedId,
+                        onTap: () => _open(place),
                       ),
                     ),
-                  MarkerLayer(
-                    markers: [
-                      for (final place in places)
-                        Marker(
-                          point: _latLng(place.latitude, place.longitude),
-                          width: 46,
-                          height: 46,
-                          child: _PlaceMarker(
-                            key: ValueKey('marker-${place.id}'),
-                            sport: _sport ?? place.sports.first,
-                            saved: _isSaved(app, place),
-                            onTap: () => _open(place),
+                  if (_me != null)
+                    Marker(
+                      point: _latLng(_me!.latitude, _me!.longitude),
+                      width: 44,
+                      height: 44,
+                      child: const _MyLocationDot(),
+                    ),
+                  if (_showPosts)
+                    for (final pin in pins)
+                      Marker(
+                        point: _latLng(pin.latitude, pin.longitude),
+                        width: 84,
+                        height: 38,
+                        alignment: Alignment.topCenter, // 말풍선 꼬리 끝이 좌표
+                        child: _PostPinMarker(
+                          key: ValueKey(
+                            'post-pin-${pin.latitude.toStringAsFixed(4)},${pin.longitude.toStringAsFixed(4)}',
                           ),
+                          pin: pin,
+                          onTap: () => _openPosts(pin),
                         ),
-                      if (_me != null)
-                        Marker(
-                          point: _latLng(_me!.latitude, _me!.longitude),
-                          width: 26,
-                          height: 26,
-                          child: const _MyLocationDot(),
+                      ),
+                  if (_picked != null)
+                    Marker(
+                      point: _latLng(_picked!.latitude, _picked!.longitude),
+                      width: 46,
+                      height: 46,
+                      alignment: Alignment.topCenter,
+                      child: GestureDetector(
+                        key: const ValueKey('marker-search'),
+                        onTap: () => _open(_asSportPlace(_picked!)),
+                        child: const Icon(
+                          Icons.location_on,
+                          size: 46,
+                          color: Color(0xFFE5483D),
+                          shadows: [
+                            Shadow(color: Colors.black38, blurRadius: 6),
+                          ],
                         ),
-                      if (_showPosts)
-                        for (final pin in pins)
-                          Marker(
-                            point: _latLng(pin.latitude, pin.longitude),
-                            width: 78,
-                            height: 34,
-                            alignment: Alignment.topCenter,
-                            child: _PostPinMarker(
-                              key: ValueKey(
-                                'post-pin-${pin.latitude.toStringAsFixed(4)},${pin.longitude.toStringAsFixed(4)}',
-                              ),
-                              pin: pin,
-                              onTap: () => _openPosts(pin),
-                            ),
-                          ),
-                      if (_picked != null)
-                        Marker(
-                          point: _latLng(_picked!.latitude, _picked!.longitude),
-                          width: 46,
-                          height: 46,
-                          alignment: Alignment.topCenter,
-                          child: GestureDetector(
-                            key: const ValueKey('marker-search'),
-                            onTap: () => _open(_asSportPlace(_picked!)),
-                            child: const Icon(
-                              Icons.location_on,
-                              size: 46,
-                              color: Color(0xFFE53935),
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                  if (MapScreen.showTiles) const MapAttribution(),
+                      ),
+                    ),
                 ],
               ),
-
-              // 내 위치 버튼
-              Positioned(
-                right: 14,
-                top: 12,
-                child: FloatingActionButton.small(
-                  heroTag: 'map-locate',
-                  tooltip: '내 위치',
-                  onPressed: _locating ? null : _locate,
-                  child: _locating
-                      ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Icon(Icons.my_location),
-                ),
-              ),
-
-              // 하단 장소 카드 (내 위치가 있으면 가까운 순)
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: 12,
-                child: SizedBox(
-                  height: 96,
-                  child: places.isEmpty
-                      ? const SizedBox.shrink()
-                      : ListView.separated(
-                          scrollDirection: Axis.horizontal,
-                          padding: const EdgeInsets.symmetric(horizontal: 14),
-                          itemCount: places.length,
-                          separatorBuilder: (_, _) => const SizedBox(width: 10),
-                          itemBuilder: (context, i) {
-                            final place = places[i];
-                            final distance = _distanceTo(place);
-                            return _PlaceCard(
-                              place: place,
-                              distance: distance,
-                              saved: _isSaved(app, place),
-                              onTap: () => _open(place),
-                            );
-                          },
-                        ),
-                ),
-              ),
-
-              // 검색 결과 목록 (지도 위에 겹쳐 표시)
-              if (_results.isNotEmpty)
-                Positioned(
-                  left: 14,
-                  right: 14,
-                  top: 8,
-                  child: Material(
-                    elevation: 6,
-                    borderRadius: BorderRadius.circular(16),
-                    color: scheme.surface,
-                    clipBehavior: Clip.antiAlias,
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxHeight: 260),
-                      child: ListView(
-                        shrinkWrap: true,
-                        padding: EdgeInsets.zero,
-                        children: [
-                          ListTile(
-                            dense: true,
-                            title: Text(
-                              '검색 결과 ${_results.length}곳',
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                            trailing: IconButton(
-                              tooltip: '결과 닫기',
-                              icon: const Icon(Icons.close),
-                              onPressed: () => setState(() => _results = []),
-                            ),
-                          ),
-                          for (final (i, r) in _results.indexed)
-                            ListTile(
-                              key: ValueKey('search-result-$i'),
-                              dense: true,
-                              leading: const Icon(Icons.place_outlined),
-                              title: Text(
-                                r.name,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                              subtitle: r.address.isEmpty
-                                  ? null
-                                  : Text(
-                                      r.address,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                              onTap: () => _pickResult(r),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
+              if (MapScreen.showTiles) const MapAttribution(),
             ],
           ),
         ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
-          child: Text(
-            [
-              '운동 장소 ${places.length}곳',
-              if (_showPosts) '모집글 $pinPostCount개',
-              if (_showPosts && unmapped > 0) '지도 위치 없는 모집글 $unmapped개',
-            ].join(' · '),
-            style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
+
+        // ── 위: 떠 있는 검색창 + 카테고리 + 검색 결과 ──
+        Positioned(
+          left: 0,
+          right: 0,
+          top: 0,
+          child: SafeArea(
+            bottom: false,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
+                  child: Material(
+                    color: scheme.surface,
+                    elevation: 3,
+                    shadowColor: Colors.black26,
+                    borderRadius: BorderRadius.circular(12),
+                    child: Row(
+                      children: [
+                        const SizedBox(width: 14),
+                        Icon(Icons.search, color: scheme.primary),
+                        Expanded(
+                          child: TextField(
+                            key: const ValueKey('map-search-field'),
+                            controller: _query,
+                            textInputAction: TextInputAction.search,
+                            onSubmitted: (_) => _runSearch(),
+                            onChanged: (_) => setState(() {
+                              _searchRevision++;
+                              _searching = false;
+                              _results = [];
+                              _searchMessage = null;
+                            }),
+                            decoration: const InputDecoration(
+                              hintText: '장소, 주소 검색',
+                              filled: false,
+                              border: InputBorder.none,
+                              enabledBorder: InputBorder.none,
+                              focusedBorder: InputBorder.none,
+                              contentPadding: EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 14,
+                              ),
+                            ),
+                          ),
+                        ),
+                        if (_query.text.isNotEmpty || _picked != null)
+                          IconButton(
+                            tooltip: '검색 지우기',
+                            onPressed: _clearSearch,
+                            icon: Icon(
+                              Icons.cancel,
+                              color: scheme.outline,
+                              size: 20,
+                            ),
+                          ),
+                        IconButton(
+                          key: const ValueKey('map-search-button'),
+                          tooltip: '검색',
+                          onPressed: _searching ? null : _runSearch,
+                          icon: _searching
+                              ? const SizedBox(
+                                  width: 18,
+                                  height: 18,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : Icon(
+                                  Icons.arrow_forward_rounded,
+                                  color: scheme.onSurface,
+                                ),
+                        ),
+                        const SizedBox(width: 4),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                // 카테고리 알약 버튼 (가로 스크롤)
+                SizedBox(
+                  height: 40,
+                  child: ListView(
+                    scrollDirection: Axis.horizontal,
+                    clipBehavior: Clip.none,
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    children: [
+                      _MapChip(
+                        label: '전체',
+                        selected: _sport == null,
+                        onTap: () => setState(() => _sport = null),
+                      ),
+                      for (final sport in chips)
+                        _MapChip(
+                          icon: sportIcon(sport),
+                          iconColor: sportColor(sport),
+                          label: _categoryLabel[sport] ?? sport,
+                          selected: _sport == sport,
+                          onTap: () => setState(() => _sport = sport),
+                        ),
+                      _MapChip(
+                        key: const ValueKey('map-posts-toggle'),
+                        icon: Icons.campaign_outlined,
+                        iconColor: scheme.primary,
+                        label: '모집글 $pinPostCount',
+                        selected: _showPosts,
+                        onTap: () => setState(() => _showPosts = !_showPosts),
+                      ),
+                      _MapChip(
+                        icon: Icons.star_rounded,
+                        iconColor: const Color(0xFFFFB800),
+                        label: '내 장소 $savedCount',
+                        selected: false,
+                        onTap: _openSaved,
+                      ),
+                    ],
+                  ),
+                ),
+                if (_searchMessage != null)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+                    child: Material(
+                      color: scheme.surface,
+                      elevation: 2,
+                      borderRadius: BorderRadius.circular(10),
+                      child: Padding(
+                        padding: const EdgeInsets.all(10),
+                        child: Text(
+                          _searchMessage!,
+                          style: TextStyle(fontSize: 12, color: scheme.error),
+                        ),
+                      ),
+                    ),
+                  ),
+                if (_results.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+                    child: Material(
+                      elevation: 4,
+                      shadowColor: Colors.black26,
+                      borderRadius: BorderRadius.circular(12),
+                      color: scheme.surface,
+                      clipBehavior: Clip.antiAlias,
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxHeight: 280),
+                        child: ListView(
+                          shrinkWrap: true,
+                          padding: EdgeInsets.zero,
+                          children: [
+                            ListTile(
+                              dense: true,
+                              title: Text(
+                                '검색 결과 ${_results.length}곳',
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              trailing: IconButton(
+                                tooltip: '결과 닫기',
+                                icon: const Icon(Icons.close),
+                                onPressed: () => setState(() => _results = []),
+                              ),
+                            ),
+                            for (final (i, r) in _results.indexed)
+                              ListTile(
+                                key: ValueKey('search-result-$i'),
+                                leading: Icon(
+                                  Icons.place_outlined,
+                                  color: scheme.primary,
+                                ),
+                                title: Text(
+                                  r.name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                subtitle: r.address.isEmpty
+                                    ? null
+                                    : Text(
+                                        r.address,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                onTap: () => _pickResult(r),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+
+        // ── 아래: 요약 · 내 위치 버튼 · 장소 카드 ──
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: 24,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Flexible(
+                      child: Material(
+                        color: scheme.surface.withAlpha(235),
+                        borderRadius: BorderRadius.circular(16),
+                        elevation: 1,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 6,
+                          ),
+                          child: Text(
+                            [
+                              '운동 장소 ${places.length}곳',
+                              if (_showPosts) '모집글 $pinPostCount개',
+                              if (_showPosts && unmapped > 0)
+                                '위치 없는 글 $unmapped개',
+                            ].join(' · '),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const Spacer(),
+                    Material(
+                      color: scheme.surface,
+                      shape: const CircleBorder(),
+                      elevation: 3,
+                      shadowColor: Colors.black26,
+                      child: IconButton(
+                        tooltip: '내 위치',
+                        onPressed: _locating ? null : _locate,
+                        icon: _locating
+                            ? const SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : Icon(Icons.my_location, color: scheme.primary),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 10),
+              SizedBox(
+                // 글자를 크게 설정해도 카드 안 글씨가 넘치지 않도록 높이를 함께 키운다
+                height: MediaQuery.textScalerOf(context).scale(100).clamp(100, 180),
+                child: places.isEmpty
+                    ? const SizedBox.shrink()
+                    : ListView.separated(
+                        scrollDirection: Axis.horizontal,
+                        clipBehavior: Clip.none,
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        itemCount: places.length,
+                        separatorBuilder: (_, _) => const SizedBox(width: 10),
+                        itemBuilder: (context, i) {
+                          final place = places[i];
+                          return _PlaceCard(
+                            place: place,
+                            distance: _distanceTo(place),
+                            saved: _isSaved(app, place),
+                            onTap: () => _open(place),
+                          );
+                        },
+                      ),
+              ),
+            ],
           ),
         ),
       ],
@@ -683,71 +769,224 @@ class _MapScreenState extends State<MapScreen> {
   }
 }
 
+/// 네이버지도식 카테고리 알약 버튼
+class _MapChip extends StatelessWidget {
+  const _MapChip({
+    super.key,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+    this.icon,
+    this.iconColor,
+  });
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+  final IconData? icon;
+  final Color? iconColor;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(right: 6),
+      child: Material(
+        color: selected ? scheme.primary : scheme.surface,
+        elevation: 2,
+        shadowColor: Colors.black26,
+        shape: const StadiumBorder(),
+        child: InkWell(
+          customBorder: const StadiumBorder(),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (icon != null) ...[
+                  Icon(
+                    icon,
+                    size: 16,
+                    color: selected ? scheme.onPrimary : iconColor,
+                  ),
+                  const SizedBox(width: 4),
+                ],
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: selected ? scheme.onPrimary : scheme.onSurface,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 네이버지도식 장소 마커: 동그란 핀(종목 아이콘) + 꼬리 + 아래 장소 이름(흰 테두리 글씨).
+/// 꼬리 끝이 정확히 좌표에 오도록 anchor를 계산한다.
 class _PlaceMarker extends StatelessWidget {
   const _PlaceMarker({
     super.key,
+    required this.name,
     required this.sport,
     required this.saved,
+    required this.selected,
+    required this.showLabel,
     required this.onTap,
   });
-  final String sport;
-  final bool saved;
+  final String name, sport;
+  final bool saved, selected, showLabel;
   final VoidCallback onTap;
+
+  static const double width = 112, height = 62, _pin = 32, _tail = 7;
+  static final anchor = Marker.computePixelAlignment(
+    width: width,
+    height: height,
+    left: width / 2,
+    top: _pin + _tail,
+  );
 
   @override
   Widget build(BuildContext context) {
     final color = sportColor(sport);
     return GestureDetector(
       onTap: onTap,
-      child: Stack(
-        clipBehavior: Clip.none,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Container(
-            decoration: BoxDecoration(
-              color: color,
-              shape: BoxShape.circle,
-              border: Border.all(color: Colors.white, width: 3),
-              boxShadow: const [
-                BoxShadow(
-                  color: Colors.black26,
-                  blurRadius: 6,
-                  offset: Offset(0, 2),
+          Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Container(
+                width: _pin,
+                height: _pin,
+                decoration: BoxDecoration(
+                  color: color,
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: selected ? const Color(0xFF1B1B1B) : Colors.white,
+                    width: selected ? 3 : 2.5,
+                  ),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Colors.black26,
+                      blurRadius: 5,
+                      offset: Offset(0, 2),
+                    ),
+                  ],
                 ),
-              ],
-            ),
-            alignment: Alignment.center,
-            child: Icon(sportIcon(sport), color: Colors.white, size: 22),
-          ),
-          if (saved)
-            const Positioned(
-              right: -2,
-              top: -2,
-              child: Icon(
-                Icons.star_rounded,
-                color: Color(0xFFFFC21A),
-                size: 18,
+                alignment: Alignment.center,
+                child: Icon(sportIcon(sport), color: Colors.white, size: 17),
               ),
-            ),
+              if (saved)
+                const Positioned(
+                  right: -6,
+                  top: -6,
+                  child: Icon(
+                    Icons.star_rounded,
+                    color: Color(0xFFFFB800),
+                    size: 18,
+                    shadows: [Shadow(color: Colors.white, blurRadius: 2)],
+                  ),
+                ),
+            ],
+          ),
+          CustomPaint(
+            size: const Size(12, _tail),
+            painter: _TailPainter(color),
+          ),
+          if (showLabel) _HaloText(name),
         ],
       ),
     );
   }
 }
 
+/// 지도 위 글씨: 흰 테두리를 둘러서 어떤 배경에서도 읽히게 (지도 앱의 라벨 방식)
+class _HaloText extends StatelessWidget {
+  const _HaloText(this.text);
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    const style = TextStyle(
+      fontSize: 11,
+      fontWeight: FontWeight.w700,
+      height: 1.3,
+    );
+    return Stack(
+      children: [
+        Text(
+          text,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: style.copyWith(
+            foreground: Paint()
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = 3
+              ..color = Colors.white,
+          ),
+        ),
+        Text(
+          text,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: style.copyWith(color: const Color(0xFF222222)),
+        ),
+      ],
+    );
+  }
+}
+
+class _TailPainter extends CustomPainter {
+  _TailPainter(this.color);
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final path = Path()
+      ..moveTo(0, 0)
+      ..lineTo(size.width, 0)
+      ..lineTo(size.width / 2, size.height)
+      ..close();
+    canvas.drawPath(path, Paint()..color = color);
+  }
+
+  @override
+  bool shouldRepaint(_TailPainter old) => old.color != color;
+}
+
+/// 현재 위치: 파란 점 + 연한 원 (지도 앱 공통 표현)
 class _MyLocationDot extends StatelessWidget {
   const _MyLocationDot();
 
   @override
   Widget build(BuildContext context) => Container(
-    decoration: BoxDecoration(
-      color: const Color(0xFF2F80ED),
+    decoration: const BoxDecoration(
+      color: Color(0x332F80ED),
       shape: BoxShape.circle,
-      border: Border.all(color: Colors.white, width: 4),
-      boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 6)],
+    ),
+    alignment: Alignment.center,
+    child: Container(
+      width: 18,
+      height: 18,
+      decoration: BoxDecoration(
+        color: const Color(0xFF2F80ED),
+        shape: BoxShape.circle,
+        border: Border.all(color: Colors.white, width: 3),
+        boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 4)],
+      ),
     ),
   );
 }
 
+/// 아래 장소 카드 (네이버지도 장소 카드처럼 흰 카드 + 이름·분류·거리)
 class _PlaceCard extends StatelessWidget {
   const _PlaceCard({
     required this.place,
@@ -764,16 +1003,17 @@ class _PlaceCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return SizedBox(
-      width: 210,
+      width: 220,
       child: Material(
         color: scheme.surface,
         elevation: 3,
-        borderRadius: BorderRadius.circular(18),
+        shadowColor: Colors.black26,
+        borderRadius: BorderRadius.circular(12),
         child: InkWell(
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(12),
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -784,13 +1024,16 @@ class _PlaceCard extends StatelessWidget {
                         place.name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontWeight: FontWeight.w900),
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ),
                     if (saved)
                       const Icon(
                         Icons.star_rounded,
-                        color: Color(0xFFFFC21A),
+                        color: Color(0xFFFFB800),
                         size: 18,
                       ),
                   ],
@@ -830,7 +1073,7 @@ class _PlaceCard extends StatelessWidget {
   }
 }
 
-/// 알바몬식 말풍선 핀: 종목 아이콘 + "모집 n".
+/// 모집 말풍선 핀: 채운 말풍선 + 아래 꼬리 (꼬리 끝이 좌표)
 class _PostPinMarker extends StatelessWidget {
   const _PostPinMarker({super.key, required this.pin, required this.onTap});
   final RecruitmentPin pin;
@@ -838,42 +1081,46 @@ class _PostPinMarker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = sportColor(pin.mainSport);
+    final color = Theme.of(context).colorScheme.primary;
+    final onColor = Theme.of(context).colorScheme.onPrimary;
     return GestureDetector(
       onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(17),
-          border: Border.all(color: color, width: 2.5),
-          boxShadow: const [
-            BoxShadow(
-              color: Colors.black26,
-              blurRadius: 6,
-              offset: Offset(0, 2),
-            ),
-          ],
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(sportIcon(pin.mainSport), size: 16, color: color),
-            const SizedBox(width: 4),
-            Flexible(
-              child: Text(
-                '모집 ${pin.posts.length}',
-                maxLines: 1,
-                overflow: TextOverflow.clip,
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w900,
-                  color: color,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            height: 30,
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            decoration: BoxDecoration(
+              color: color,
+              borderRadius: BorderRadius.circular(15),
+              boxShadow: const [
+                BoxShadow(
+                  color: Colors.black26,
+                  blurRadius: 5,
+                  offset: Offset(0, 2),
                 ),
-              ),
+              ],
             ),
-          ],
-        ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(sportIcon(pin.mainSport), size: 14, color: onColor),
+                const SizedBox(width: 4),
+                Text(
+                  '모집 ${pin.posts.length}',
+                  maxLines: 1,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: onColor,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          CustomPaint(size: const Size(10, 6), painter: _TailPainter(color)),
+        ],
       ),
     );
   }
