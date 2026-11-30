@@ -29,8 +29,9 @@
 - 출처는 "예시 회원"으로 표시해 실제 사람의 글과 구분한다. 모두 지나가면 앱 실행 시 새로 채운다.
 
 ## 지도 스타일 (네이버지도식)
-- 지도 그림: **CARTO Voyager** (OpenStreetMap 데이터, 밝고 깔끔한 색). 출처 `© OpenStreetMap contributors`, `© CARTO` 상시 표시.
-  CARTO 기본 지도는 비상업·소규모 사용에 무료다. 다른 그림을 쓰려면 `--dart-define=RECRUITMENT_TILE_URL=...`.
+- 지도 그림: API 키가 필요 없는 **OpenStreetMap 표준 지도**에 색 보정(채도 60%, 살짝 밝게)을 씌워 밝고 차분하게 표시.
+  출처 `© OpenStreetMap contributors` 상시 표시. (CARTO 지도는 현재 API 키가 필요해서 쓰지 않음)
+  다른 그림을 쓰려면 `--dart-define=RECRUITMENT_TILE_URL=...`, 색 보정은 `lib/map/resilient_tile_layer.dart`의 `softMapFilter`.
 - 지도가 화면 전체, 그 위에 떠 있는 검색창 · 카테고리 알약(전체/농구장/축구장/러닝코스/모집글/내 장소).
 - 마커: 동그란 종목 핀 + 꼬리(꼬리 끝이 좌표) + 확대하면 흰 테두리 장소 이름. 누른 장소는 테두리 강조.
 - 모집글: 채운 말풍선 "모집 n". 현재 위치: 파란 점 + 연한 원. 아래 흰 장소 카드, 오른쪽 원형 내 위치 버튼.
