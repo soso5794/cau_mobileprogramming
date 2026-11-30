@@ -444,7 +444,7 @@ class _MapScreenState extends State<MapScreen> {
                     for (final pin in pins)
                       Marker(
                         point: _latLng(pin.latitude, pin.longitude),
-                        width: 84,
+                        width: 104,
                         height: 38,
                         alignment: Alignment.topCenter, // 말풍선 꼬리 끝이 좌표
                         child: _PostPinMarker(
@@ -1102,21 +1102,25 @@ class _PostPinMarker extends StatelessWidget {
                 ),
               ],
             ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(sportIcon(pin.mainSport), size: 14, color: onColor),
-                const SizedBox(width: 4),
-                Text(
-                  '모집 ${pin.posts.length}',
-                  maxLines: 1,
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: onColor,
+            // 글씨가 길거나 크게 설정돼도 말풍선 밖으로 넘치지 않게 줄여서 맞춘다
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(sportIcon(pin.mainSport), size: 14, color: onColor),
+                  const SizedBox(width: 4),
+                  Text(
+                    '모집 ${pin.posts.length}',
+                    maxLines: 1,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: onColor,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
           CustomPaint(size: const Size(10, 6), painter: _TailPainter(color)),
