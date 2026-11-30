@@ -23,6 +23,14 @@ class DelayedRankingStore extends RankingTestStore {
   }
 }
 
+class SharedModeRankingRepository extends MemberRepository {
+  SharedModeRankingRepository()
+    : super(store: RankingTestStore(), hasher: TestHasher());
+
+  @override
+  bool get sharedMode => true;
+}
+
 Future<void> replaceRecords(
   RankingTestStore store,
   List<SportRankingEntry> records,
@@ -127,6 +135,56 @@ void expectRankingPage(WidgetTester tester, int index) {
 }
 
 void main() {
+  testWidgets(
+    'ranking app bar has one refresh and restores other tab actions',
+    (tester) async {
+      final app = AppState(
+        members: MemberController(SharedModeRankingRepository()),
+      );
+      await app.members.initialize();
+      await app.members.signUp(
+        '랭킹회원',
+        'ranking@example.test',
+        'test1234',
+        true,
+      );
+      await app.members.save(
+        app.members.profile!.copyWith(onboarding: 'complete', sports: ['농구']),
+      );
+      final router = await openApp(tester, app, location: '/ranking');
+      expect(find.byType(AppBar), findsOneWidget);
+      expect(find.text('함께 도전하는 랭킹'), findsNothing);
+      expect(find.byTooltip('공용 데이터 새로고침'), findsNothing);
+      final refresh = find.byKey(const Key('ranking-refresh'));
+      expect(
+        find.descendant(of: find.byType(AppBar), matching: refresh),
+        findsOneWidget,
+      );
+      expect(
+        tester.getCenter(refresh).dx,
+        lessThan(tester.getCenter(find.byTooltip('다크 모드')).dx),
+      );
+      final before = tester.getRect(refresh);
+      await tester.drag(rankingScroll, const Offset(0, -250));
+      await tester.pumpAndSettle();
+      expect(tester.getRect(refresh), before);
+      await tester.tap(find.byTooltip('다크 모드'));
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('라이트 모드'), findsOneWidget);
+      router.go('/me');
+      await tester.pumpAndSettle();
+      expect(find.byType(AppBar), findsOneWidget);
+      expect(find.byTooltip('공용 데이터 새로고침'), findsOneWidget);
+      expect(find.byTooltip('설정'), findsOneWidget);
+      expect(refresh, findsNothing);
+      router.go('/ranking');
+      await tester.pumpAndSettle();
+      expect(find.byType(AppBar), findsOneWidget);
+      expect(refresh, findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets(
     'header stays fixed while content and selection follow a drag and cancellation',
     (tester) async {

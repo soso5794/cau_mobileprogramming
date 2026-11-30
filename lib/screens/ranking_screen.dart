@@ -7,6 +7,7 @@ import '../ranking/ranking_data.dart';
 import '../ranking/ranking_widgets.dart';
 import '../ranking/ranking_header.dart';
 import '../theme/app_theme.dart';
+import 'home_shell.dart';
 
 enum _RankingPage {
   basketball(RankingSport.basketball),
@@ -198,80 +199,85 @@ class _RankingPagerState extends State<_RankingPager>
   @override
   Widget build(BuildContext context) {
     final busy = context.watch<AppState>().members.busy;
-    return PageStorage(
-      bucket: _scrollStorage,
-      child: ScrollConfiguration(
-        behavior: ScrollConfiguration.of(context).copyWith(
-          dragDevices: {
-            ...ScrollConfiguration.of(context).dragDevices,
-            PointerDeviceKind.mouse,
-          },
-        ),
-        child: LayoutBuilder(
-          builder: (context, constraints) => Column(
-            children: [
-              Center(
-                heightFactor: 1,
-                child: ConstrainedBox(
-                  key: const Key('ranking-header-viewport'),
-                  constraints: BoxConstraints(
-                    maxWidth: 850,
-                    maxHeight: constraints.maxHeight * .45,
-                  ),
-                  child: SingleChildScrollView(
-                    key: const PageStorageKey('ranking-header-scroll'),
-                    primary: false,
-                    child: AnimatedBuilder(
-                      animation: _headerAnimation,
-                      builder: (context, _) => RankingHeader(
-                        sport: _current.sport,
-                        distance: _visibleDistance,
-                        sportPosition: _sportSelection.value,
-                        distancePosition: _distanceSelection.value,
-                        runningVisibility: _runningVisibility.value,
-                        onRefresh: _loading || busy ? null : _refresh,
-                        onSportSelected: _selectSport,
-                        onDistanceSelected: _selectDistance,
+    return Scaffold(
+      appBar: HomeAppBar(
+        index: 3,
+        onRankingRefresh: _loading || busy ? null : _refresh,
+      ),
+      body: PageStorage(
+        bucket: _scrollStorage,
+        child: ScrollConfiguration(
+          behavior: ScrollConfiguration.of(context).copyWith(
+            dragDevices: {
+              ...ScrollConfiguration.of(context).dragDevices,
+              PointerDeviceKind.mouse,
+            },
+          ),
+          child: LayoutBuilder(
+            builder: (context, constraints) => Column(
+              children: [
+                Center(
+                  heightFactor: 1,
+                  child: ConstrainedBox(
+                    key: const Key('ranking-header-viewport'),
+                    constraints: BoxConstraints(
+                      maxWidth: 850,
+                      maxHeight: constraints.maxHeight * .45,
+                    ),
+                    child: SingleChildScrollView(
+                      key: const PageStorageKey('ranking-header-scroll'),
+                      primary: false,
+                      child: AnimatedBuilder(
+                        animation: _headerAnimation,
+                        builder: (context, _) => RankingHeader(
+                          sport: _current.sport,
+                          distance: _visibleDistance,
+                          sportPosition: _sportSelection.value,
+                          distancePosition: _distanceSelection.value,
+                          runningVisibility: _runningVisibility.value,
+                          onSportSelected: _selectSport,
+                          onDistanceSelected: _selectDistance,
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
-              Expanded(
-                child: PageView.builder(
-                  key: const Key('ranking-pages'),
-                  controller: _pages,
-                  itemCount: _RankingPage.values.length,
-                  onPageChanged: (index) {
-                    setState(() {
-                      _current = _RankingPage.values[index];
-                      if (_current.sport == RankingSport.running) {
-                        _lastRunning = _current;
+                Expanded(
+                  child: PageView.builder(
+                    key: const Key('ranking-pages'),
+                    controller: _pages,
+                    itemCount: _RankingPage.values.length,
+                    onPageChanged: (index) {
+                      setState(() {
+                        _current = _RankingPage.values[index];
+                        if (_current.sport == RankingSport.running) {
+                          _lastRunning = _current;
+                        }
+                      });
+                      if (MediaQuery.disableAnimationsOf(context)) {
+                        _showSelection(_current, animate: false);
                       }
-                    });
-                    if (MediaQuery.disableAnimationsOf(context)) {
-                      _showSelection(_current, animate: false);
-                    }
-                  },
-                  itemBuilder: (context, index) {
-                    final page = _RankingPage.values[index];
-                    return ExcludeFocus(
-                      excluding: page != _current,
-                      child: ExcludeSemantics(
+                    },
+                    itemBuilder: (context, index) {
+                      final page = _RankingPage.values[index];
+                      return ExcludeFocus(
                         excluding: page != _current,
-                        child: _RankingPanel(
-                          key: ValueKey(page),
-                          page: page,
-                          loading: _loading,
-                          error: _error,
-                          onRefresh: _refresh,
+                        child: ExcludeSemantics(
+                          excluding: page != _current,
+                          child: _RankingPanel(
+                            key: ValueKey(page),
+                            page: page,
+                            loading: _loading,
+                            error: _error,
+                            onRefresh: _refresh,
+                          ),
                         ),
-                      ),
-                    );
-                  },
+                      );
+                    },
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

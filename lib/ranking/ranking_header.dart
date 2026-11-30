@@ -15,7 +15,6 @@ class RankingHeader extends StatelessWidget {
     required this.runningVisibility,
     required this.onSportSelected,
     required this.onDistanceSelected,
-    this.onRefresh,
   });
 
   final RankingSport sport;
@@ -23,7 +22,6 @@ class RankingHeader extends StatelessWidget {
   final double sportPosition, distancePosition, runningVisibility;
   final ValueChanged<RankingSport> onSportSelected;
   final ValueChanged<RunningDistance> onDistanceSelected;
-  final VoidCallback? onRefresh;
 
   @override
   Widget build(BuildContext context) {
@@ -40,25 +38,6 @@ class RankingHeader extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      '함께 도전하는 랭킹',
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w900,
-                      ),
-                    ),
-                  ),
-                  IconButton(
-                    key: const Key('ranking-refresh'),
-                    tooltip: '랭킹 새로고침',
-                    onPressed: onRefresh,
-                    icon: const Icon(Icons.refresh_rounded),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
               _SlidingRankingTabs<RankingSport>(
                 values: RankingSport.values,
                 selected: sport,
