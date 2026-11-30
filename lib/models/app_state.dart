@@ -4,6 +4,7 @@ import 'package:flutter/material.dart'; // ThemeMode 때문에 foundation → ma
 
 import 'weather.dart';
 import '../ai/ai_gateway.dart';
+import '../map/location_service.dart';
 import '../members/member_controller.dart';
 import '../members/member_repository.dart';
 import '../members/member_store.dart';
@@ -31,8 +32,10 @@ class AppState extends ChangeNotifier {
     MemberController? members,
     AiGateway? aiGateway,
     WeatherService? weatherService,
+    LocationService? locationService,
   }) : aiGateway = aiGateway ?? HttpAiGateway(),
        weatherService = weatherService ?? OpenMeteoWeatherService(),
+       locationService = locationService ?? const GeolocatorLocationService(),
        members =
            members ??
            MemberController(MemberRepository(store: MemoryMemberStore())) {
@@ -41,6 +44,7 @@ class AppState extends ChangeNotifier {
   final MemberController members;
   final AiGateway aiGateway;
   final WeatherService weatherService;
+  final LocationService locationService; // 지도 탭 "내 위치"
   final ValueNotifier<String> _auth = ValueNotifier('');
   String? _previousId;
   String? get loginId => members.profile?.id;
@@ -51,6 +55,7 @@ class AppState extends ChangeNotifier {
       currentSport = null;
       currentLocation = null;
       _locations.clear();
+      _seeded.clear();
       _previousId = loginId;
     }
     _auth.value =
@@ -97,6 +102,22 @@ class AppState extends ChangeNotifier {
     return saved;
   }
 
+  /// 새 운동을 추가하면서 그 운동의 추가 정보를 한 번에 저장한다.
+  /// (저장 전까지는 기존 프로필이 바뀌지 않는다.)
+  Future<bool> addSportWithPreference(
+    String sport,
+    Map<String, String> answers,
+  ) async {
+    final p = members.profile;
+    if (p == null) return false;
+    return members.save(
+      p.copyWith(
+        sports: p.sports.contains(sport) ? p.sports : [...p.sports, sport],
+        answers: {...p.answers, sport: answers},
+      ),
+    );
+  }
+
   Map<String, String> preferenceOf(String sport) =>
       members.profile?.answers[sport] ?? const {};
   bool hasPreference(String sport) =>
@@ -113,22 +134,60 @@ class AppState extends ChangeNotifier {
   // ───────────────────────── 운동별 자주 가는 위치 ─────────────────────────
   final Map<String, List<String>> _locations = {};
 
-  List<String> locationsOf(String sport) =>
-      List.unmodifiable(_locations[sport] ?? const []);
+  final Set<String> _seeded = {};
 
-  void addLocation(String sport, String location) {
+  /// 운동선택 탭이 없어도 주간 계획·분석이 동작하도록, 처음 조회할 때
+  /// 프로필의 '주로 사용하는 장소'(없으면 '활동 지역')를 기본 위치로 넣어준다.
+  void _seedLocations(String sport) {
+    final common = members.profile?.common;
+    if (common == null || !_seeded.add(sport)) return;
+    final place = (common['place'] ?? '').trim();
+    final region = (common['region'] ?? '').trim();
+    final seed = place.isNotEmpty ? place : region;
+    if (seed.isEmpty) return;
     final list = _locations.putIfAbsent(sport, () => []);
-    if (location.trim().isEmpty || list.contains(location)) return;
-    list.add(location.trim());
-    notifyListeners();
+    if (!list.contains(seed)) list.add(seed);
   }
 
-  void removeLocation(String sport, String location) {
-    _locations[sport]?.remove(location);
-    if (currentSport == sport && currentLocation == location) {
+  List<String> locationsOf(String sport) {
+    final saved = members.profile?.savedLocations[sport];
+    if (saved != null) return List.unmodifiable(saved);
+    _seedLocations(sport);
+    return List.unmodifiable(_locations[sport] ?? const []);
+  }
+
+  Future<bool> addLocation(String sport, String location) async {
+    final p = members.profile;
+    final name = location.trim();
+    if (p == null || name.isEmpty || name.length > 120) return false;
+    final list = locationsOf(sport);
+    if (list.contains(name)) return true;
+    return members.save(
+      p.copyWith(
+        savedLocations: {
+          ...p.savedLocations,
+          sport: [...list, name],
+        },
+      ),
+    );
+  }
+
+  Future<bool> removeLocation(String sport, String location) async {
+    final p = members.profile;
+    if (p == null) return false;
+    final ok = await members.save(
+      p.copyWith(
+        savedLocations: {
+          ...p.savedLocations,
+          sport: locationsOf(sport).where((n) => n != location).toList(),
+        },
+      ),
+    );
+    if (ok && currentSport == sport && currentLocation == location) {
       currentLocation = null;
+      notifyListeners();
     }
-    notifyListeners();
+    return ok;
   }
 
   // ───────────────────────── 현재 분석 대상 ─────────────────────────

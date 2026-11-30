@@ -67,6 +67,26 @@ class HomeShell extends StatelessWidget {
               backgroundColor: Colors.transparent,
               scrolledUnderElevation: 0,
               actions: [
+                if (app.members.sharedMode &&
+                    app.members.profile?.isDemo != true)
+                  IconButton(
+                    tooltip: '공용 데이터 새로고침',
+                    onPressed: app.members.busy
+                        ? null
+                        : () async {
+                            final ok = await app.members.refresh();
+                            if (!ok && context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    app.members.error ?? '새로고침에 실패했어요.',
+                                  ),
+                                ),
+                              );
+                            }
+                          },
+                    icon: const Icon(Icons.refresh),
+                  ),
                 if (index == 0)
                   IconButton(
                     tooltip: '실시간 운동 날씨',

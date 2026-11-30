@@ -9,6 +9,7 @@ import '../members/member_widgets.dart';
 import '../models/app_state.dart';
 import 'operations_data.dart';
 import 'admin_editors.dart';
+import '../ranking/ranking_admin.dart';
 
 class AdminScreen extends StatefulWidget {
   const AdminScreen({super.key});
@@ -24,7 +25,11 @@ class _AdminScreenState extends State<AdminScreen> {
         context: context,
         builder: (c) => AlertDialog(
           title: Text(title),
-          content: const Text('이 기기의 저장된 데이터에서 삭제됩니다.'),
+          content: Text(
+            context.read<AppState>().members.sharedMode
+                ? '공용 서버에서 삭제되어 모든 회원에게 반영됩니다.'
+                : '이 기기의 저장된 데이터에서 삭제됩니다.',
+          ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(c, false),
@@ -73,7 +78,18 @@ class _AdminScreenState extends State<AdminScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const MemberHeading('운영자 대시보드', '이 브라우저에 저장된 데이터를 관리합니다.'),
+          MemberHeading(
+            '운영자 대시보드',
+            vm.sharedMode
+                ? '공용 서버의 회원과 운영 데이터를 관리합니다.'
+                : '이 브라우저에 저장된 데이터를 관리합니다.',
+          ),
+          if (vm.sharedMode)
+            OutlinedButton.icon(
+              onPressed: vm.busy ? null : vm.refresh,
+              icon: const Icon(Icons.refresh),
+              label: const Text('공용 데이터 새로고침'),
+            ),
           Text(
             '회원 ${vm.managedMembers.length}명 · 일정 ${vm.managedMembers.fold<int>(0, (n, p) => n + p.events.length)}개 · 모집글 ${vm.operations.posts.length}개',
           ),
@@ -111,6 +127,23 @@ class _AdminScreenState extends State<AdminScreen> {
               section == 0 ? _memberCard(p) : _eventsCard(p),
           ],
           if (section == 2) ...[
+            FilledButton.tonalIcon(
+              key: const Key('admin-sport-rankings'),
+              onPressed: vm.busy
+                  ? null
+                  : () => showDialog<void>(
+                      context: context,
+                      builder: (_) => const SportRankingManager(),
+                    ),
+              icon: const Icon(Icons.emoji_events_outlined),
+              label: const Text('종목별 성적 관리'),
+            ),
+            const SizedBox(height: 16),
+            const Text(
+              '기존 주간 활동 랭킹',
+              style: TextStyle(fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 8),
             FilledButton.icon(
               key: const Key('admin-add-ranking'),
               onPressed: vm.busy ? null : () => rankEditor(),
@@ -119,7 +152,7 @@ class _AdminScreenState extends State<AdminScreen> {
             ),
             const SizedBox(height: 12),
             const Text(
-              '운동 횟수 내림차순으로 홈 TOP 3와 랭킹 화면에 반영돼요. 동률은 항목 ID 순으로 정렬합니다.',
+              '운동 횟수 내림차순으로 홈 주간 TOP 3에 반영돼요. 종목별 성적은 위 메뉴에서 관리합니다. 동률은 항목 ID 순으로 정렬합니다.',
             ),
             if (vm.operations.rankings.isEmpty) const Text('등록된 랭킹이 없어요.'),
             for (final entry in vm.operations.sortedRankings)
@@ -181,7 +214,9 @@ class _AdminScreenState extends State<AdminScreen> {
                         children: [
                           TextButton(
                             key: Key('admin-post-${post.id}'),
-                            onPressed: vm.busy ? null : () => postEditor(post),
+                            onPressed: vm.busy || post.isMemberPost
+                                ? null
+                                : () => postEditor(post),
                             child: const Text('수정'),
                           ),
                           TextButton(
@@ -202,7 +237,11 @@ class _AdminScreenState extends State<AdminScreen> {
               ),
           ],
           if (section == 4) ...[
-            const Text('최근 100건 · 이 기기에 저장된 변경 이력'),
+            Text(
+              vm.sharedMode
+                  ? '최근 100건 · 공용 서버 변경 이력'
+                  : '최근 100건 · 이 기기에 저장된 변경 이력',
+            ),
             if (vm.operations.logs.isEmpty)
               const Padding(
                 padding: EdgeInsets.all(16),

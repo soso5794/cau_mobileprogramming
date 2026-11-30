@@ -161,8 +161,10 @@ class _PasswordResetScreenState extends State<PasswordResetScreen> {
                     '계정에 다시 접속하기',
                     '가입한 이메일로 인증번호를 받고 새 비밀번호를 설정하세요.',
                   ),
-                  const Text(
-                    '가입했던 기기·브라우저에서 진행해주세요. 다른 기기에 저장된 계정은 여기서 복구할 수 없어요.',
+                  Text(
+                    vm.sharedMode
+                        ? '공용 서버에 가입·이전한 계정은 어느 기기에서든 재설정할 수 있어요. 이메일 인증 후 기존 로그인 세션은 만료됩니다.'
+                        : '가입했던 기기·브라우저에서 진행해주세요. 다른 기기에 저장된 계정은 여기서 복구할 수 없어요.',
                   ),
                   const SizedBox(height: 20),
                   TextFormField(

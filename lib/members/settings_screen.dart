@@ -36,7 +36,7 @@ class MemberSettingsScreen extends StatelessWidget {
           Text(p.email),
           const SizedBox(height: 16),
           const Text(
-            '이 계정과 운동 프로필은 이 기기에만 저장됩니다. 서버 계정·메일·실제 푸시 알림은 연결되지 않았어요.',
+            '일반 계정은 공용 서버, DEMO는 이 기기에 저장됩니다. 실제 푸시 알림 발송은 아직 연결되지 않았어요.',
           ),
           const SizedBox(height: 24),
           OutlinedButton.icon(
@@ -123,7 +123,7 @@ class _NotificationSettingsScreenState
       setState(() => _dirty = false);
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(const SnackBar(content: Text('알림 선호를 기기에 저장했어요.')));
+      ).showSnackBar(const SnackBar(content: Text('알림 선호를 저장했어요.')));
     }
   }
 

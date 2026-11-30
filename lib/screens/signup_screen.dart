@@ -102,18 +102,24 @@ class _SignupScreenState extends State<SignupScreen> {
               decoration: memberInput('비밀번호 확인'),
             ),
             const SizedBox(height: 20),
-            const Card(
+            Card(
               child: Padding(
-                padding: EdgeInsets.all(16),
+                padding: const EdgeInsets.all(16),
                 child: Text(
-                  '학습용 로컬 프로토타입입니다. 입력 정보는 이 기기에 저장되며 서버 계정 생성이나 이메일 인증은 진행하지 않아요. 실제 개인정보와 다른 곳에서 쓰는 비밀번호는 입력하지 마세요.',
+                  vm.sharedMode
+                      ? '팀 공용 서버에 계정·설문·일정을 저장하며 운영자가 관리할 수 있어요. 설문 완료 후 닉네임·관심 종목·지역·시간대·운동 수준·자기소개는 회원 추천에 표시돼요. 가입 시 이메일 소유 인증은 아직 없고, 비밀번호 재설정 시 이메일 인증번호를 사용합니다. 학습용 비밀번호를 사용해주세요.'
+                      : '학습용 로컬 프로토타입입니다. 입력 정보는 이 기기에 저장되며 서버 계정 생성이나 이메일 인증은 진행하지 않아요. 실제 개인정보와 다른 곳에서 쓰는 비밀번호는 입력하지 마세요.',
                 ),
               ),
             ),
             CheckboxListTile(
               key: const Key('signup-agreement'),
               contentPadding: EdgeInsets.zero,
-              title: const Text('프로토타입 이용·기기 저장 안내를 확인했어요'),
+              title: Text(
+                vm.sharedMode
+                    ? '프로토타입 이용·공용 서버 저장 안내를 확인했어요'
+                    : '프로토타입 이용·기기 저장 안내를 확인했어요',
+              ),
               value: _agreed,
               onChanged: (v) => setState(() => _agreed = v!),
             ),

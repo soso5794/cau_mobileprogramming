@@ -57,7 +57,11 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
               const SizedBox(height: 24),
               const MemberHeading('함께 뛰는 일상', '나에게 맞는 운동 메이트를 만나보세요.'),
-              const Text('로컬 프로토타입 · 실제 서비스 계정과 다른 이메일/비밀번호를 사용하세요.'),
+              Text(
+                vm.sharedMode
+                    ? '팀 공용 서버 계정 · 같은 서버 주소에서 로그인하면 기기가 달라도 정보가 유지됩니다.'
+                    : '로컬 프로토타입 · 실제 서비스 계정과 다른 이메일/비밀번호를 사용하세요.',
+              ),
               const SizedBox(height: 24),
               TextFormField(
                 key: const Key('login-email'),
@@ -120,6 +124,45 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                 ],
               ),
+              if (vm.sharedMode) ...[
+                TextButton.icon(
+                  icon: const Icon(Icons.cloud_upload_outlined),
+                  label: const Text('기존 기기 계정 공용 서버로 이전'),
+                  onPressed: vm.busy
+                      ? null
+                      : () async {
+                          if (!_form.currentState!.validate()) return;
+                          final confirmed = await showDialog<bool>(
+                            context: context,
+                            builder: (c) => AlertDialog(
+                              title: const Text('기존 계정을 공용 서버로 이전할까요?'),
+                              content: const Text(
+                                '위에 입력한 이메일·비밀번호로 이 브라우저의 기존 계정을 확인하고 프로필·설문·일정을 공용 서버에 복사합니다. 원본은 보존됩니다. 이미 공용 서버에 가입한 이메일은 덮어쓰지 않습니다.',
+                              ),
+                              actions: [
+                                TextButton(
+                                  onPressed: () => Navigator.pop(c, false),
+                                  child: const Text('취소'),
+                                ),
+                                FilledButton(
+                                  onPressed: () => Navigator.pop(c, true),
+                                  child: const Text('이전'),
+                                ),
+                              ],
+                            ),
+                          );
+                          if (confirmed == true && mounted) {
+                            await vm.migrateLocalAccount(
+                              _email.text,
+                              _password.text,
+                            );
+                          }
+                        },
+                ),
+                const Text(
+                  '이전은 기존 계정이 저장된 브라우저에서 한 번만 진행해주세요. DEMO는 기기 내 시연용으로 유지됩니다.',
+                ),
+              ],
               TextButton(
                 key: const Key('open-operator-login'),
                 onPressed: vm.busy

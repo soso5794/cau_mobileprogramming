@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import 'models/app_state.dart';
 import 'members/member_controller.dart';
-import 'members/member_repository.dart';
+import 'shared/shared_member_repository.dart';
 import 'members/member_store.dart';
 import 'routing/app_router.dart';
 import 'theme/app_theme.dart';
@@ -13,7 +13,12 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final app = AppState(
     members: MemberController(
-      MemberRepository(store: PreferencesMemberStore()),
+      SharedMemberRepository(
+        store: PreferencesMemberStore(),
+        sessionStore: PreferencesMemberStore(
+          storageKey: 'exercise_assist_shared_session_v1',
+        ),
+      ),
     ),
   );
   await app.members.initialize();
@@ -57,7 +62,9 @@ class _ExerciseAssistAppState extends State<ExerciseAssistApp> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Text('저장된 계정을 불러오지 못했어요. 기존 데이터는 보존되어 있어요.'),
+                  Text(
+                    app.members.error ?? '공용 서버에 연결하지 못했어요. 기존 데이터는 보존되어 있어요.',
+                  ),
                   const SizedBox(height: 16),
                   FilledButton(
                     onPressed: app.members.busy ? null : app.members.initialize,
