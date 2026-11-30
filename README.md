@@ -1,6 +1,8 @@
-# 운동 Assist · 통합 수정 브랜치
+# 운동 Assist · 11/29 기반 수정 브랜치
 
-`feature/integration_jaekyung`을 기준으로 지도·모집·랭킹·내정보 기능을 유지하고, `qr_matching_jihan`의 매칭/QR 기능을 통합해 오류와 공용 계정 저장 구조를 보완했습니다. 작업 브랜치는 **`feature/integration-fixes_sangmin`**이며 main 병합은 하지 않았습니다.
+**이 브랜치의 구현은 이미 main에 병합되었습니다.** `feature/integration-fixes_sangmin`의 공용 계정·마이페이지·지도·QR 수정은 [PR #2](https://github.com/soso5794/cau_mobileprogramming/pull/2), 병합 커밋 `5dfefba`로 반영했습니다.
+
+이 브랜치는 당시 기반 수정본을 보관합니다. 후속 모임 참가/취소·병합 협의와 공용 서버 보완은 `feature/group-integration_sangmin`을 통해 [main 0581af1](https://github.com/soso5794/cau_mobileprogramming/commit/0581af1433f8f44185eed66ae3b2d1654948bad2)에 반영했습니다. **최신 실행·제출 기준은 [main](https://github.com/soso5794/cau_mobileprogramming/tree/main)**이며, 아래 기능 목록은 이 과거 브랜치의 코드 범위입니다.
 
 - [이번 수정 내용과 검증](docs/INTEGRATION_FIXES.md)
 - [공용 서버 실행·기존 계정 이전·팀원 접속](docs/SHARED_SERVER.md)
@@ -32,7 +34,7 @@ bash tool/run_web.sh
 
 팀원에게 `localhost`를 전달하면 각자의 PC를 가리킵니다. 공용 웹/API 배포는 [공용 서버 안내](docs/SHARED_SERVER.md)를 따르세요. release 웹은 같은 주소의 API를 사용하고, Android 실기기는 `--dart-define=ACCOUNT_BASE_URL=https://팀서버주소`가 필요합니다.
 
-## 현재 기능
+## 이 브랜치의 구현 범위 (11/29 기반 수정본)
 
 - **계정**: 서버 회원가입/로그인, 로그인 유지, 로그아웃, 로컬 계정 이전. 비밀번호는 서버에서 scrypt 해시로 보관.
 - **내정보**: 공통·종목별 설문, 프로필 수정, 캘린더, 일정 CRUD·완료, 알림 선호 설정. 작은 화면·글자 200%에서 넘침 수정.
@@ -47,7 +49,7 @@ bash tool/run_web.sh
 - 기존 SMTP 설정을 재사용할 수 있습니다. 비밀번호 재설정은 이메일 코드 검증 후 서버 계정 비밀번호를 변경합니다. 가입 단계의 이메일 소유 인증은 별도 기능입니다.
 - OSM 지도 타일과 Open-Meteo 날씨는 키 없이 이용합니다. 주소 검색은 서버 `GEOAPIFY_API_KEY`, AI 답변/모집 초안은 `OPENAI_API_KEY`가 필요합니다. 키를 앱이나 Git에 넣지 않습니다.
 - 웹 GPS·카메라는 localhost 또는 HTTPS 환경이 필요합니다. 장소 이름 저장과 지도 이미지 오프라인 다운로드는 서로 다른 기능입니다.
-- 참가 신청·정원 확정·시설 예약/빈 코트 확인·초대 알림·실시간 푸시는 아직 구현되지 않았습니다. QR은 참가자의 입력 결과를 공유하는 프로토타입이며 실제 경기 결과 증명이 아닙니다.
+- 이 과거 브랜치에는 참가/취소·정원 검사·모임 병합이 포함되어 있지 않습니다. 해당 기능은 최신 main에서 구현되었으므로 [현재 통합 문서](https://github.com/soso5794/cau_mobileprogramming/blob/main/docs/GROUP_MERGE.md)를 참고하세요. 시설 예약/빈 코트 확인·실제 초대·실시간 푸시는 여전히 후속 범위입니다. QR은 참가자의 입력 결과를 공유하는 프로토타입이며 실제 경기 결과 증명이 아닙니다.
 - 주간 계획/기존 분석의 예시 날씨와 규칙 기반 계획은 실시간 날씨 화면과 구분됩니다.
 
 ## 검증
@@ -62,4 +64,4 @@ flutter build apk --debug
 
 ## 과제 제출 이력
 
-이전 HTTP 과제의 설명은 [HTTP_ASSIGNMENT](docs/HTTP_ASSIGNMENT.md), [HTTP_VALIDATION](docs/HTTP_VALIDATION.md)에 보관했습니다. 제출 대상은 그룹 GitHub 저장소이며 `lib/`, `pubspec.yaml`이 포함됩니다. 현재 별도 이미지/폰트 asset은 사용하지 않습니다. 저장소는 과제 요구에 따라 2026년 12월 25일까지 공개 상태로 유지합니다. 이번 브랜치를 제출 기준으로 사용할지는 팀 검토 후 결정하세요.
+이전 HTTP 과제의 설명은 [HTTP_ASSIGNMENT](docs/HTTP_ASSIGNMENT.md), [HTTP_VALIDATION](docs/HTTP_VALIDATION.md)에 보관했습니다. 제출 대상은 그룹 GitHub 저장소이며 `lib/`, `pubspec.yaml`이 포함됩니다. 현재 별도 이미지/폰트 asset은 사용하지 않습니다. 저장소는 과제 요구에 따라 2026년 12월 25일까지 공개 상태로 유지합니다. 이 과거 브랜치 대신 최신 main을 팀 공유·제출 기준으로 사용하세요.
