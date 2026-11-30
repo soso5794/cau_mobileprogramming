@@ -1,3 +1,4 @@
+import {mergeReviewPath, validateMergeReview, mergeInstructions, mergeSchema, parseMergeReview, directMergeReview} from './merge-review.mjs';
 import http from 'node:http';
 import {readFile, stat} from 'node:fs/promises';
 import {resolve, extname, sep} from 'node:path';
@@ -61,7 +62,7 @@ export function extractRecruitment(data) {
   if (!validText(draft?.title,60,1) || !validText(draft?.body,1000,1) || !Array.isArray(draft?.conditions) || draft.conditions.length > 12 || !draft.conditions.every(v=>validText(v,120,1))) throw new ApiError(502,'INVALID_DRAFT');
   return {title:draft.title.trim(),body:draft.body.trim(),conditions:[...new Set(draft.conditions.map(v=>v.trim()))]};
 }
-export function createAiServer({ apiKey = process.env.OPENAI_API_KEY ?? '', model = process.env.OPENAI_MODEL || 'gpt-4.1-mini', recruitmentModel = process.env.OPENAI_RECRUITMENT_MODEL || 'gpt-5.4-mini', fetchImpl = fetch, timeoutMs = 45000, maxPerMinute = 20, passwordReset = createPasswordReset(), adminAuth = createAdminAuth(), placeSearch = createPlaceSearch(), shared = null, publicUrl = process.env.PUBLIC_URL || '', webRoot = process.env.WEB_ROOT || '' } = {}) {
+export function createAiServer({ apiKey = process.env.OPENAI_API_KEY ?? '', model = process.env.OPENAI_MODEL || 'gpt-4.1-mini', recruitmentModel = process.env.OPENAI_RECRUITMENT_MODEL || 'gpt-5.4-mini', mergeModel = process.env.OPENAI_MERGE_MODEL || recruitmentModel, fetchImpl = fetch, timeoutMs = 45000, maxPerMinute = 20, passwordReset = createPasswordReset(), adminAuth = createAdminAuth(), placeSearch = createPlaceSearch(), shared = null, publicUrl = process.env.PUBLIC_URL || '', webRoot = process.env.WEB_ROOT || '' } = {}) {
   const publicOrigin = publicUrl ? new URL(publicUrl).origin : null;
   const publicHost = publicUrl ? new URL(publicUrl).host : null;
   let active = 0, used = 0, windowStart = Date.now();
@@ -78,9 +79,10 @@ export function createAiServer({ apiKey = process.env.OPENAI_API_KEY ?? '', mode
     if (origin) { res.setHeader('Access-Control-Allow-Origin', origin); res.setHeader('Vary', 'Origin'); }
     const sharedRoute = shared && /^\/api\/shared\/[a-z-]+$/.test(req.url);
     const adminRoute = ['/api/admin/login', '/api/admin/session', '/api/admin/logout'].includes(req.url);
+    const mergeRoute = req.url === mergeReviewPath;
     const placeRoute = req.url === '/api/places/search';
     const resetRoute = ['/api/password-reset/request', '/api/password-reset/verify'].includes(req.url);
-    if (req.method === 'OPTIONS' && (req.url === '/api/chat' || req.url === recruitmentPath || resetRoute || adminRoute || placeRoute || sharedRoute)) {
+    if (req.method === 'OPTIONS' && (req.url === '/api/chat' || req.url === recruitmentPath || resetRoute || adminRoute || placeRoute || sharedRoute || mergeRoute)) {
       res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
       res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
       res.writeHead(204); res.end(); return;
@@ -102,7 +104,7 @@ export function createAiServer({ apiKey = process.env.OPENAI_API_KEY ?? '', mode
       } catch {send(404,{error:'NOT_FOUND'});}
       return;
     }
-    if (req.method !== 'POST' || (req.url !== '/api/chat' && req.url !== recruitmentPath && !resetRoute && !adminRoute && !placeRoute && !sharedRoute)) { send(404, {error:'NOT_FOUND'}); return; }
+    if (req.method !== 'POST' || (req.url !== '/api/chat' && req.url !== recruitmentPath && !resetRoute && !adminRoute && !placeRoute && !sharedRoute && !mergeRoute)) { send(404, {error:'NOT_FOUND'}); return; }
     let acquired = false;
     try {
       if (!req.headers['content-type']?.startsWith('application/json')) throw new ApiError(400, 'JSON_REQUIRED');
@@ -120,7 +122,7 @@ export function createAiServer({ apiKey = process.env.OPENAI_API_KEY ?? '', mode
         const token = req.headers.authorization?.replace(/^Bearer /,'');
         send(200, await shared.handle(req.url.split('/').at(-1),data,token,passwordReset)); return;
       }
-      if (shared && (placeRoute || req.url === recruitmentPath || req.url === '/api/chat')) shared.authorize(req.headers.authorization?.replace(/^Bearer /,''));
+      if (shared && (mergeRoute || placeRoute || req.url === recruitmentPath || req.url === '/api/chat')) shared.authorize(req.headers.authorization?.replace(/^Bearer /,''));
       if (placeRoute) { send(200, await placeSearch(data)); return; }
       if (adminRoute) {
         const token = req.headers.authorization?.replace(/^Bearer /, '');
@@ -133,7 +135,12 @@ export function createAiServer({ apiKey = process.env.OPENAI_API_KEY ?? '', mode
         send(200, result); return;
       }
       const isRecruitment = req.url === recruitmentPath;
-      const payload = isRecruitment ? validateRecruitment(data) : validateMessages(data);
+      const payload = mergeRoute ? validateMergeReview(data) : isRecruitment ? validateRecruitment(data) : validateMessages(data);
+      if (mergeRoute) {
+        if (!payload) throw new ApiError(400,'INVALID_MERGE_REVIEW');
+        const direct = directMergeReview(payload);
+        if (direct) { send(200,{...direct,usedAi:false}); return; }
+      }
       if (!apiKey.trim()) throw new ApiError(503, 'OPENAI_KEY_REQUIRED');
       if (Date.now() - windowStart >= 60000) { used = 0; windowStart = Date.now(); }
       if (active >= 2 || used >= maxPerMinute) throw new ApiError(429, 'RATE_LIMITED');
@@ -141,7 +148,12 @@ export function createAiServer({ apiKey = process.env.OPENAI_API_KEY ?? '', mode
       const result = await fetchImpl('https://api.openai.com/v1/responses', {
         method: 'POST', signal: AbortSignal.timeout(timeoutMs),
         headers: {Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json'},
-        body: JSON.stringify(isRecruitment ? {
+        body: JSON.stringify(mergeRoute ? {
+          model: mergeModel, instructions: mergeInstructions,
+          input: [{role:'user',content:JSON.stringify(payload)}],
+          text:{format:{type:'json_schema',name:'merge_review',strict:true,schema:mergeSchema}},
+          max_output_tokens: 3500, store:false,
+        } : isRecruitment ? {
           model: recruitmentModel, instructions: recruitmentInstructions,
           input: [{role:'user', content:JSON.stringify(payload)}],
           text:{format:{type:'json_schema',name:'recruitment_draft',strict:true,schema:recruitmentSchema}},
@@ -150,6 +162,11 @@ export function createAiServer({ apiKey = process.env.OPENAI_API_KEY ?? '', mode
       });
       if (!result.ok) throw new ApiError(result.status === 429 ? 429 : [401,403].includes(result.status) ? 503 : 502, 'PROVIDER_ERROR');
       const resultData = await result.json();
+      if(mergeRoute) {
+        const review=parseMergeReview(extractReply(resultData));
+        if(!review)throw new ApiError(502,'INVALID_MERGE_REVIEW_RESPONSE');
+        send(200,{...review,usedAi:true,model:mergeModel});return;
+      }
       send(200, isRecruitment ? {...extractRecruitment(resultData), model: recruitmentModel} : {reply: extractReply(resultData), model});
     } catch (e) {
       const timedOut = e?.name === 'TimeoutError' || e?.name === 'AbortError';

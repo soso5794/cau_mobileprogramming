@@ -1,3 +1,4 @@
+import '../group_merge/merge_model.dart';
 import '../community/community_data.dart';
 import '../members/member_models.dart';
 import '../ranking/ranking_data.dart';
@@ -58,6 +59,7 @@ class OperationsData {
     List<OperationLog> logs = const [],
     List<WorkoutQrSession> workoutSessions = const [],
     List<String> processedMatchIds = const [],
+    List<MergeRequest> mergeRequests = const [],
   }) : rankings = List.unmodifiable(
          rankings ??
              const [
@@ -76,13 +78,15 @@ class OperationsData {
        posts = List.unmodifiable(posts ?? demoRecruitments),
        logs = List.unmodifiable(logs),
        workoutSessions = List.unmodifiable(workoutSessions),
-       processedMatchIds = List.unmodifiable(processedMatchIds.toSet());
+       processedMatchIds = List.unmodifiable(processedMatchIds.toSet()),
+       mergeRequests = List.unmodifiable(mergeRequests);
   final List<RankingEntry> rankings;
   final List<SportRankingEntry> sportRankings;
   final List<RecruitmentPreview> posts;
   final List<OperationLog> logs;
   final List<WorkoutQrSession> workoutSessions;
   final List<String> processedMatchIds;
+  final List<MergeRequest> mergeRequests;
   List<RankingEntry> get sortedRankings => [...rankings]
     ..sort((a, b) {
       final byCount = b.count.compareTo(a.count);
@@ -96,12 +100,14 @@ class OperationsData {
     List<RecruitmentPreview>? posts,
     List<WorkoutQrSession>? workoutSessions,
     List<String>? processedMatchIds,
+    List<MergeRequest>? mergeRequests,
   }) => OperationsData(
     rankings: rankings ?? this.rankings,
     sportRankings: sportRankings ?? this.sportRankings,
     posts: posts ?? this.posts,
     workoutSessions: workoutSessions ?? this.workoutSessions,
     processedMatchIds: processedMatchIds ?? this.processedMatchIds,
+    mergeRequests: mergeRequests ?? this.mergeRequests,
     logs: [
       OperationLog(action: action, target: target, at: DateTime.now()),
       ...logs,
@@ -114,6 +120,7 @@ class OperationsData {
     'logs': logs.map((e) => e.toJson()).toList(),
     'workoutSessions': workoutSessions.map((e) => e.toJson()).toList(),
     'processedMatchIds': processedMatchIds,
+    'mergeRequests': mergeRequests.map((e) => e.toJson()).toList(),
   };
   factory OperationsData.fromJson(Map<String, dynamic> j) => OperationsData(
     sportRankings: (j['sportRankings'] as List?)
@@ -131,11 +138,16 @@ class OperationsData {
               RecruitmentPreview.fromJson(Map<String, dynamic>.from(e as Map)),
         )
         .toList(),
+    mergeRequests: (j['mergeRequests'] as List? ?? [])
+        .map((e) => MergeRequest.fromJson(Map<String, dynamic>.from(e as Map)))
+        .toList(),
     logs: (j['logs'] as List? ?? [])
         .map((e) => OperationLog.fromJson(Map<String, dynamic>.from(e as Map)))
         .toList(),
     workoutSessions: (j['workoutSessions'] as List? ?? [])
-        .map((e) => WorkoutQrSession.fromJson(Map<String, dynamic>.from(e as Map)))
+        .map(
+          (e) => WorkoutQrSession.fromJson(Map<String, dynamic>.from(e as Map)),
+        )
         .toList(),
     processedMatchIds: List<String>.from(j['processedMatchIds'] as List? ?? []),
   );

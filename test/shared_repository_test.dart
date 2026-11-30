@@ -1,3 +1,4 @@
+import 'package:exercise_assist/group_merge/merge_model.dart';
 import 'package:exercise_assist/features/workout_qr_session.dart';
 import 'package:exercise_assist/recruitment/recruitment.dart';
 import 'package:exercise_assist/recruitment/recruitment_location.dart';
@@ -226,6 +227,105 @@ void main() {
       expect(device.current!.savedLocations['농구'], ['학교 코트']);
       expect(device.current!.tierExperiencePoints, 25);
       expect(device.operations.workoutSessions.single.attendeeIds.length, 2);
+    },
+  );
+  test(
+    'shared merge crosses independent clients and preserves fingerprint through ID masking and local time conversion',
+    () async {
+      final a = repo(), b = repo(), guest = repo(), observer = repo();
+      await a.signUp('병합주최A', 'merge-a@example.test', password, true);
+      await b.signUp('병합주최B', 'merge-b@example.test', password, true);
+      await guest.signUp('병합참가자', 'merge-guest@example.test', password, true);
+      await observer.signUp(
+        '병합외부인',
+        'merge-outsider@example.test',
+        password,
+        true,
+      );
+      final day = DateTime.now().add(const Duration(days: 4));
+      final start = DateTime(day.year, day.month, day.day, 18);
+      final input = RecruitmentInput(
+        sport: '농구',
+        start: start,
+        end: start.add(const Duration(hours: 2)),
+        place: '병합 코트',
+        minPeople: 3,
+        maxPeople: 6,
+        intensity: '보통',
+        fields: {'경기 방식': '3대3'},
+        details: '물 지참',
+        allowMerge: true,
+        location: const RecruitmentLocation(
+          name: '병합 코트',
+          latitude: 37.5,
+          longitude: 127,
+        ),
+      );
+      await a.publishRecruitment(
+        input,
+        const RecruitmentDraft('A 모집', '함께 운동'),
+        ownerId: a.current!.id,
+      );
+      final first = a.operations.posts.first.id;
+      await guest.refresh();
+      await guest.changeParticipation(first, true);
+      await b.publishRecruitment(
+        input,
+        const RecruitmentDraft('B 모집', '함께 운동'),
+        ownerId: b.current!.id,
+      );
+      final second = b.operations.posts.first.id;
+      await a.refresh();
+      final candidate = assessGroups([
+        for (final id in [first, second])
+          a.operations.posts.firstWhere((p) => p.id == id),
+      ])!;
+      await a.requestMerge(candidate, '물 지참, 2분 휴식');
+      final request = a.operations.mergeRequests.first;
+      await b.refresh();
+      final bRequest = b.operations.mergeRequests.first;
+      expect(bRequest.currentCandidate(b.operations.posts), isNotNull);
+      expect(bRequest.fingerprint, request.fingerprint);
+      expect(
+        jsonEncode(b.operations.toJson()),
+        isNot(contains(a.current!.email)),
+      );
+      await observer.refresh();
+      expect(observer.operations.mergeRequests, isEmpty);
+      await b.respondMerge(request.id, 1, 'counter', terms: '물 지참, 3분 휴식');
+      await expectLater(
+        a.respondMerge(request.id, 1, 'accept'),
+        throwsA(isA<SharedApiFailure>()),
+      );
+      await a.refresh();
+      expect(a.operations.mergeRequests.first.revision, 2);
+      await a.respondMerge(request.id, 2, 'accept');
+      await guest.refresh();
+      expect(
+        guest.operations.mergeRequests.first.currentCandidate(
+          guest.operations.posts,
+        ),
+        isNotNull,
+      );
+      await guest.respondMerge(request.id, 2, 'accept');
+      await b.refresh();
+      final merged = b.operations.posts.singleWhere(
+        (p) => p.id == 'merged-${request.id}',
+      );
+      expect(merged.attendees.length, 3);
+      expect(merged.recruitmentInput!.details, '물 지참, 3분 휴식');
+      expect(
+        b.operations.posts.any((p) => [first, second].contains(p.id)),
+        isFalse,
+      );
+      expect(b.operations.mergeRequests.first.state, 'completed');
+      final otherDevice = repo();
+      await otherDevice.login('merge-a@example.test', password, true);
+      expect(otherDevice.operations.mergeRequests.first.state, 'completed');
+      expect(
+        otherDevice.operations.posts.any((p) => p.id == merged.id),
+        isTrue,
+      );
     },
   );
 }

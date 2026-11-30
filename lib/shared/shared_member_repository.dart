@@ -1,4 +1,5 @@
 import 'dart:convert';
+import '../group_merge/merge_model.dart';
 import '../members/member_repository.dart';
 import '../members/member_models.dart';
 import '../members/member_store.dart';
@@ -293,6 +294,40 @@ class SharedMemberRepository extends MemberRepository {
   Future<void> _action(String action, Map<String, dynamic> data) async {
     if (_token == null || _demo) throw const MemberFailure('공용 계정 로그인이 필요해요.');
     _apply(await api.call(action, data, token: _token));
+  }
+
+  @override
+  Future<void> changeParticipation(String postId, bool join) async {
+    if (_demo) return super.changeParticipation(postId, join);
+    await _action('participate', {'postId': postId, 'join': join});
+  }
+
+  @override
+  Future<void> requestMerge(MergeCandidate candidate, String terms) async {
+    if (_demo) return super.requestMerge(candidate, terms);
+    await _action('merge-request', {
+      'postIds': candidate.posts.map((p) => p.id).toList(),
+      'fingerprint': candidate.fingerprint,
+      'terms': terms,
+    });
+  }
+
+  @override
+  Future<void> respondMerge(
+    String requestId,
+    int revision,
+    String action, {
+    String? terms,
+  }) async {
+    if (_demo) {
+      return super.respondMerge(requestId, revision, action, terms: terms);
+    }
+    await _action('merge-respond', {
+      'requestId': requestId,
+      'revision': revision,
+      'action': action,
+      if (terms != null) 'terms': terms,
+    });
   }
 
   @override

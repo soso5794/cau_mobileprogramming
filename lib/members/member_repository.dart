@@ -1,3 +1,4 @@
+import '../group_merge/merge_model.dart';
 import 'dart:convert';
 import '../admin/admin_gateway.dart';
 import '../admin/operations_data.dart';
@@ -990,6 +991,222 @@ class MemberRepository {
         '회원 모집글 등록',
         post.title,
         posts: [post, ..._operations.posts],
+      ),
+    );
+  }
+
+  String _mergeMember() {
+    final p = current;
+    if (p == null || isOperator || p.id == operatorId) {
+      throw const MemberFailure('회원 계정으로 로그인해주세요.');
+    }
+    return p.id;
+  }
+
+  Future<void> changeParticipation(String postId, bool join) async {
+    final id = _mergeMember();
+    final post = _operations.posts.where((p) => p.id == postId).firstOrNull;
+    final input = post?.recruitmentInput;
+    if (post == null ||
+        input == null ||
+        post.authorId == null ||
+        post.isDemo ||
+        post.merged ||
+        !input.start.isAfter(DateTime.now())) {
+      throw const MemberFailure('참가 가능한 모집글이 아니에요.');
+    }
+    if (post.authorId == id) throw const MemberFailure('모집자는 기본 참가자예요.');
+    final members = post.attendees.toSet();
+    if (join) {
+      if (members.contains(id)) return;
+      if (members.length >= input.maxPeople) {
+        throw const MemberFailure('모집 인원이 가득 찼어요.');
+      }
+      members.add(id);
+    } else {
+      if (!members.remove(id)) return;
+    }
+    final updated = RecruitmentPreview.fromJson(
+      Map<String, dynamic>.from(post.toJson())
+        ..['participantIds'] = members.toList(),
+    );
+    await _commit(
+      _profiles,
+      _credentials,
+      sessionId,
+      _remember,
+      operations: _operations.changed(
+        join ? '운동 참가' : '운동 참가 취소',
+        post.title,
+        posts: _operations.posts
+            .map((p) => p.id == postId ? updated : p)
+            .toList(),
+        mergeRequests: _operations.mergeRequests
+            .map(
+              (r) => r.state == 'pending' && r.postIds.contains(postId)
+                  ? r.update(state: 'expired')
+                  : r,
+            )
+            .toList(),
+      ),
+    );
+  }
+
+  Future<void> requestMerge(MergeCandidate candidate, String terms) async {
+    final id = _mergeMember();
+    final posts = <RecruitmentPreview>[];
+    for (final source in candidate.posts) {
+      final p = _operations.posts.where((p) => p.id == source.id).firstOrNull;
+      if (p == null) throw const MemberFailure('모집글이 변경되었어요. 다시 확인해주세요.');
+      posts.add(p);
+    }
+    final fresh = assessGroups(posts);
+    if (posts.first.authorId != id ||
+        fresh == null ||
+        fresh.fingerprint != candidate.fingerprint ||
+        hasConfirmedOverlap(fresh, _operations.posts)) {
+      throw const MemberFailure('병합 조건이 변경되었어요. 다시 검색해주세요.');
+    }
+    if (terms.length > 1000 ||
+        (fresh.originalTerms.isNotEmpty && terms.trim().isEmpty)) {
+      throw const MemberFailure('추가 조건을 1~1000자로 확인해주세요.');
+    }
+    final ids = posts.map((p) => p.id).toList();
+    if (_operations.mergeRequests.any(
+      (r) =>
+          r.state == 'pending' &&
+          r.postIds.toSet().containsAll(ids) &&
+          r.postIds.length == ids.length &&
+          r.currentCandidate(_operations.posts) != null,
+    )) {
+      throw const MemberFailure('같은 모임에 이미 진행 중인 요청이 있어요.');
+    }
+    final request = MergeRequest(
+      id: 'merge-${DateTime.now().microsecondsSinceEpoch}-${Random.secure().nextInt(1 << 30)}',
+      postIds: ids,
+      fingerprint: fresh.fingerprint,
+      initiator: id,
+      requiredIds: fresh.members.toList(),
+      approvedIds: [id],
+      terms: terms.trim(),
+    );
+    await _commit(
+      _profiles,
+      _credentials,
+      sessionId,
+      _remember,
+      operations: _operations.changed(
+        '병합 요청',
+        posts.first.title,
+        mergeRequests: [request, ..._operations.mergeRequests],
+      ),
+    );
+  }
+
+  Future<void> respondMerge(
+    String requestId,
+    int revision,
+    String action, {
+    String? terms,
+  }) async {
+    final id = _mergeMember();
+    final request = _operations.mergeRequests
+        .where((r) => r.id == requestId)
+        .firstOrNull;
+    if (request == null ||
+        request.state != 'pending' ||
+        request.revision != revision ||
+        !request.requiredIds.contains(id)) {
+      throw const MemberFailure('현재 계정에서 응답할 수 없는 요청이에요.');
+    }
+    final candidate = request.currentCandidate(_operations.posts);
+    if (candidate == null) throw const MemberFailure('인원 또는 모집 조건이 변경된 요청이에요.');
+    var next = request;
+    var posts = _operations.posts;
+    if (action == 'reject') {
+      next = request.update(state: 'rejected');
+    } else if (action == 'counter') {
+      if (!candidate.posts.any((p) => p.authorId == id) ||
+          terms == null ||
+          terms.trim().isEmpty ||
+          terms.length > 1000) {
+        throw const MemberFailure('모집자만 1~1000자의 수정 조건을 제안할 수 있어요.');
+      }
+      next = request.update(
+        terms: terms.trim(),
+        revision: revision + 1,
+        approvedIds: [id],
+      );
+    } else if (action == 'accept') {
+      final approvals = {...request.approvedIds, id};
+      next = request.update(approvedIds: approvals.toList());
+      if (approvals.containsAll(request.requiredIds)) {
+        final i = candidate.input;
+        final mergedInput = RecruitmentInput(
+          sport: i.sport,
+          start: i.start,
+          end: i.end,
+          place: i.place,
+          minPeople: i.minPeople,
+          maxPeople: i.maxPeople,
+          intensity: i.intensity,
+          fields: i.fields,
+          details: request.terms,
+          allowMerge: false,
+          location: i.location,
+        );
+        final merged = RecruitmentPreview(
+          id: 'merged-${request.id}',
+          sport: i.sport,
+          title: '${i.sport} 병합 확정 모임',
+          time: i.schedule,
+          place: i.place,
+          condition: [
+            i.intensity,
+            ...i.fields.entries.map((e) => '${e.key}: ${e.value}'),
+          ].join(' · '),
+          people: '${candidate.members.length}/${i.maxPeople}명',
+          description: request.terms.isEmpty
+              ? '모든 참가자가 병합 조건에 동의했습니다.'
+              : request.terms,
+          equipment: '합의한 조건 참고',
+          isDemo: false,
+          authorId: request.initiator,
+          recruitmentInput: mergedInput,
+          participantIds: candidate.members.toList(),
+          merged: true,
+        );
+        final error = merged.validate();
+        if (error != null) throw MemberFailure(error);
+        posts = [
+          merged,
+          ...posts.where((p) => !request.postIds.contains(p.id)),
+        ];
+        next = next.update(state: 'completed');
+      }
+    } else {
+      throw const MemberFailure('지원하지 않는 응답이에요.');
+    }
+    final requests = _operations.mergeRequests.map((r) {
+      if (r.id == next.id) return next;
+      if (next.state == 'completed' &&
+          r.state == 'pending' &&
+          (r.postIds.any(request.postIds.contains) ||
+              r.currentCandidate(posts) == null)) {
+        return r.update(state: 'expired');
+      }
+      return r;
+    }).toList();
+    await _commit(
+      _profiles,
+      _credentials,
+      sessionId,
+      _remember,
+      operations: _operations.changed(
+        '병합 응답: $action',
+        request.id,
+        posts: posts,
+        mergeRequests: requests,
       ),
     );
   }
