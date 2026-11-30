@@ -136,6 +136,120 @@ void expectRankingPage(WidgetTester tester, int index) {
 
 void main() {
   testWidgets(
+    'personal summary is compact and precedes the podium on every page',
+    (tester) async {
+      final app = makeApp();
+      await app.members.initialize();
+      await app.members.useDemo('demo-basketball');
+      await openApp(tester, app, location: '/ranking');
+      final summary = find.byKey(const Key('ranking-mine-summary'));
+      final title = find.byKey(const Key('ranking-title'));
+      expect(summary, findsOneWidget);
+      expect(tester.getSize(summary).height, inInclusiveRange(56, 64));
+      expect(
+        tester.getTopLeft(summary).dy,
+        greaterThan(
+          tester
+              .getBottomLeft(find.byKey(const Key('ranking-fixed-header')))
+              .dy,
+        ),
+      );
+      expect(
+        tester.getBottomLeft(summary).dy,
+        lessThan(tester.getTopLeft(title).dy),
+      );
+      expect(find.byKey(const Key('ranking-mine-title')), findsOneWidget);
+      for (var index = 1; index < 6; index++) {
+        await swipeRanking(tester);
+        expect(summary, findsOneWidget);
+        expect(
+          tester.getBottomLeft(summary).dy,
+          lessThan(tester.getTopLeft(title).dy),
+        );
+        if (index < 5) {
+          final distance = RunningDistance.values[index - 1];
+          expect(
+            find.byKey(Key('ranking-mine-running-${distance.name}-example-4')),
+            findsOneWidget,
+          );
+          expect(
+            tester.getTopLeft(summary).dy,
+            greaterThan(
+              tester
+                  .getBottomLeft(
+                    find.byKey(const Key('ranking-distance-controls')),
+                  )
+                  .dy,
+            ),
+          );
+        } else {
+          expect(find.text('내 계정에 연결된 팀 성적이 없어요.'), findsOneWidget);
+        }
+      }
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'personal summary retains tied teams, mixed sources and pending guidance',
+    (tester) async {
+      final store = RankingTestStore(), app = makeApp(store: store);
+      await app.members.initialize();
+      await app.members.useDemo('demo-basketball');
+      await replaceRecords(store, [
+        for (var i = 0; i < 2; i++)
+          SportRankingEntry(
+            id: 'mine-$i',
+            sport: RankingSport.basketball,
+            name: '연결된 팀 $i',
+            wins: 5,
+            losses: 5,
+            memberIds: ['demo-basketball'],
+            isDemo: i == 0,
+          ),
+        SportRankingEntry(
+          id: 'mine-pending',
+          sport: RankingSport.basketball,
+          name: '대기 중인 팀',
+          wins: 4,
+          memberIds: ['demo-basketball'],
+        ),
+      ]);
+      await openApp(tester, app, location: '/ranking');
+      final summary = find.byKey(const Key('ranking-mine-summary'));
+      for (var i = 0; i < 2; i++) {
+        expect(
+          find.descendant(
+            of: summary,
+            matching: find.byKey(Key('ranking-mine-mine-$i')),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          tester.widget<Text>(find.byKey(Key('ranking-mine-mine-$i'))).data,
+          '공동 1위 · 연결된 팀 $i',
+        );
+      }
+      expect(
+        find.descendant(of: summary, matching: find.text('예시 · 운영자 입력')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: summary,
+          matching: find.textContaining('최소 5경기부터 순위에 포함돼요.'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        tester.getBottomLeft(summary).dy,
+        lessThan(tester.getTopLeft(find.byKey(const Key('ranking-title'))).dy),
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
     'ranking app bar has one refresh and restores other tab actions',
     (tester) async {
       final app = AppState(
@@ -942,6 +1056,7 @@ void main() {
       await keyTap(tester, 'ranking-rules');
       expect(find.textContaining('같은 승률은 공동 순위'), findsOneWidget);
       await tap(tester, find.text('확인'));
+      await rankingTop(tester);
       await keyTap(tester, 'ranking-mine-basketball-example-4');
       expect(
         tester

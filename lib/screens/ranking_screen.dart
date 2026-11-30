@@ -350,6 +350,12 @@ class _RankingPanel extends StatelessWidget {
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(18, 8, 18, 28),
             children: [
+              PersonalRankingSummary(
+                sport: _sport,
+                mine: mine,
+                pending: pending,
+              ),
+              const SizedBox(height: 12),
               if (_loading)
                 const Padding(
                   padding: EdgeInsets.symmetric(vertical: 12),
@@ -377,7 +383,6 @@ class _RankingPanel extends StatelessWidget {
                     ),
                   ),
                 ),
-              const SizedBox(height: 16),
               SectionCard(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -483,43 +488,6 @@ class _RankingPanel extends StatelessWidget {
                   ),
                 ),
               ],
-              const SizedBox(height: 16),
-              SectionCard(
-                color: scheme.primaryContainer,
-                child: DefaultTextStyle.merge(
-                  style: TextStyle(color: scheme.onPrimaryContainer),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text(
-                        running ? '내 순위' : '내 팀 순위',
-                        key: const Key('ranking-mine-title'),
-                        style: const TextStyle(fontWeight: FontWeight.bold),
-                      ),
-                      const SizedBox(height: 8),
-                      if (mine.isEmpty && pending.isEmpty)
-                        Text(
-                          running
-                              ? '이 거리에서 내 계정에 연결된 완주 기록이 없어요.'
-                              : '내 계정에 연결된 팀 성적이 없어요.',
-                        ),
-                      for (final row in mine)
-                        Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 6),
-                          child: Text(
-                            '${row.rankLabel} · ${row.entry.name}\n${row.entry.valueLabel} · ${row.entry.detailLabel}${row.entry.isDemo ? '\n예시 데이터' : ''}',
-                            key: Key('ranking-mine-${row.entry.id}'),
-                            style: const TextStyle(fontWeight: FontWeight.w700),
-                          ),
-                        ),
-                      for (final entry in pending)
-                        Text(
-                          '${entry.name} · 집계 대기\n${entry.detailLabel}${_sport == RankingSport.basketball ? '\n최소 5경기부터 순위에 포함돼요.' : '\n첫 경기 성적이 등록되면 표시돼요.'}',
-                        ),
-                    ],
-                  ),
-                ),
-              ),
               const SizedBox(height: 16),
               Text(
                 '예시 또는 운영자가 입력한 성적을 집계합니다. 이 기기의 저장 데이터를 사용하며, 경기 결과·GPS 기록을 자동 수집하지 않습니다.',
