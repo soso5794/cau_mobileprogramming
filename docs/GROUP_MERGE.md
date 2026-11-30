@@ -2,7 +2,7 @@
 
 ## 공용 서버 통합 내용
 
-- 통합 브랜치: `feature/group-integration_sangmin`. main 반영 이력은 GitHub Pull requests에서 확인할 수 있다.
+- 통합 브랜치: `feature/group-integration_sangmin`. main 반영 이력은 GitHub 커밋 이력에서 확인할 수 있다.
 - 기준: `feature/integration-fixes_sangmin`의 `64656e8` + `feature/group-merge_jaemin`의 `0ecd97d`.
 - 6개 충돌 파일을 수동 통합하여 QR 세션·중복 방지·랭킹·공용 인증·정적 웹 제공을 유지한다.
 - 일반 계정의 참가/취소, 병합 요청/동의/거절/수정 제안은 공용 SQLite에 저장한다. DEMO는 기존 기기 내 저장을 유지한다.
