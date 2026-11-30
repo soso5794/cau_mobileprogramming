@@ -1,3 +1,4 @@
+import {createEmailVerification} from './email-verification.mjs';
 import {applyGroupAction, expireMergeRequests, postFingerprint} from './group-merge.mjs';
 import {sportRankingValid,recruitmentValid,makeRecruitment,qrValid,qrXp,qrEvent,publicProfile,fingerprint} from './team-data.mjs';
 import {DatabaseSync} from 'node:sqlite';
@@ -63,7 +64,7 @@ function validateItem(kind,e) {
   } else fail();
   return e;
 }
-export function createSharedStore({path = process.env.DATABASE_PATH || new URL('./data/team.sqlite',import.meta.url).pathname, operator = loadOperator(), now = Date.now}={}) {
+export function createSharedStore({path = process.env.DATABASE_PATH || new URL('./data/team.sqlite',import.meta.url).pathname, operator = loadOperator(), now = Date.now, emailVerification = createEmailVerification({now})}={}) {
   if(path!==':memory:') mkdirSync(dirname(path),{recursive:true,mode:0o700});
   const db = new DatabaseSync(path);
   if(path!==':memory:') chmodSync(path,0o600);
@@ -72,6 +73,10 @@ export function createSharedStore({path = process.env.DATABASE_PATH || new URL('
     CREATE TABLE IF NOT EXISTS sessions(hash TEXT PRIMARY KEY,account_id TEXT NOT NULL REFERENCES accounts(id),expires INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS operations(id INTEGER PRIMARY KEY CHECK(id=1),data TEXT NOT NULL,version INTEGER NOT NULL);
     INSERT OR IGNORE INTO operations VALUES(1,'{"rankings":[],"posts":[],"homeContent":[],"logs":[]}',1);`);
+  // Additive migration: existing accounts remain usable and unverified.
+  if (!db.prepare('PRAGMA table_info(accounts)').all().some(c => c.name === 'email_verified_at')) {
+    db.exec('ALTER TABLE accounts ADD COLUMN email_verified_at TEXT');
+  }
   if(operator) {
     const profile = emptyProfile('__operator__',operatorEmail,'운영자'); profile.onboarding='deferred';
     db.prepare('INSERT OR IGNORE INTO accounts(id,email,nickname,password,profile,role) VALUES(?,?,?,?,?,?)').run(profile.id,profile.email,'운영자',JSON.stringify({salt:operator.salt,hash:operator.hash}),JSON.stringify(profile),'operator');
@@ -106,7 +111,7 @@ export function createSharedStore({path = process.env.DATABASE_PATH || new URL('
 
       operations.homeContent=operations.homeContent.filter(e=>e.published && Date.parse(e.end)>now() && (e.kind!=='news'||Date.parse(e.start)<=now()));
     }
-    return {matchingProfiles:db.prepare("SELECT profile FROM accounts WHERE role='member'").all().map(r=>JSON.parse(r.profile)).filter(p=>p.onboarding==='complete'&&p.id!==account.id).map(publicProfile),profile:JSON.parse(account.profile),role:account.role,profiles:rows.map(r=>JSON.parse(r.profile)),versions:Object.fromEntries(rows.map(r=>[r.id,r.version])),operations,operationsVersion:ops.version};
+    return {emailVerified: Boolean(account.email_verified_at),matchingProfiles:db.prepare("SELECT profile FROM accounts WHERE role='member'").all().map(r=>JSON.parse(r.profile)).filter(p=>p.onboarding==='complete'&&p.id!==account.id).map(publicProfile),profile:JSON.parse(account.profile),role:account.role,profiles:rows.map(r=>JSON.parse(r.profile)),versions:Object.fromEntries(rows.map(r=>[r.id,r.version])),operations,operationsVersion:ops.version};
   }
   function issue(account,remember=false) {
     const token=randomBytes(32).toString('hex');
@@ -128,11 +133,17 @@ export function createSharedStore({path = process.env.DATABASE_PATH || new URL('
     db.prepare('UPDATE accounts SET profile=?,nickname=?,version=version+1 WHERE id=?').run(JSON.stringify(valid),valid.nickname.trim().toLowerCase(),old.id);
   }
   return {
+    get emailVerificationConfigured(){return emailVerification.configured;},
     get adminConfigured(){return Boolean(rowFor('__operator__'));},
     close:()=>db.close(),
     authorize,
     async handle(action,data,token,reset) {
       if(!obj(data))fail();
+      if(action==='email-request') {
+        limit(); const email=emailOf(data.email);
+        if(email===operatorEmail||email.endsWith('@demo.invalid'))fail('RESERVED_EMAIL');
+        return emailVerification.request({email});
+      }
       if(action==='signup') {
         limit(); const email=emailOf(data.email);
         if(email===operatorEmail||email.endsWith('@demo.invalid'))fail('RESERVED_EMAIL');
@@ -142,7 +153,8 @@ export function createSharedStore({path = process.env.DATABASE_PATH || new URL('
         return transaction(()=>{
           if(db.prepare('SELECT id FROM accounts WHERE email=?').get(email))fail('ACCOUNT_EXISTS',409);
           if(db.prepare('SELECT id FROM accounts WHERE nickname=?').get(p.nickname.trim().toLowerCase()))fail('NICKNAME_TAKEN',409);
-          db.prepare('INSERT INTO accounts(id,email,nickname,password,profile,role) VALUES(?,?,?,?,?,?)').run(email,email,p.nickname.trim().toLowerCase(),JSON.stringify(hashed),JSON.stringify(p),'member');
+          emailVerification.verify({email,challengeId:data.challengeId,code:data.code});
+          db.prepare('INSERT INTO accounts(id,email,nickname,password,profile,role,email_verified_at) VALUES(?,?,?,?,?,?,?)').run(email,email,p.nickname.trim().toLowerCase(),JSON.stringify(hashed),JSON.stringify(p),'member',new Date(now()).toISOString());
           return issue(rowFor(email),true);
         });
       }
@@ -176,6 +188,14 @@ export function createSharedStore({path = process.env.DATABASE_PATH || new URL('
         });
       }
       const account=authorize(token);
+      if(action==='email-confirm') {
+        limit(); if(account.role!=='member')fail('FORBIDDEN',403);
+        return transaction(()=>{
+          emailVerification.verify({email:account.email,challengeId:data.challengeId,code:data.code});
+          db.prepare('UPDATE accounts SET email_verified_at=? WHERE id=?').run(new Date(now()).toISOString(),account.id);
+          return snapshot(rowFor(account.id));
+        });
+      }
       if(action==='logout') {db.prepare('DELETE FROM sessions WHERE hash=?').run(digest(token));return {ok:true};}
       if(action==='state')return snapshot(account);
       if(['publish','qr-issue','qr-confirm','participate','merge-request','merge-respond'].includes(action)) {

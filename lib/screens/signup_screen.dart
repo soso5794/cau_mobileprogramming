@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../models/app_state.dart';
+import '../members/email_verification.dart';
+import '../members/email_verification_widgets.dart';
 import '../members/member_models.dart';
 import '../members/member_widgets.dart';
 
@@ -19,6 +21,7 @@ class _SignupScreenState extends State<SignupScreen> {
       _confirm = TextEditingController();
   bool _obscure = true, _agreed = false;
   String? _agreementError;
+  EmailProof? _emailProof;
   @override
   void dispose() {
     for (final c in [_name, _email, _password, _confirm]) {
@@ -36,6 +39,7 @@ class _SignupScreenState extends State<SignupScreen> {
       _email.text,
       _password.text,
       _agreed,
+      emailProof: _emailProof,
     );
   }
 
@@ -72,6 +76,13 @@ class _SignupScreenState extends State<SignupScreen> {
               ),
             ),
             const SizedBox(height: 16),
+            if (vm.sharedMode) ...[
+              EmailCodeField(
+                email: _email,
+                onChanged: (proof) => setState(() => _emailProof = proof),
+              ),
+              const SizedBox(height: 16),
+            ],
             TextFormField(
               key: const Key('signup-password'),
               controller: _password,
@@ -107,7 +118,7 @@ class _SignupScreenState extends State<SignupScreen> {
                 padding: const EdgeInsets.all(16),
                 child: Text(
                   vm.sharedMode
-                      ? '팀 공용 서버에 계정·설문·일정을 저장하며 운영자가 관리할 수 있어요. 설문 완료 후 닉네임·관심 종목·지역·시간대·운동 수준·자기소개는 회원 추천에 표시돼요. 가입 시 이메일 소유 인증은 아직 없고, 비밀번호 재설정 시 이메일 인증번호를 사용합니다. 학습용 비밀번호를 사용해주세요.'
+                      ? '팀 공용 서버에 계정·설문·일정을 저장하며 운영자가 관리할 수 있어요. 설문 완료 후 닉네임·관심 종목·지역·시간대·운동 수준·자기소개는 회원 추천에 표시돼요. 입력한 이메일로 받은 인증번호를 확인한 뒤 계정을 만듭니다. 학습용 비밀번호를 사용해주세요.'
                       : '학습용 로컬 프로토타입입니다. 입력 정보는 이 기기에 저장되며 서버 계정 생성이나 이메일 인증은 진행하지 않아요. 실제 개인정보와 다른 곳에서 쓰는 비밀번호는 입력하지 마세요.',
                 ),
               ),
@@ -133,8 +144,16 @@ class _SignupScreenState extends State<SignupScreen> {
             const SizedBox(height: 16),
             FilledButton(
               key: const Key('signup-submit'),
-              onPressed: vm.busy ? null : submit,
-              child: Text(vm.busy ? '계정 만드는 중…' : '계정 만들기'),
+              onPressed: vm.busy || (vm.sharedMode && _emailProof == null)
+                  ? null
+                  : submit,
+              child: Text(
+                vm.busy
+                    ? '계정 만드는 중…'
+                    : vm.sharedMode
+                    ? '인증하고 계정 만들기'
+                    : '계정 만들기',
+              ),
             ),
           ],
         ),

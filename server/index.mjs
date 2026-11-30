@@ -87,7 +87,7 @@ export function createAiServer({ apiKey = process.env.OPENAI_API_KEY ?? '', mode
       res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
       res.writeHead(204); res.end(); return;
     }
-    if (req.method === 'GET' && req.url === '/health') { send(200, {configured: Boolean(apiKey.trim()), model, mailConfigured: passwordReset.configured, adminConfigured: shared ? shared.adminConfigured : adminAuth.configured, sharedDatabase: Boolean(shared)}); return; }
+    if (req.method === 'GET' && req.url === '/health') { send(200, {configured: Boolean(apiKey.trim()), model, mailConfigured: passwordReset.configured, emailVerificationConfigured: Boolean(shared?.emailVerificationConfigured), adminConfigured: shared ? shared.adminConfigured : adminAuth.configured, sharedDatabase: Boolean(shared)}); return; }
     if (req.method === 'GET' && webRoot && !req.url.startsWith('/api/')) {
       try {
         const pathname = decodeURIComponent(new URL(req.url,'http://localhost').pathname);

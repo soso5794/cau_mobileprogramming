@@ -75,6 +75,12 @@ class SharedApi {
           'FORBIDDEN' => '이 작업에 필요한 권한이 없어요.',
           'MAIL_NOT_CONFIGURED' => '서버의 인증메일 발송 설정이 필요해요.',
           'MAIL_DELIVERY_FAILED' => '메일을 발송하지 못했어요. 잠시 후 다시 요청해주세요.',
+          'EMAIL_INVALID_OR_EXPIRED' =>
+            '이메일 인증번호가 틀렸거나 만료·사용됐어요. 5회 틀리면 새 번호를 요청해주세요.',
+          'EMAIL_RATE_LIMITED' =>
+            '인증메일은 60초 후 재전송할 수 있어요. 반복 요청이 많으면 1시간 뒤 다시 시도해주세요.',
+          'INVALID_EMAIL' ||
+          'RESERVED_EMAIL' => '인증메일을 받을 수 있는 일반 이메일 주소를 입력해주세요.',
           'RESET_INVALID_OR_EXPIRED' => '인증번호가 틀렸거나 만료·사용됐어요. 새 번호를 요청해주세요.',
           'RESET_RATE_LIMITED' || 'RATE_LIMITED' => '요청이 많아요. 잠시 후 다시 시도해주세요.',
           'OPERATOR_RESET_DISABLED' => '운영자 비밀번호는 서버 담당자가 관리합니다.',

@@ -1,3 +1,4 @@
+import 'email_verification.dart';
 import '../group_merge/merge_model.dart';
 import 'package:flutter/foundation.dart';
 
@@ -13,10 +14,27 @@ import '../features/workout_qr_session.dart';
 class MemberController extends ChangeNotifier {
   MemberController(this.repository);
   final MemberRepository repository;
+  bool get emailVerified => repository.emailVerified;
+  Future<EmailChallenge?> requestEmailVerification(String email) async {
+    EmailChallenge? challenge;
+    final ok = await _run(() async {
+      challenge = await repository.requestEmailVerification(email);
+    });
+    return ok ? challenge : null;
+  }
+
+  Future<bool> confirmEmailVerification(EmailProof proof) =>
+      _run(() => repository.confirmEmailVerification(proof));
   bool get sharedMode => repository.sharedMode;
   Future<bool> refresh() => _run(repository.refresh);
-  Future<bool> migrateLocalAccount(String email, String password) =>
-      _run(() => repository.migrateLocalAccount(email, password));
+  Future<bool> migrateLocalAccount(
+    String email,
+    String password, {
+    EmailProof? emailProof,
+  }) => _run(
+    () =>
+        repository.migrateLocalAccount(email, password, emailProof: emailProof),
+  );
   Future<bool> importLocalOperations() =>
       _run(repository.importLocalOperations);
   MemberProfile? get profile => repository.current;
@@ -97,8 +115,17 @@ class MemberController extends ChangeNotifier {
     String name,
     String email,
     String password,
-    bool agreed,
-  ) => _run(() => repository.signUp(name, email, password, agreed));
+    bool agreed, {
+    EmailProof? emailProof,
+  }) => _run(
+    () => repository.signUp(
+      name,
+      email,
+      password,
+      agreed,
+      emailProof: emailProof,
+    ),
+  );
   Future<bool> login(String email, String password, bool remember) =>
       _run(() => repository.login(email, password, remember));
   Future<bool> useDemo(String id) => _run(() => repository.useDemo(id));

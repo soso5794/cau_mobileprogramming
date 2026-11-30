@@ -1,3 +1,4 @@
+import 'package:exercise_assist/members/email_verification.dart';
 import 'package:exercise_assist/group_merge/merge_model.dart';
 import 'package:exercise_assist/features/workout_qr_session.dart';
 import 'package:exercise_assist/recruitment/recruitment.dart';
@@ -44,12 +45,44 @@ void main() {
     );
   }
 
+  Future<EmailProof> proofFor(
+    SharedMemberRepository repository,
+    String email,
+  ) async {
+    final challenge = await repository.requestEmailVerification(email);
+    final response = await repository.api.client.get(
+      base.resolve('/test-mail').replace(queryParameters: {'email': email}),
+    );
+    return EmailProof(
+      email: email,
+      challengeId: challenge.id,
+      code: (jsonDecode(response.body) as Map)['code'] as String,
+    );
+  }
+
+  Future<void> verifiedSignup(
+    SharedMemberRepository repository,
+    String name,
+    String email,
+    String password,
+    bool agreed,
+  ) async {
+    await repository.signUp(
+      name,
+      email,
+      password,
+      agreed,
+      emailProof: await proofFor(repository, email),
+    );
+    expect(repository.emailVerified, isTrue);
+  }
+
   const password = 'FixturePass123!';
   test(
     'two devices share profile and calendar; operator edits are visible after refresh',
     () async {
       final a = repo(), b = repo(), op = repo();
-      await a.signUp('공용회원1', 'shared1@example.test', password, true);
+      await verifiedSignup(a, '공용회원1', 'shared1@example.test', password, true);
       await a.save(
         a.current!.copyWith(
           onboarding: 'complete',
@@ -88,7 +121,7 @@ void main() {
     () async {
       final session = MemoryMemberStore(),
           a = repo(session: MemoryMemberStore());
-      await a.signUp('공용회원2', 'shared2@example.test', password, true);
+      await verifiedSignup(a, '공용회원2', 'shared2@example.test', password, true);
       final b = repo(session: session);
       await b.login('shared2@example.test', password, true);
       final saved = session.value;
@@ -104,7 +137,7 @@ void main() {
   );
   test('stale client cannot overwrite profile from another device', () async {
     final a = repo(), b = repo();
-    await a.signUp('공용회원3', 'shared3@example.test', password, true);
+    await verifiedSignup(a, '공용회원3', 'shared3@example.test', password, true);
     await b.login('shared3@example.test', password, false);
     await a.save(a.current!.copyWith(common: {'bio': '첫 기기의 새 소개'}));
     await expectLater(
@@ -130,14 +163,23 @@ void main() {
       );
       final original = local.value;
       final shared = repo(local: local);
-      await shared.migrateLocalAccount('migrate@example.test', password);
+      final migrationProof = await proofFor(shared, 'migrate@example.test');
+      await shared.migrateLocalAccount(
+        'migrate@example.test',
+        password,
+        emailProof: migrationProof,
+      );
       expect(shared.current!.common['bio'], '기존 소개');
       expect(local.value, original);
       final other = repo();
       await other.login('migrate@example.test', password, true);
       expect(other.current!.sports, ['런닝']);
       await expectLater(
-        shared.migrateLocalAccount('migrate@example.test', password),
+        shared.migrateLocalAccount(
+          'migrate@example.test',
+          password,
+          emailProof: migrationProof,
+        ),
         throwsA(isA<SharedApiFailure>()),
       );
       expect(local.value, original);
@@ -157,8 +199,20 @@ void main() {
     'remote mapped recruitment and QR work between two clients without exposing member email',
     () async {
       final host = repo(), guest = repo();
-      await host.signUp('QR주최자', 'qrhost@example.test', password, true);
-      await guest.signUp('QR참가자', 'qrguest@example.test', password, true);
+      await verifiedSignup(
+        host,
+        'QR주최자',
+        'qrhost@example.test',
+        password,
+        true,
+      );
+      await verifiedSignup(
+        guest,
+        'QR참가자',
+        'qrguest@example.test',
+        password,
+        true,
+      );
       await host.save(
         host.current!.copyWith(
           onboarding: 'complete',
@@ -233,10 +287,17 @@ void main() {
     'shared merge crosses independent clients and preserves fingerprint through ID masking and local time conversion',
     () async {
       final a = repo(), b = repo(), guest = repo(), observer = repo();
-      await a.signUp('병합주최A', 'merge-a@example.test', password, true);
-      await b.signUp('병합주최B', 'merge-b@example.test', password, true);
-      await guest.signUp('병합참가자', 'merge-guest@example.test', password, true);
-      await observer.signUp(
+      await verifiedSignup(a, '병합주최A', 'merge-a@example.test', password, true);
+      await verifiedSignup(b, '병합주최B', 'merge-b@example.test', password, true);
+      await verifiedSignup(
+        guest,
+        '병합참가자',
+        'merge-guest@example.test',
+        password,
+        true,
+      );
+      await verifiedSignup(
+        observer,
         '병합외부인',
         'merge-outsider@example.test',
         password,

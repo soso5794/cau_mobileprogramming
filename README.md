@@ -1,5 +1,7 @@
 # 운동 Assist · 팀 통합 앱
 
+> **이 브랜치의 추가 변경:** `feature/signup-email-verification_sangmin`은 main `40504a3` 기반으로 회원가입 이메일 인증을 추가합니다. 신규 가입·로컬 계정 이전에 메일 인증번호를 요구하며 기존 서버 회원은 내정보에서 인증할 수 있습니다. 이 추가 기능은 아직 main에 병합하지 않았습니다. 아래 main 병합 이력은 기존 통합 기능의 이력입니다. [설정·사용·검증 안내](docs/EMAIL_VERIFICATION.md)
+
 **2026-11-30 기준: main 병합 완료. 팀원이 사용할 최신 기준은 [main](https://github.com/soso5794/cau_mobileprogramming/tree/main)입니다.**
 
 - `feature/integration-fixes_sangmin`의 공용 계정·마이페이지·지도·QR 수정은 [PR #2](https://github.com/soso5794/cau_mobileprogramming/pull/2)로 먼저 main에 반영했습니다(병합 커밋 `5dfefba`).
@@ -50,7 +52,7 @@ bash tool/run_web.sh
 
 ## 외부 설정과 남은 범위
 
-- 기존 SMTP 설정을 재사용할 수 있습니다. 비밀번호 재설정은 이메일 코드 검증 후 서버 계정 비밀번호를 변경합니다. 가입 단계의 이메일 소유 인증은 별도 기능입니다.
+- 기존 SMTP 설정을 재사용할 수 있습니다. 비밀번호 재설정은 이메일 코드 검증 후 서버 계정 비밀번호를 변경합니다. 이 브랜치에서는 같은 SMTP 설정으로 회원가입/내정보 이메일 인증도 지원하며, 재설정용 인증번호와는 별도로 검증합니다.
 - OSM 지도 타일과 Open-Meteo 날씨는 키 없이 이용합니다. 주소 검색은 서버 `GEOAPIFY_API_KEY`, AI 답변/모집 초안/병합 조건 분석은 `OPENAI_API_KEY`가 필요합니다. 키를 앱이나 Git에 넣지 않습니다.
 - 웹 GPS·카메라는 localhost 또는 HTTPS 환경이 필요합니다. 장소 이름 저장과 지도 이미지 오프라인 다운로드는 서로 다른 기능입니다.
 - 참가/취소·정원 검사·모임 병합 협의는 구현했습니다. 병합 확정 일정의 캘린더 자동 등록, 실제 메이트 초대, 시설 예약/빈 코트 확인, 실시간 푸시는 남은 작업입니다. QR은 참가자의 입력 결과를 공유하는 프로토타입이며 실제 경기 결과 증명이 아닙니다.
