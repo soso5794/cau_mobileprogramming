@@ -1,3 +1,5 @@
+import '../group_merge/merge_screen.dart';
+import '../group_merge/merge_model.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -11,6 +13,7 @@ class MatchScreen extends StatelessWidget {
   final String sport;
   @override
   Widget build(BuildContext context) {
+    final vm = context.watch<AppState>().members;
     final posts = context
         .watch<AppState>()
         .members
@@ -55,10 +58,26 @@ class MatchScreen extends StatelessWidget {
                 child: Text('아직 이 종목의 모집글이 없어요. 다른 관심 종목도 둘러보세요.'),
               ),
             ),
-          for (final post in posts) RecruitmentCard(post: post),
+          OutlinedButton.icon(
+            onPressed: () => openMergeInbox(context),
+            icon: const Icon(Icons.inbox),
+            label: const Text('모임 병합 관리'),
+          ),
+          for (final post in posts) ...[
+            RecruitmentCard(post: post),
+            if (post.authorId == vm.profile?.id &&
+                isShortGroup(post, DateTime.now()))
+              FilledButton.icon(
+                onPressed: () => openMergeRecommendations(context, post.id),
+                icon: const Icon(Icons.auto_awesome),
+                label: const Text('AI 모임 병합 추천'),
+              ),
+          ],
           const SizedBox(height: 12),
-          const Text(
-            '예시 모집, 운영자 등록, 회원 등록을 구분해 표시합니다. 일반 회원 모집글은 공용 서버에서 공유되며 참가 신청은 준비 중입니다.',
+          Text(
+            vm.sharedMode && vm.profile?.isDemo != true
+                ? '회원 모집글 및 참가·병합 요청은 공용 서버에 저장됩니다. 새로고침하면 최신 상태를 확인할 수 있어요.'
+                : 'DEMO 모집글 및 참가·병합 요청은 이 기기에 저장됩니다.',
           ),
         ],
       ),

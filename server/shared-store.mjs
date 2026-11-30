@@ -1,3 +1,4 @@
+import {applyGroupAction, expireMergeRequests, postFingerprint} from './group-merge.mjs';
 import {sportRankingValid,recruitmentValid,makeRecruitment,qrValid,qrXp,qrEvent,publicProfile,fingerprint} from './team-data.mjs';
 import {DatabaseSync} from 'node:sqlite';
 import {mkdirSync, chmodSync} from 'node:fs';
@@ -91,10 +92,15 @@ export function createSharedStore({path = process.env.DATABASE_PATH || new URL('
   function snapshot(account) {
     const ops=db.prepare('SELECT * FROM operations WHERE id=1').get();
     const rows=account.role==='operator'?db.prepare('SELECT id,profile,version FROM accounts').all():[account];
-    const operations={sportRankings:[],workoutSessions:[],processedMatchIds:[],...JSON.parse(ops.data)};
+    const operations={sportRankings:[],workoutSessions:[],processedMatchIds:[],mergeRequests:[],...JSON.parse(ops.data)};
+    expireMergeRequests(operations, now());
+    operations.posts = operations.posts.map(p => ({...p, mergeFingerprint: postFingerprint(p)}));
     if(account.role!=='operator') {
+      const visibleId = id => id === account.id ? id : fingerprint(id);
+      operations.mergeRequests = operations.mergeRequests.filter(r => r.requiredIds.includes(account.id)).map(r => ({...r,
+        initiator: visibleId(r.initiator), requiredIds: r.requiredIds.map(visibleId), approvedIds: r.approvedIds.map(visibleId)}));
       operations.logs=[];
-      operations.posts=operations.posts.map(p=>({...p,authorId:p.authorId&&p.authorId!==account.id?fingerprint(p.authorId):p.authorId}));
+      operations.posts=operations.posts.map(p=>({...p,authorId:p.authorId&&visibleId(p.authorId),participantIds:(p.participantIds??[]).map(visibleId)}));
       operations.sportRankings=operations.sportRankings.map(e=>({...e,ownerId:e.ownerId&&e.ownerId!==account.id?fingerprint(e.ownerId):e.ownerId,memberIds:(e.memberIds??[]).map(id=>id===account.id?id:fingerprint(id))}));
       operations.workoutSessions=operations.workoutSessions.filter(q=>q.hostId===account.id||q.attendeeIds.includes(account.id)).map(q=>({...q,hostId:q.hostId===account.id?q.hostId:fingerprint(q.hostId),attendeeIds:q.attendeeIds.map(id=>id===account.id?id:fingerprint(id))}));
 
@@ -172,13 +178,15 @@ export function createSharedStore({path = process.env.DATABASE_PATH || new URL('
       const account=authorize(token);
       if(action==='logout') {db.prepare('DELETE FROM sessions WHERE hash=?').run(digest(token));return {ok:true};}
       if(action==='state')return snapshot(account);
-      if(['publish','qr-issue','qr-confirm'].includes(action)) {
+      if(['publish','qr-issue','qr-confirm','participate','merge-request','merge-respond'].includes(action)) {
         if(account.role!=='member')fail('FORBIDDEN',403);
         return transaction(()=>{
           const latest=rowFor(account.id),profile=JSON.parse(latest.profile);
           const row=db.prepare('SELECT * FROM operations WHERE id=1').get();
-          const ops={sportRankings:[],workoutSessions:[],processedMatchIds:[],...JSON.parse(row.data)};
-          if(action==='publish') {
+          const ops={sportRankings:[],workoutSessions:[],processedMatchIds:[],mergeRequests:[],...JSON.parse(row.data)};
+          if(['participate','merge-request','merge-respond'].includes(action)) {
+            applyGroupAction(ops, action, data, account, now(), fail);
+          } else if(action==='publish') {
             if(!recruitmentValid(data.input,now()))fail('INVALID_RECRUITMENT');
             const post=makeRecruitment(data.input,data.draft,account);
             if(!post||ops.posts.length>=1000)fail();
@@ -230,7 +238,7 @@ export function createSharedStore({path = process.env.DATABASE_PATH || new URL('
           if(account.role!=='operator')fail('FORBIDDEN',403);
           const old=db.prepare('SELECT * FROM operations WHERE id=1').get();
           if(data.version!==old.version)fail('CONFLICT',409);
-          const ops={sportRankings:[],workoutSessions:[],processedMatchIds:[],...JSON.parse(old.data)};
+          const ops={sportRankings:[],workoutSessions:[],processedMatchIds:[],mergeRequests:[],...JSON.parse(old.data)};
           if(data.kind==='import-operations') {
             if(['rankings','posts','homeContent','sportRankings'].some(k=>ops[k].length))fail('IMPORT_NOT_EMPTY',409);
             if(!obj(data.operations))fail();

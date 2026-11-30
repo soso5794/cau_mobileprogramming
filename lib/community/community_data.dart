@@ -16,19 +16,33 @@ class RecruitmentPreview {
     this.authorId,
     this.recruitmentInput,
     this.extraConditions = const [],
+    this.participantIds = const [],
+    this.merged = false,
+    this.mergeFingerprint,
   });
+  final List<String> participantIds;
+  final bool merged;
+  final String? mergeFingerprint;
+  List<String> get attendees =>
+      {if (authorId != null) authorId!, ...participantIds}.toList();
+  String get peopleLabel => recruitmentInput == null
+      ? people
+      : '${attendees.length}/${recruitmentInput!.maxPeople}명';
   final bool isDemo;
   final String? authorId;
   final RecruitmentInput? recruitmentInput;
   final List<String> extraConditions;
   bool get isMemberPost => authorId != null;
-  String get sourceLabel => isDemo
+  String get sourceLabel => merged
+      ? '병합 확정'
+      : isDemo
       ? '예시 모집'
       : isMemberPost
       ? '회원 등록'
       : '운영자 등록';
   Map<String, Object> toJson() => {
     'id': id,
+    if (mergeFingerprint != null) 'mergeFingerprint': mergeFingerprint!,
     'sport': sport,
     'title': title,
     'time': time,
@@ -38,6 +52,8 @@ class RecruitmentPreview {
     'description': description,
     'equipment': equipment,
     'isDemo': isDemo,
+    if (participantIds.isNotEmpty) 'participantIds': participantIds,
+    if (merged) 'merged': true,
     if (authorId != null) 'authorId': authorId!,
     if (recruitmentInput != null)
       'recruitmentInput': recruitmentInput!.toJson(),
@@ -46,6 +62,7 @@ class RecruitmentPreview {
   factory RecruitmentPreview.fromJson(Map<String, dynamic> j) =>
       RecruitmentPreview(
         id: j['id'] as String,
+        mergeFingerprint: j['mergeFingerprint'] as String?,
         sport: j['sport'] as String,
         title: j['title'] as String,
         time: j['recruitmentInput'] is Map
@@ -59,6 +76,8 @@ class RecruitmentPreview {
         description: j['description'] as String,
         equipment: j['equipment'] as String,
         isDemo: j['isDemo'] as bool? ?? true,
+        participantIds: List<String>.from(j['participantIds'] as List? ?? []),
+        merged: j['merged'] as bool? ?? false,
         authorId: j['authorId'] as String?,
         recruitmentInput: j['recruitmentInput'] is Map
             ? RecruitmentInput.fromJson(

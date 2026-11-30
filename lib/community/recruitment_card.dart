@@ -1,3 +1,6 @@
+import 'package:provider/provider.dart';
+import '../models/app_state.dart';
+import '../group_merge/merge_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../models/sport_icons.dart';
@@ -61,7 +64,7 @@ class RecruitmentCard extends StatelessWidget {
                     visualDensity: VisualDensity.compact,
                   ),
                   Chip(
-                    label: Text(post.people),
+                    label: Text(post.peopleLabel),
                     visualDensity: VisualDensity.compact,
                   ),
                 ],
@@ -78,69 +81,89 @@ class RecruitmentDetailScreen extends StatelessWidget {
   const RecruitmentDetailScreen({super.key, required this.post});
   final RecruitmentPreview post;
   @override
-  Widget build(BuildContext context) => MemberPage(
-    title: '모집글 상세',
-    onBack: () =>
-        context.canPop() ? context.pop() : context.go(AppRoutes.community),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Chip(
-          label: Text(
-            post.isDemo
-                ? '예시 모집 · 실제 신청 불가'
-                : '${post.sourceLabel} · 참가 신청 준비 중',
-          ),
-        ),
-        const SizedBox(height: 16),
-        Text(
-          post.title,
-          style: Theme.of(
-            context,
-          ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold),
-        ),
-        const SizedBox(height: 20),
-        Text('${post.sport} · ${post.people}'),
-        const SizedBox(height: 12),
-        Text(
-          '일시  ${post.time}\n장소  ${post.place}\n모집 조건  ${post.condition}',
-          style: const TextStyle(height: 1.8),
-        ),
-        const Divider(height: 32),
-        Text(post.description, style: const TextStyle(height: 1.7)),
-        const SizedBox(height: 24),
-        Text('준비물', style: Theme.of(context).textTheme.titleMedium),
-        const SizedBox(height: 8),
-        Text(post.equipment),
-        if (post.recruitmentInput != null) ...[
-          const SizedBox(height: 12),
-          if (post.recruitmentInput!.location != null) ...[
-            if (post.recruitmentInput!.location!.address.isNotEmpty)
-              Text('주소: ${post.recruitmentInput!.location!.address}'),
-            Text(
-              '지도 위치 지정됨 (${post.recruitmentInput!.location!.latitude.toStringAsFixed(5)}, ${post.recruitmentInput!.location!.longitude.toStringAsFixed(5)})',
+  Widget build(BuildContext context) {
+    final vm = context.watch<AppState>().members;
+    final post = vm.operations.posts
+        .where((p) => p.id == this.post.id)
+        .firstOrNull;
+    if (post == null) {
+      return const MemberPage(
+        title: '모집글 상세',
+        child: Text('종료되거나 삭제된 모집글입니다. 커뮤니티에서 최신 모집글을 확인해주세요.'),
+      );
+    }
+    final shared = vm.sharedMode && vm.profile?.isDemo != true;
+    return MemberPage(
+      title: '모집글 상세',
+      onBack: () =>
+          context.canPop() ? context.pop() : context.go(AppRoutes.community),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Chip(
+            label: Text(
+              post.isDemo
+                  ? '예시 모집 · 실제 신청 불가'
+                  : post.merged
+                  ? '병합 확정 · 모집 종료'
+                  : post.isMemberPost && post.recruitmentInput != null
+                  ? (shared ? '회원 등록 · 공용 참가' : '회원 등록 · 기기 내 참가')
+                  : '${post.sourceLabel} · 참가 신청 준비 중',
             ),
+          ),
+          const SizedBox(height: 16),
+          Text(
+            post.title,
+            style: Theme.of(
+              context,
+            ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 20),
+          Text('${post.sport} · ${post.peopleLabel}'),
+          const SizedBox(height: 12),
+          Text(
+            '일시  ${post.time}\n장소  ${post.place}\n모집 조건  ${post.condition}',
+            style: const TextStyle(height: 1.8),
+          ),
+          const Divider(height: 32),
+          Text(post.description, style: const TextStyle(height: 1.7)),
+          const SizedBox(height: 24),
+          Text('준비물', style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 8),
+          Text(post.equipment),
+          if (post.recruitmentInput != null) ...[
+            const SizedBox(height: 12),
+            if (post.recruitmentInput!.location != null) ...[
+              if (post.recruitmentInput!.location!.address.isNotEmpty)
+                Text('주소: ${post.recruitmentInput!.location!.address}'),
+              Text(
+                '지도 위치 지정됨 (${post.recruitmentInput!.location!.latitude.toStringAsFixed(5)}, ${post.recruitmentInput!.location!.longitude.toStringAsFixed(5)})',
+              ),
+            ],
+            Text('병합 허용: ${post.recruitmentInput!.allowMerge ? '예' : '아니오'}'),
+            if (post.extraConditions.isNotEmpty)
+              Text('추가 조건: ${post.extraConditions.join(' · ')}'),
           ],
-          Text('병합 허용: ${post.recruitmentInput!.allowMerge ? '예' : '아니오'}'),
-          if (post.extraConditions.isNotEmpty)
-            Text('추가 조건: ${post.extraConditions.join(' · ')}'),
+          const SizedBox(height: 24),
+          Text(
+            post.isDemo
+                ? '화면 확인용 모집글입니다. 일정·장소는 실제 모임이나 예약을 의미하지 않으며, 참가 신청은 아직 지원하지 않아요.'
+                : post.isMemberPost
+                ? (shared
+                      ? '참가 및 병합 요청은 공용 서버에 저장됩니다. 시설 예약을 의미하지는 않아요.'
+                      : '이 기기에 저장된 회원 모집글입니다. 참가 및 병합 요청은 다른 기기와 공유되지 않아요.')
+                : '운영자가 등록한 모집글입니다. 앱 내 참가 신청·시설 예약은 아직 지원하지 않아요.',
+          ),
+          const SizedBox(height: 20),
+          const MergeRefreshButton(),
+          RecruitmentMergeActions(post: post),
+          TextButton(
+            onPressed: () =>
+                context.go('/community/${AppRoutes.sportId(post.sport)}'),
+            child: Text('${post.sport} 커뮤니티 보기'),
+          ),
         ],
-        const SizedBox(height: 24),
-        Text(
-          post.isDemo
-              ? '화면 확인용 모집글입니다. 일정·장소는 실제 모임이나 예약을 의미하지 않으며, 참가 신청은 아직 지원하지 않아요.'
-              : post.isMemberPost
-              ? '회원이 작성한 모집글입니다. 일반 회원 계정의 글은 공용 서버에서 공유되며 참가 신청은 아직 지원하지 않아요.'
-              : '운영자가 등록한 모집글입니다. 앱 내 참가 신청·시설 예약은 아직 지원하지 않아요.',
-        ),
-        const SizedBox(height: 20),
-        const FilledButton(onPressed: null, child: Text('참가 신청 준비 중')),
-        TextButton(
-          onPressed: () =>
-              context.go('/community/${AppRoutes.sportId(post.sport)}'),
-          child: Text('${post.sport} 커뮤니티 보기'),
-        ),
-      ],
-    ),
-  );
+      ),
+    );
+  }
 }

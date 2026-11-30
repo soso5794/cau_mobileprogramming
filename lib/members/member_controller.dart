@@ -1,3 +1,4 @@
+import '../group_merge/merge_model.dart';
 import 'package:flutter/foundation.dart';
 
 import 'member_models.dart';
@@ -54,6 +55,16 @@ class MemberController extends ChangeNotifier {
       _run(() => repository.createWorkoutQrSession(session));
   Future<bool> confirmWorkoutQrSession(WorkoutQrSession session) =>
       _run(() => repository.confirmWorkoutQrSession(session));
+  Future<bool> changeParticipation(String id, bool join) =>
+      _run(() => repository.changeParticipation(id, join));
+  Future<bool> requestMerge(MergeCandidate candidate, String terms) =>
+      _run(() => repository.requestMerge(candidate, terms));
+  Future<bool> respondMerge(
+    String id,
+    int revision,
+    String action, {
+    String? terms,
+  }) => _run(() => repository.respondMerge(id, revision, action, terms: terms));
   bool ready = false, busy = false, _disposed = false;
   String? error, errorField;
   Future<bool> _run(Future<void> Function() action) async {
