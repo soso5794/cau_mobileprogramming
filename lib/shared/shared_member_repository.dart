@@ -297,6 +297,12 @@ class SharedMemberRepository extends MemberRepository {
   }
 
   @override
+  Future<void> deleteOwnRecruitment(String postId) async {
+    if (_demo) return super.deleteOwnRecruitment(postId);
+    await _action('delete-own-post', {'postId': postId});
+  }
+
+  @override
   Future<void> changeParticipation(String postId, bool join) async {
     if (_demo) return super.changeParticipation(postId, join);
     await _action('participate', {'postId': postId, 'join': join});

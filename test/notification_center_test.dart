@@ -50,6 +50,25 @@ class FailingStore implements MemberStore {
 }
 
 void main() {
+  test('observed joined post removal produces one notice, not for completed merge', () async {
+    final store = MemoryMemberStore();
+    final center = NotificationCenter(store: store);
+    observe(center, person('b'), ops(posts: [post(['b'])]));
+    await center.flush();
+    center.dispose();
+    final restored = NotificationCenter(store: store);
+    await restored.restore();
+    observe(restored, person('b'), ops());
+    expect(restored.items.single.kind, 'post_removed');
+    observe(restored, person('b'), ops());
+    expect(restored.items.length, 1);
+    observe(restored, person('c'), ops(posts: [post(['c'])]));
+    observe(restored, person('c'), ops(requests: [request(state: 'completed')]));
+    expect(restored.items.map((n) => n.kind), ['merge_completed']);
+    await restored.flush();
+    restored.dispose();
+  });
+
   test('incoming proposal only, duplicate refresh does not restore read badge', () async {
     final center = NotificationCenter();
     final data = ops(requests: [request()]);

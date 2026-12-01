@@ -148,6 +148,29 @@ class NotificationCenter extends ChangeNotifier {
       changed = true;
     }
 
+    // Track joined posts to notice disappearance on a later valid snapshot.
+    // A completed merge replaces its sources; that is not a cancellation.
+    final joinedPosts = <String, String>{
+      for (final p in operations.posts)
+        if (!p.isDemo && !p.merged && p.recruitmentInput != null &&
+            p.authorId != profile.id && p.attendees.contains(profile.id))
+          p.id: p.title,
+    };
+    for (final previous in inbox.joinedPosts.entries) {
+      if (operations.posts.any((p) => p.id == previous.key) ||
+          operations.mergeRequests.any((r) => r.state == 'completed' &&
+              r.postIds.contains(previous.key))) continue;
+      if (enabled('recruitment')) {
+        add(id: 'participation:${++inbox.sequence}', targetId: previous.key,
+            kind: 'post_removed', title: '참가 모집 종료',
+            message: '${previous.value} · 더 이상 확인할 수 없는 모집글이에요.');
+      }
+    }
+    if (!mapEquals(inbox.joinedPosts, joinedPosts)) {
+      inbox.joinedPosts = joinedPosts;
+      changed = true;
+    }
+
     // Only the author's own real, non-merged recruitment posts. The first
     // snapshot is a baseline; it cannot tell when a historical join occurred.
     final posts = <String, Set<String>>{};
@@ -242,6 +265,7 @@ class _AccountInbox {
   Set<String> seenMerge = {};
   Map<String, Set<String>> participants = {};
   Map<String, int> approvalCounts = {};
+  Map<String, String> joinedPosts = {};
   int sequence = 0;
 
   _AccountInbox();
@@ -252,6 +276,7 @@ class _AccountInbox {
       participants = Map<String, dynamic>.from(json['participants'] as Map<dynamic, dynamic>).map(
           (k, v) => MapEntry(k, Set<String>.from(v as List<dynamic>))),
       approvalCounts = Map<String, int>.from(json['approvalCounts'] as Map<dynamic, dynamic>),
+      joinedPosts = Map<String, String>.from(json['joinedPosts'] as Map? ?? {}),
       sequence = json['sequence'] as int;
 
   Map<String, Object> toJson() => {
@@ -259,6 +284,7 @@ class _AccountInbox {
     'seenMerge': seenMerge.toList(),
     'participants': participants.map((k, v) => MapEntry(k, v.toList())),
     'approvalCounts': approvalCounts,
+    'joinedPosts': joinedPosts,
     'sequence': sequence,
   };
 }

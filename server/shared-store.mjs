@@ -178,13 +178,13 @@ export function createSharedStore({path = process.env.DATABASE_PATH || new URL('
       const account=authorize(token);
       if(action==='logout') {db.prepare('DELETE FROM sessions WHERE hash=?').run(digest(token));return {ok:true};}
       if(action==='state')return snapshot(account);
-      if(['publish','qr-issue','qr-confirm','participate','merge-request','merge-respond'].includes(action)) {
+      if(['publish','qr-issue','qr-confirm','delete-own-post','participate','merge-request','merge-respond'].includes(action)) {
         if(account.role!=='member')fail('FORBIDDEN',403);
         return transaction(()=>{
           const latest=rowFor(account.id),profile=JSON.parse(latest.profile);
           const row=db.prepare('SELECT * FROM operations WHERE id=1').get();
           const ops={sportRankings:[],workoutSessions:[],processedMatchIds:[],mergeRequests:[],...JSON.parse(row.data)};
-          if(['participate','merge-request','merge-respond'].includes(action)) {
+          if(['delete-own-post','participate','merge-request','merge-respond'].includes(action)) {
             applyGroupAction(ops, action, data, account, now(), fail);
           } else if(action==='publish') {
             if(!recruitmentValid(data.input,now()))fail('INVALID_RECRUITMENT');

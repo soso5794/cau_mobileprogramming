@@ -1003,6 +1003,30 @@ class MemberRepository {
     return p.id;
   }
 
+  /// Member deletion is separate from the operator management API.
+  Future<void> deleteOwnRecruitment(String postId) async {
+    final id = _mergeMember();
+    final post = _operations.posts.where((p) => p.id == postId).firstOrNull;
+    if (post == null || post.isDemo || post.recruitmentInput == null ||
+        post.authorId != id || post.merged) {
+      throw const MemberFailure('본인이 작성한 병합 미확정 모집글만 삭제할 수 있어요.');
+    }
+    await _commit(
+      _profiles,
+      _credentials,
+      sessionId,
+      _remember,
+      operations: _operations.changed(
+        '회원 모집글 삭제',
+        post.title,
+        posts: _operations.posts.where((p) => p.id != postId).toList(),
+        mergeRequests: _operations.mergeRequests.map((r) =>
+          r.state == 'pending' && r.postIds.contains(postId)
+              ? r.update(state: 'expired') : r).toList(),
+      ),
+    );
+  }
+
   Future<void> changeParticipation(String postId, bool join) async {
     final id = _mergeMember();
     final post = _operations.posts.where((p) => p.id == postId).firstOrNull;
