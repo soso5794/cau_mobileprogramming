@@ -4,24 +4,38 @@ import 'package:go_router/go_router.dart';
 
 import 'models/app_state.dart';
 import 'members/member_controller.dart';
-import 'shared/shared_member_repository.dart';
+import 'members/member_repository.dart';
 import 'members/member_store.dart';
+import 'shared/app_mode.dart';
+import 'shared/local_services.dart';
+import 'shared/shared_member_repository.dart';
 import 'routing/app_router.dart';
 import 'theme/app_theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  final app = AppState(
-    members: MemberController(
-      SharedMemberRepository(
-        store: PreferencesMemberStore(),
-        sessionStore: PreferencesMemberStore(
-          storageKey: 'exercise_assist_shared_session_v1',
-        ),
-      ),
-    ),
-  );
+  // 기본은 로컬 모드: 내정보는 이 기기에 저장하고, 다른 회원·모집글·랭킹은 앱 속 더미 데이터와 연결한다.
+  // 공용 서버를 쓰려면 --dart-define=USE_SERVER=true (lib/shared/app_mode.dart 참고)
+  final MemberRepository repository = useServer
+      ? SharedMemberRepository(
+          store: PreferencesMemberStore(),
+          sessionStore: PreferencesMemberStore(
+            storageKey: 'exercise_assist_shared_session_v1',
+          ),
+        )
+      : MemberRepository(
+          store: PreferencesMemberStore(),
+          passwordReset: LocalPasswordResetService(),
+          adminGateway: LocalAdminGateway(),
+        );
+  final app = AppState(members: MemberController(repository));
   await app.members.initialize();
+  if (!useServer) {
+    // 로컬 모드: 참가·병합·지도 핀을 시연할 수 있게 "예시 회원" 모집글을 준비한다.
+    try {
+      await repository.ensureLocalSamplePosts(DateTime.now());
+    } catch (_) {} // 예시 데이터 준비 실패는 앱 사용을 막지 않는다
+  }
   runApp(
     ChangeNotifierProvider(
       create: (_) => app,

@@ -20,13 +20,13 @@ Map<String, dynamic> weatherFixture() {
       'weather_code': 1,
     },
     'hourly': <String, dynamic>{
-      'time': List.generate(24, (i) => time + i * 3600),
-      'temperature_2m': List.filled(24, 20),
-      'relative_humidity_2m': List.filled(24, 50),
-      'wind_speed_10m': List.filled(24, 2.0),
-      'precipitation': List.generate(24, (i) => i == 1 ? 2.0 : 0.0),
-      'precipitation_probability': List.generate(24, (i) => i == 1 ? 80 : 0),
-      'weather_code': List.generate(24, (i) => i == 1 ? 61 : 1),
+      'time': List.generate(168, (i) => time + i * 3600),
+      'temperature_2m': List.filled(168, 20),
+      'relative_humidity_2m': List.filled(168, 50),
+      'wind_speed_10m': List.filled(168, 2.0),
+      'precipitation': List.generate(168, (i) => i == 1 ? 2.0 : 0.0),
+      'precipitation_probability': List.generate(168, (i) => i == 1 ? 80 : 0),
+      'weather_code': List.generate(168, (i) => i == 1 ? 61 : 1),
     },
   };
 }

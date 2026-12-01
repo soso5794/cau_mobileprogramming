@@ -67,8 +67,7 @@ class HomeShell extends StatelessWidget {
               backgroundColor: Colors.transparent,
               scrolledUnderElevation: 0,
               actions: [
-                if (app.members.sharedMode &&
-                    app.members.profile?.isDemo != true)
+                if (app.members.sharedMode)
                   IconButton(
                     tooltip: '공용 데이터 새로고침',
                     onPressed: app.members.busy

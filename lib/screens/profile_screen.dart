@@ -393,7 +393,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         ),
                       ),
                       Text(
-                        tier.name,
+                        tier.displayName,
                         style: Theme.of(context).textTheme.headlineSmall
                             ?.copyWith(
                               color: tier.color,
@@ -421,7 +421,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               children: [
                 Flexible(
                   child: Text(
-                    next == null ? '최고 티어 달성!' : '다음 티어 · ${next.name}',
+                    next == null ? '최고 티어 달성!' : '다음 티어 · ${next.displayName}',
                     style: const TextStyle(fontWeight: FontWeight.w800),
                   ),
                 ),
@@ -488,7 +488,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
               ),
               const SizedBox(height: 4),
-              const Text('운동 QR을 발급하거나 참가 인증하면 경험치를 얻어요.'),
+              const Text('브론즈부터 챌린저까지 5개 티어, 각 티어는 V~I 5단계예요. 다른 회원의 참가 인증이 완료된 경우에만 경험치를 얻어요.'),
               const SizedBox(height: 14),
               for (var index = 0; index < WorkoutTier.all.length; index++)
                 Builder(
@@ -512,7 +512,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           ),
                         ),
                         title: Text(
-                          tier.name,
+                          tier.displayName,
                           style: TextStyle(
                             fontWeight: FontWeight.w900,
                             color: tier.color,
@@ -656,7 +656,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               const SizedBox(height: 6),
               _InfoRow(
                 icon: Icons.emoji_events_outlined,
-                text: '현재 티어: ${tier.name} · QR 운동 인증으로 상승',
+                text: '현재 티어: ${tier.displayName} · QR 운동 인증으로 상승',
               ),
               Align(
                 alignment: Alignment.centerRight,

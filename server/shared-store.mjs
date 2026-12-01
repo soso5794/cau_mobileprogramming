@@ -3,6 +3,7 @@ import {sportRankingValid,recruitmentValid,makeRecruitment,qrValid,qrXp,qrEvent,
 import {DatabaseSync} from 'node:sqlite';
 import {mkdirSync, chmodSync} from 'node:fs';
 import {dirname} from 'node:path';
+import {fileURLToPath} from 'node:url';
 import {createHash, randomBytes, scrypt, timingSafeEqual} from 'node:crypto';
 import {promisify} from 'node:util';
 import {loadOperator, operatorEmail} from './admin-auth.mjs';
@@ -46,7 +47,7 @@ export function validateProfile(p) {
   return Object.fromEntries(['id','email','nickname','isDemo','onboarding','common','sports','answers','favorites','notifications','reminder','quietEnabled','quietStart','quietEnd','events','cancelledApplications','savedLocations','verifiedSessionIds','tierExperiencePoints'].map(k=>[k,p[k]]));
 }
 function emptyProfile(id,email,nickname) {
-  return {id,email,nickname,isDemo:false,onboarding:'pending',common:{},sports:[],answers:{},favorites:[],notifications:{},reminder:60,quietEnabled:false,quietStart:1320,quietEnd:480,events:[],cancelledApplications:[]};
+  return {id,email,nickname,isDemo:false,onboarding:'pending',common:{},sports:[],answers:{},favorites:[],notifications:{},reminder:60,quietEnabled:false,quietStart:1320,quietEnd:480,events:[],cancelledApplications:[],savedLocations:{},verifiedSessionIds:[],tierExperiencePoints:0};
 }
 function validateItem(kind,e) {
   if (!obj(e) || !identifier(e.id) || typeof e.isDemo !== 'boolean') fail();
@@ -63,7 +64,7 @@ function validateItem(kind,e) {
   } else fail();
   return e;
 }
-export function createSharedStore({path = process.env.DATABASE_PATH || new URL('./data/team.sqlite',import.meta.url).pathname, operator = loadOperator(), now = Date.now}={}) {
+export function createSharedStore({path = process.env.DATABASE_PATH || fileURLToPath(new URL('./data/team.sqlite',import.meta.url)), operator = loadOperator(), now = Date.now}={}) {
   if(path!==':memory:') mkdirSync(dirname(path),{recursive:true,mode:0o700});
   const db = new DatabaseSync(path);
   if(path!==':memory:') chmodSync(path,0o600);
@@ -71,6 +72,7 @@ export function createSharedStore({path = process.env.DATABASE_PATH || new URL('
     CREATE TABLE IF NOT EXISTS accounts(id TEXT PRIMARY KEY,email TEXT UNIQUE NOT NULL,nickname TEXT UNIQUE NOT NULL,password TEXT NOT NULL,profile TEXT NOT NULL,role TEXT NOT NULL,version INTEGER NOT NULL DEFAULT 1);
     CREATE TABLE IF NOT EXISTS sessions(hash TEXT PRIMARY KEY,account_id TEXT NOT NULL REFERENCES accounts(id),expires INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS operations(id INTEGER PRIMARY KEY CHECK(id=1),data TEXT NOT NULL,version INTEGER NOT NULL);
+    CREATE TABLE IF NOT EXISTS demo_workspaces(account_id TEXT PRIMARY KEY REFERENCES accounts(id) ON DELETE CASCADE,data TEXT NOT NULL,version INTEGER NOT NULL DEFAULT 1);
     INSERT OR IGNORE INTO operations VALUES(1,'{"rankings":[],"posts":[],"homeContent":[],"logs":[]}',1);`);
   if(operator) {
     const profile = emptyProfile('__operator__',operatorEmail,'운영자'); profile.onboarding='deferred';
@@ -90,9 +92,12 @@ export function createSharedStore({path = process.env.DATABASE_PATH || new URL('
     return account;
   }
   function snapshot(account) {
-    const ops=db.prepare('SELECT * FROM operations WHERE id=1').get();
+    const opsRow = account.role === 'demo'
+      ? db.prepare('SELECT data,version FROM demo_workspaces WHERE account_id=?').get(account.id)
+      : db.prepare('SELECT * FROM operations WHERE id=1').get();
+    if (!opsRow) fail('DEMO_WORKSPACE_MISSING', 500);
     const rows=account.role==='operator'?db.prepare('SELECT id,profile,version FROM accounts').all():[account];
-    const operations={sportRankings:[],workoutSessions:[],processedMatchIds:[],mergeRequests:[],...JSON.parse(ops.data)};
+    const operations={sportRankings:[],workoutSessions:[],processedMatchIds:[],mergeRequests:[],...JSON.parse(opsRow.data)};
     expireMergeRequests(operations, now());
     operations.posts = operations.posts.map(p => ({...p, mergeFingerprint: postFingerprint(p)}));
     if(account.role!=='operator') {
@@ -106,7 +111,7 @@ export function createSharedStore({path = process.env.DATABASE_PATH || new URL('
 
       operations.homeContent=operations.homeContent.filter(e=>e.published && Date.parse(e.end)>now() && (e.kind!=='news'||Date.parse(e.start)<=now()));
     }
-    return {matchingProfiles:db.prepare("SELECT profile FROM accounts WHERE role='member'").all().map(r=>JSON.parse(r.profile)).filter(p=>p.onboarding==='complete'&&p.id!==account.id).map(publicProfile),profile:JSON.parse(account.profile),role:account.role,profiles:rows.map(r=>JSON.parse(r.profile)),versions:Object.fromEntries(rows.map(r=>[r.id,r.version])),operations,operationsVersion:ops.version};
+    return {matchingProfiles:db.prepare("SELECT profile FROM accounts WHERE role='member'").all().map(r=>JSON.parse(r.profile)).filter(p=>p.onboarding==='complete'&&p.id!==account.id).map(publicProfile),profile:JSON.parse(account.profile),role:account.role,profiles:rows.map(r=>JSON.parse(r.profile)),versions:Object.fromEntries(rows.map(r=>[r.id,r.version])),operations,operationsVersion:opsRow.version};
   }
   function issue(account,remember=false) {
     const token=randomBytes(32).toString('hex');
@@ -122,17 +127,123 @@ export function createSharedStore({path = process.env.DATABASE_PATH || new URL('
   function saveProfile(old,p) {
     const original=JSON.parse(old.profile);
     const valid=validateProfile({...p,verifiedSessionIds:original.verifiedSessionIds??[],tierExperiencePoints:original.tierExperiencePoints??0});
-    if(valid.id!==old.id||valid.email!==old.email||valid.isDemo)fail('FORBIDDEN',403);
+    if(valid.id!==old.id||valid.email!==old.email||valid.isDemo!==(old.role==='demo'))fail('FORBIDDEN',403);
     const duplicate=db.prepare('SELECT id FROM accounts WHERE nickname=? AND id<>?').get(valid.nickname.trim().toLowerCase(),old.id);
     if(duplicate)fail('NICKNAME_TAKEN',409);
-    db.prepare('UPDATE accounts SET profile=?,nickname=?,version=version+1 WHERE id=?').run(JSON.stringify(valid),valid.nickname.trim().toLowerCase(),old.id);
+    if (old.role === 'demo') {
+      // The database nickname remains the generated unique DEMO handle. The
+      // visible persona nickname lives in profile JSON and may be shared.
+      db.prepare('UPDATE accounts SET profile=?,version=version+1 WHERE id=?').run(JSON.stringify(valid),old.id);
+    } else {
+      db.prepare('UPDATE accounts SET profile=?,nickname=?,version=version+1 WHERE id=?').run(JSON.stringify(valid),valid.nickname.trim().toLowerCase(),old.id);
+    }
   }
+  function createDemoOperations(accountId, profile) {
+    const nowDate = new Date(now());
+    const start = new Date(nowDate.getTime());
+    start.setUTCDate(start.getUTCDate() + 2);
+    start.setUTCHours(10, 0, 0, 0);
+    const end = new Date(start.getTime() + 90 * 60000);
+    const startIso = start.toISOString(), endIso = end.toISOString();
+    const place = '중앙대학교 서울캠퍼스';
+    const location = {name: place, address: '서울 동작구 흑석로 84', latitude: 37.5045, longitude: 126.9572};
+    const definitions = [
+      {sport:'농구', key:'basketball', field:{'경기 방식':'3대3','모집 포지션':'무관'}, details:'DEMO 병합 체험 모집입니다. 초보도 환영해요.'},
+      {sport:'런닝', key:'running', field:{'목표 거리':'5km','목표 페이스':'6~7분/km'}, details:'DEMO 병합 체험 러닝입니다. 편안한 페이스로 달려요.'},
+      {sport:'축구', key:'soccer', field:{'경기 방식':'풋살','모집 포지션':'무관'}, details:'DEMO 병합 체험 풋살입니다. 즐겁게 참여해요.'},
+    ];
+    const posts = [];
+    for (const d of definitions) {
+      const input = {sport:d.sport,start:startIso,end:endIso,place,minPeople:2,maxPeople:4,intensity:'보통',fields:d.field,details:d.details,allowMerge:true,location};
+      const base = {sport:d.sport,time:startIso,place,condition:['보통',...Object.entries(d.field).map(([k,v])=>`${k}: ${v}`)].join(' · '),people:'모집 2~4명',equipment:'운동화 · 물',isDemo:false,recruitmentInput:input,extraConditions:[]};
+      posts.push({...base,id:`demo-own-${d.key}-${accountId.slice(-8)}`,title:`내 ${d.sport} DEMO 병합 체험 모집`,description:`${d.sport} 병합 기능을 체험하기 위한 내 시연 모집글입니다.`,authorId:accountId,participantIds:[]});
+      posts.push({...base,id:`sample-member-demo-peer-${d.key}-${accountId.slice(-8)}`,title:`${d.sport} 함께할 예시 메이트 모집`,description:`다른 예시 회원이 등록한 ${d.sport} 시연 모집글입니다. 내 DEMO 모집과 병합을 시험할 수 있어요.`,authorId:`demo-seed-${d.key}`,participantIds:[]});
+    }
+
+    // Nine additional joinable example posts (three per sport). They are
+    // deliberately non-mergeable so the three dedicated merge pairs remain
+    // easy to discover in a live demo.
+    const additional = [
+      {sport:'농구',key:'bb-open-run',title:'보라매 저녁 오픈런',place:'보라매공원',location:{name:'보라매공원',address:'서울 동작구 여의대방로20길 33',latitude:37.4958,longitude:126.9194},fields:{'경기 방식':'5대5','모집 포지션':'무관'},details:'초보와 중급이 함께하는 편한 오픈런입니다.'},
+      {sport:'농구',key:'bb-shoot',title:'캠퍼스 슈팅 연습',place:'중앙대학교 체육관',location:{name:'중앙대학교 체육관',address:'서울 동작구 흑석로 84',latitude:37.5051,longitude:126.9564},fields:{'경기 방식':'개인 연습','모집 포지션':'무관'},details:'슛 폼과 자유투를 함께 연습해요.'},
+      {sport:'농구',key:'bb-beginner',title:'농구 입문자 3대3',place:'노량진 근린공원',location:{name:'노량진 근린공원',address:'서울 동작구 노량진로 10',latitude:37.5122,longitude:126.9411},fields:{'경기 방식':'3대3','모집 포지션':'무관'},details:'처음 시작하는 분도 환영합니다.'},
+      {sport:'런닝',key:'run-lake',title:'올림픽공원 5km 러닝',place:'올림픽공원',location:{name:'올림픽공원',address:'서울 송파구 올림픽로 424',latitude:37.5208,longitude:127.1214},fields:{'목표 거리':'5km','목표 페이스':'6~7분/km'},details:'대화 가능한 페이스로 5km 달립니다.'},
+      {sport:'런닝',key:'run-tempo',title:'한강 템포런',place:'반포한강공원',location:{name:'반포한강공원',address:'서울 서초구 신반포로 11길 40',latitude:37.5101,longitude:126.9952},fields:{'목표 거리':'7km','목표 페이스':'5~6분/km'},details:'페이스 조절 연습을 함께해요.'},
+      {sport:'런닝',key:'run-beginner',title:'초보 러닝 모임',place:'보라매공원',location:{name:'보라매공원',address:'서울 동작구 여의대방로20길 33',latitude:37.4958,longitude:126.9194},fields:{'목표 거리':'3km','목표 페이스':'7~8분/km'},details:'걷기와 달리기를 섞어 천천히 진행합니다.'},
+      {sport:'축구',key:'soccer-futsal',title:'주말 풋살 친선전',place:'월드컵공원 풋살장',location:{name:'월드컵공원 풋살장',address:'서울 마포구 하늘공원로 84',latitude:37.5681,longitude:126.8947},fields:{'경기 방식':'풋살','모집 포지션':'무관'},details:'실력보다 매너를 우선하는 친선 경기입니다.'},
+      {sport:'축구',key:'soccer-mid',title:'중급자 풋살 게임',place:'상암 월드컵 보조경기장',location:{name:'상암 월드컵 보조경기장',address:'서울 마포구 월드컵로 240',latitude:37.5682,longitude:126.8972},fields:{'경기 방식':'풋살','모집 포지션':'미드필더'},details:'패스와 압박 전술을 연습합니다.'},
+      {sport:'축구',key:'soccer-beginner',title:'축구 입문자 패스 연습',place:'노들나루공원',location:{name:'노들나루공원',address:'서울 동작구 노량진로 247',latitude:37.5127,longitude:126.9558},fields:{'경기 방식':'연습','모집 포지션':'무관'},details:'기본 패스와 볼 컨트롤을 연습합니다.'},
+    ];
+    for (let index=0; index<additional.length; index++) {
+      const d=additional[index];
+      const future=new Date(nowDate.getTime());
+      future.setUTCDate(future.getUTCDate()+3+(index%3));
+      future.setUTCHours(9+(index%3)*3,0,0,0);
+      const finish=new Date(future.getTime()+90*60000);
+      const input={sport:d.sport,start:future.toISOString(),end:finish.toISOString(),place:d.place,minPeople:2,maxPeople:6,intensity:'보통',fields:d.fields,details:d.details,allowMerge:false,location:d.location};
+      const post=makeRecruitment(input,{title:d.title,body:d.details,conditions:[]},{id:`demo-seed-${d.key}`});
+      if(post){post.id=`demo-sample-${d.key}-${accountId.slice(-8)}`;post.isDemo=false;posts.push(post);}
+    }
+
+    const sports = new Set(profile?.sports ?? []);
+    const teamMember = sport => sports.has(sport) ? [accountId,`demo-team-member-${sport}-1`,`demo-team-member-${sport}-2`] : [`demo-team-member-${sport}-1`,`demo-team-member-${sport}-2`];
+    const sportRankings = [
+      ...[
+        ['중앙 위너스',8,2],['블루 코트',7,3],['서울 덩커스',6,4],['레드 훕스',5,5],['캠퍼스 볼',4,6],
+      ].map(([name,wins,losses],i)=>({id:`demo-basketball-team-${i}-${accountId.slice(-8)}`,sport:'basketball',name,ownerId:null,memberIds:i===0?teamMember('농구'):[`demo-basketball-member-${i}`],wins,draws:0,losses,goalsFor:0,goalsAgainst:0,isDemo:true})),
+      ...[
+        ['중앙 FC',5,1,1,18,5],['그린 유나이티드',4,2,1,15,7],['서울 킥스',4,0,3,12,8],['캠퍼스 FC',3,2,2,11,10],
+      ].map(([name,wins,draws,losses,goalsFor,goalsAgainst],i)=>({id:`demo-soccer-team-${i}-${accountId.slice(-8)}`,sport:'soccer',name,ownerId:null,memberIds:i===0?teamMember('축구'):[`demo-soccer-member-${i}`],wins,draws,losses,goalsFor,goalsAgainst,isDemo:true})),
+      ...[
+        ['민트러너',1112],['런투게더',1145],['새벽러너',1188],['초록발걸음',1216],['한강러너',1260],
+      ].map(([name,seconds],i)=>({id:`demo-running-five-${i}-${accountId.slice(-8)}`,sport:'running',name,ownerId:i===0&&sports.has('런닝')?accountId:`demo-running-owner-${i}`,memberIds:[],distance:'five',seconds,achievedAt:new Date(now()-i*86400000).toISOString(),isDemo:true})),
+    ];
+    return {
+      rankings:[
+        {id:'demo-rank-1',name:'민트러너',count:12,isDemo:true},
+        {id:'demo-rank-2',name:'코트메이트',count:10,isDemo:true},
+        {id:'demo-rank-3',name:'주말풋살',count:8,isDemo:true},
+        {id:'demo-rank-4',name:'새벽러너',count:6,isDemo:true},
+      ],
+      sportRankings,posts,homeContent:[],logs:[],workoutSessions:[],processedMatchIds:[],mergeRequests:[],
+    };
+  }
+  function persistOperations(account, ops) {
+    const encoded = JSON.stringify(ops);
+    if (account.role === 'demo') {
+      db.prepare('UPDATE demo_workspaces SET data=?,version=version+1 WHERE account_id=?').run(encoded,account.id);
+    } else {
+      db.prepare('UPDATE operations SET data=?,version=version+1 WHERE id=1').run(encoded);
+    }
+  }
+
   return {
     get adminConfigured(){return Boolean(rowFor('__operator__'));},
     close:()=>db.close(),
     authorize,
     async handle(action,data,token,reset) {
       if(!obj(data))fail();
+      if(action==='demo-start') {
+        limit();
+        const incoming = obj(data.profile) ? data.profile : {};
+        const suffix = randomBytes(10).toString('hex');
+        const id = `demo-${suffix}`;
+        const email = `${id}@demo.invalid`;
+        const accountNickname = `DEMO-${suffix.slice(0,8)}`;
+        const nickname = str(incoming.nickname,2,16) ? incoming.nickname.trim() : 'DEMO 체험자';
+        const profile = validateProfile({
+          ...incoming, id, email, nickname, isDemo:true, onboarding:'complete',
+          verifiedSessionIds:[], tierExperiencePoints:incoming.tierExperiencePoints??0,
+          events:Array.isArray(incoming.events)?incoming.events:[],
+        });
+        return transaction(()=>{
+          db.prepare('INSERT INTO accounts(id,email,nickname,password,profile,role) VALUES(?,?,?,?,?,?)')
+            .run(id,email,accountNickname,JSON.stringify({salt:'',hash:''}),JSON.stringify(profile),'demo');
+          db.prepare('INSERT INTO demo_workspaces(account_id,data,version) VALUES(?,?,1)')
+            .run(id,JSON.stringify(createDemoOperations(id,profile)));
+          return issue(rowFor(id),true);
+        });
+      }
       if(action==='signup') {
         limit(); const email=emailOf(data.email);
         if(email===operatorEmail||email.endsWith('@demo.invalid'))fail('RESERVED_EMAIL');
@@ -178,11 +289,14 @@ export function createSharedStore({path = process.env.DATABASE_PATH || new URL('
       const account=authorize(token);
       if(action==='logout') {db.prepare('DELETE FROM sessions WHERE hash=?').run(digest(token));return {ok:true};}
       if(action==='state')return snapshot(account);
-      if(['publish','qr-issue','qr-confirm','participate','merge-request','merge-respond'].includes(action)) {
-        if(account.role!=='member')fail('FORBIDDEN',403);
+      if(['publish','qr-issue','qr-confirm','qr-demo-confirm','participate','merge-request','merge-respond'].includes(action)) {
+        if(!['member','demo'].includes(account.role))fail('FORBIDDEN',403);
         return transaction(()=>{
           const latest=rowFor(account.id),profile=JSON.parse(latest.profile);
-          const row=db.prepare('SELECT * FROM operations WHERE id=1').get();
+          const row = account.role==='demo'
+            ? db.prepare('SELECT data,version FROM demo_workspaces WHERE account_id=?').get(account.id)
+            : db.prepare('SELECT * FROM operations WHERE id=1').get();
+          if(!row)fail('DEMO_WORKSPACE_MISSING',500);
           const ops={sportRankings:[],workoutSessions:[],processedMatchIds:[],mergeRequests:[],...JSON.parse(row.data)};
           if(['participate','merge-request','merge-respond'].includes(action)) {
             applyGroupAction(ops, action, data, account, now(), fail);
@@ -198,10 +312,32 @@ export function createSharedStore({path = process.env.DATABASE_PATH || new URL('
             if(verified.includes(q.id))fail('QR_ALREADY_CONFIRMED',409);
             if(action==='qr-issue') {
               if(q.hostId!==account.id||ops.workoutSessions.some(e=>e.id===q.id))fail('INVALID_QR');
-              q={id:q.id,sport:q.sport,teamName:q.teamName,opponentName:q.opponentName,place:q.place,matchAt:q.matchAt,issuedAt:new Date(now()).toISOString(),teamScore:q.teamScore??null,opponentScore:q.opponentScore??null,distance:q.distance??null,seconds:q.seconds??null,hostId:account.id,attendeeIds:[account.id]};
+              // Issuing a QR only creates a session. It is not proof of attendance
+              // and must never grant XP or add a completed calendar event.
+              q={id:q.id,sport:q.sport,teamName:q.teamName,opponentName:q.opponentName,place:q.place,matchAt:q.matchAt,issuedAt:new Date(now()).toISOString(),teamScore:q.teamScore??null,opponentScore:q.opponentScore??null,distance:q.distance??null,seconds:q.seconds??null,hostId:account.id,attendeeIds:[],hostRewarded:false};
               if(ops.workoutSessions.length>=10000)fail('LIMIT_REACHED');
               ops.workoutSessions=[q,...ops.workoutSessions];
+            } else if(action==='qr-demo-confirm') {
+              // A DEMO owner may simulate one virtual attendee for presentation.
+              // This is only allowed in that visitor's isolated workspace and is
+              // visibly labeled as a simulation in the client UI.
+              if(account.role!=='demo')fail('FORBIDDEN',403);
+              const original=ops.workoutSessions.find(e=>e.id===q.id);
+              if(!original||original.hostId!==account.id||!qrValid(original,now())
+                || original.attendeeIds.length!==0 || original.hostRewarded===true)fail('INVALID_QR');
+              if(verified.includes(q.id))fail('QR_ALREADY_CONFIRMED',409);
+              q={...original,attendeeIds:[`demo-guest-${account.id}-${q.id}`],hostRewarded:true};
+              ops.workoutSessions=ops.workoutSessions.map(e=>e.id===q.id?q:e);
+              const event={...qrEvent(q),id:`qr-demo-host-event-${q.id}`,
+                title:`DEMO 운동 인증 · ${q.sport}`,
+                notes:'시연용 가상 참가자 인증입니다. 실제 출석 증명은 아닙니다.'};
+              const updated=validateProfile({...profile,
+                events:[...profile.events.filter(e=>e.id!==event.id),event],
+                verifiedSessionIds:[...verified,q.id],
+                tierExperiencePoints:(profile.tierExperiencePoints??0)+qrXp(q)});
+              db.prepare('UPDATE accounts SET profile=?,version=version+1 WHERE id=?').run(JSON.stringify(updated),account.id);
             } else {
+              if(account.role==='demo')fail('INVALID_QR');
               const original=ops.workoutSessions.find(e=>e.id===q.id);
               if(!original||!qrValid(original,now())||original.hostId===account.id||q.hostId!==fingerprint(original.hostId))fail('INVALID_QR');
               for(const k of ['sport','teamName','opponentName','place','teamScore','opponentScore','distance','seconds'])if((q[k]??null)!==(original[k]??null))fail('INVALID_QR');
@@ -209,13 +345,30 @@ export function createSharedStore({path = process.env.DATABASE_PATH || new URL('
               if(original.attendeeIds.includes(account.id))fail('QR_ALREADY_CONFIRMED',409);
               q={...original,attendeeIds:[...original.attendeeIds,account.id]};
               ops.workoutSessions=ops.workoutSessions.map(e=>e.id===q.id?q:e);
+
+              // Only a successful attendee scan awards XP. The attendee is
+              // rewarded once; the host is rewarded once after the first scan.
+              const event=qrEvent(q);
+              const updated=validateProfile({...profile,events:[...profile.events.filter(e=>e.id!==event.id),event],verifiedSessionIds:[...verified,q.id],tierExperiencePoints:(profile.tierExperiencePoints??0)+qrXp(q)});
+              db.prepare('UPDATE accounts SET profile=?,version=version+1 WHERE id=?').run(JSON.stringify(updated),account.id);
+              if(!original.hostRewarded) {
+                const hostRow=rowFor(original.hostId);
+                if(hostRow) {
+                  const hostProfile=JSON.parse(hostRow.profile);
+                  const hostVerified=hostProfile.verifiedSessionIds??[];
+                  if(!hostVerified.includes(q.id)) {
+                    const hostEvent={...qrEvent(q),id:`qr-host-event-${q.id}`,title:`주최 운동 인증 · ${q.sport}`,notes:'참가자가 QR 인증을 완료해 주최자 경험치가 지급됐습니다.'};
+                    const hostUpdated=validateProfile({...hostProfile,events:[...hostProfile.events.filter(e=>e.id!==hostEvent.id),hostEvent],verifiedSessionIds:[...hostVerified,q.id],tierExperiencePoints:(hostProfile.tierExperiencePoints??0)+qrXp(q)});
+                    db.prepare('UPDATE accounts SET profile=?,version=version+1 WHERE id=?').run(JSON.stringify(hostUpdated),hostRow.id);
+                    q={...q,hostRewarded:true};
+                    ops.workoutSessions=ops.workoutSessions.map(e=>e.id===q.id?q:e);
+                  }
+                }
+              }
             }
-            const event=qrEvent(q);
-            const updated=validateProfile({...profile,events:[...profile.events.filter(e=>e.id!==event.id),event],verifiedSessionIds:[...verified,q.id],tierExperiencePoints:(profile.tierExperiencePoints??0)+qrXp(q)});
-            db.prepare('UPDATE accounts SET profile=?,version=version+1 WHERE id=?').run(JSON.stringify(updated),account.id);
           }
           ops.logs=[{action,target:account.id,at:new Date(now()).toISOString()},...ops.logs].slice(0,100);
-          db.prepare('UPDATE operations SET data=?,version=version+1 WHERE id=1').run(JSON.stringify(ops));
+          persistOperations(account,ops);
           return snapshot(rowFor(account.id));
         });
       }

@@ -1,3 +1,4 @@
+import '../shared/local_services.dart';
 import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -164,7 +165,7 @@ class _PasswordResetScreenState extends State<PasswordResetScreen> {
                   Text(
                     vm.sharedMode
                         ? '공용 서버에 가입·이전한 계정은 어느 기기에서든 재설정할 수 있어요. 이메일 인증 후 기존 로그인 세션은 만료됩니다.'
-                        : '가입했던 기기·브라우저에서 진행해주세요. 다른 기기에 저장된 계정은 여기서 복구할 수 없어요.',
+                        : '계정은 이 기기에 저장돼 있어요. 가입했던 기기·브라우저에서 진행해주세요.',
                   ),
                   const SizedBox(height: 20),
                   TextFormField(
@@ -184,7 +185,22 @@ class _PasswordResetScreenState extends State<PasswordResetScreen> {
                       child: Text(vm.busy ? '인증메일 요청 중…' : '인증번호 받기'),
                     ),
                   if (_challenge != null) ...[
-                    Text('$_requestedEmail로 인증메일을 보냈어요. 스팸함도 확인해주세요.'),
+                    if (vm.repository.passwordReset
+                        case final LocalPasswordResetService local) ...[
+                      // 로컬 시연 모드: 메일 서버가 없으므로 인증번호를 화면에 바로 보여준다.
+                      Container(
+                        key: const Key('reset-local-code'),
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Text(
+                          '로컬 시연 모드라 메일 대신 여기에 보여드려요.\n인증번호: ${local.codeFor(_challenge!) ?? '만료됨'}',
+                        ),
+                      ),
+                    ] else
+                      Text('$_requestedEmail로 인증메일을 보냈어요. 스팸함도 확인해주세요.'),
                     const SizedBox(height: 8),
                     Text(
                       remaining > 0

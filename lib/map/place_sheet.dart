@@ -39,12 +39,19 @@ class PlaceSheet extends StatefulWidget {
 }
 
 class _PlaceSheetState extends State<PlaceSheet> {
-  late Future<WeatherForecast> _forecast = _load();
+  late Future<WeatherForecast> _forecast;
+  bool _initialized = false;
 
-  Future<WeatherForecast> _load() =>
-      widget.service.fetch(widget.place.toWeatherPlace());
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_initialized) {
+      _forecast = context.read<AppState>().forecastForPlace(widget.place.toWeatherPlace());
+      _initialized = true;
+    }
+  }
 
-  void _retry() => setState(() => _forecast = _load());
+  void _retry() => setState(() => _forecast = context.read<AppState>().forecastForPlace(widget.place.toWeatherPlace(), refresh: true));
 
   @override
   Widget build(BuildContext context) {
@@ -151,7 +158,7 @@ class _PlaceSheetState extends State<PlaceSheet> {
                     ],
                   );
                 }
-                return _WeatherSummary(forecast: snap.data!, sports: sports);
+                return _WeatherSummary(forecast: snap.data!, sports: sports, evaluationHour: app.weatherEvaluationHour);
               },
             ),
             const SizedBox(height: 18),
@@ -179,14 +186,24 @@ class _PlaceSheetState extends State<PlaceSheet> {
 }
 
 class _WeatherSummary extends StatelessWidget {
-  const _WeatherSummary({required this.forecast, required this.sports});
+  const _WeatherSummary({required this.forecast, required this.sports, required this.evaluationHour});
   final WeatherForecast forecast;
   final List<String> sports;
+  final int evaluationHour;
 
   @override
   Widget build(BuildContext context) {
-    final now = forecast.hours.first;
-    final next12 = forecast.hours.take(12).toList();
+    final now = forecast.current;
+    final next12 = forecast.hours
+        .where((sample) => !sample.time.isBefore(forecast.current.time))
+        .take(12)
+        .toList();
+    final todayKst = koreaNow();
+    final scoreSample = weatherSampleAtKst(
+      forecast,
+      todayKst,
+      hour: evaluationHour,
+    );
     final scheme = Theme.of(context).colorScheme;
 
     Widget stat(IconData icon, String value, String label) => Expanded(
@@ -207,7 +224,7 @@ class _WeatherSummary extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          '지금 날씨 · ${koreanWeatherTime(now.time)} 기준',
+          '현재 날씨 · ${koreanWeatherTime(now.time)} 기준',
           style: const TextStyle(fontWeight: FontWeight.w800),
         ),
         const SizedBox(height: 8),
@@ -220,16 +237,18 @@ class _WeatherSummary extends StatelessWidget {
             ),
             stat(
               Icons.umbrella_outlined,
-              '${(now.rainProbability ?? 0).round()}%',
-              '강수확률',
+              '${now.precipitation.toStringAsFixed(1)}mm',
+              '현재 강수',
             ),
             stat(Icons.air, '${now.wind.toStringAsFixed(1)}m/s', '바람'),
             stat(Icons.water_drop_outlined, '${now.humidity.round()}%', '습도'),
           ],
         ),
+        const SizedBox(height: 5),
+        Text('예보 조회 시각: ${koreanWeatherTime(forecast.fetchedAt)} KST', style: TextStyle(fontSize: 10, color: scheme.onSurfaceVariant)),
         const SizedBox(height: 14),
         for (final sport in sports) ...[
-          _SportScoreRow(sport: sport, now: now, hours: next12),
+          _SportScoreRow(sport: sport, now: scoreSample, hours: next12),
           const SizedBox(height: 10),
         ],
       ],
@@ -244,14 +263,25 @@ class _SportScoreRow extends StatelessWidget {
     required this.hours,
   });
   final String sport;
-  final WeatherSample now;
+  final WeatherSample? now;
   final List<WeatherSample> hours;
 
   @override
   Widget build(BuildContext context) {
-    final score = ExerciseConditions.evaluate(sport, now).score;
+    final sample = now;
+    if (sample == null) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Text('$sport · 시간별 예보 조회 불가',
+            style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+      );
+    }
+    final score = ExerciseConditions.evaluate(sport, sample).score;
     final grade = conditionGrade(score);
     // 앞으로 12시간 중 지수가 가장 높은 시간 (동점이면 더 이른 시간)
+    if (hours.isEmpty) {
+      return Text('$sport · 향후 시간별 예보 조회 불가', style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant));
+    }
     var best = hours.first;
     var bestScore = ExerciseConditions.evaluate(sport, best).score;
     for (final hour in hours.skip(1)) {
@@ -288,8 +318,26 @@ class _SportScoreRow extends StatelessWidget {
         ),
         const SizedBox(height: 4),
         Text(
+          '운동 점수 기준: ${koreanWeatherTime(sample.time)} KST',
+          style: const TextStyle(fontSize: 11),
+        ),
+        Text(
           '12시간 내 추천: ${koreanWeatherTime(best.time)} ($bestScore점)',
           style: const TextStyle(fontSize: 12),
+        ),
+        ExpansionTile(
+          tilePadding: EdgeInsets.zero,
+          title: const Text('점수 산정 근거', style: TextStyle(fontSize: 12)),
+          children: [
+            for (final reason in ExerciseConditions.evaluate(sport, sample).reasons)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 5),
+                  child: Text('• $reason', style: const TextStyle(fontSize: 11)),
+                ),
+              ),
+          ],
         ),
       ],
     );

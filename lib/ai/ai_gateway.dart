@@ -56,7 +56,8 @@ class HttpAiGateway implements AiGateway {
       if (response.statusCode != 200) {
         throw AiFailure(switch (response.statusCode) {
           401 => 'AI 도우미를 이용하려면 공용 서버 계정으로 로그인해주세요.',
-          503 => 'AI 서버의 OpenAI API 키 설정이 필요해요. 서버 설정 후 다시 시도해주세요.',
+          503 => 'AI 서버의 OpenRouter API 키 설정이 필요해요. 서버 설정 후 다시 시도해주세요.',
+          402 => 'OpenRouter 크레딧 또는 모델 접근 설정을 확인해주세요.',
           429 => '요청이 많거나 API 사용 한도에 도달했어요. 잠시 후 다시 시도해주세요.',
           504 => 'AI 응답 시간이 초과됐어요. 다시 시도해주세요.',
           400 || 413 => '질문이 너무 길거나 대화 형식이 올바르지 않아요. 질문을 줄여주세요.',

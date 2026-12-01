@@ -137,8 +137,11 @@ test('QR server record rejects unknown/altered/replayed results and awards XP at
   const now=new Date().toISOString();
   const q={id:'qr-shared',sport:'농구',teamName:'가'.repeat(30),opponentName:'나'.repeat(30),place:'학교 코트',hostId:a.profile.id,matchAt:now,issuedAt:now,teamScore:15,opponentScore:10};
   const host=await s.handle('qr-issue',{session:q},a.token);
-  assert.equal(host.profile.tierExperiencePoints,25);
-  assert.equal(host.profile.events[0].title.length,60);
+  // QR issuance is not attendance: no XP, calendar event or verification yet.
+  assert.equal(host.profile.tierExperiencePoints ?? 0,0);
+  assert.equal(host.profile.events.length,0);
+  assert.deepEqual(host.profile.verifiedSessionIds,[]);
+  assert.equal(host.operations.workoutSessions[0].attendeeIds.length,0);
   const {fingerprint}=await import('./team-data.mjs');
   const payload={...host.operations.workoutSessions[0],hostId:fingerprint(a.profile.id)};
   await assert.rejects(s.handle('qr-confirm',{session:{...payload,id:'unknown'}},b.token),rejection('INVALID_QR'));
@@ -148,12 +151,130 @@ test('QR server record rejects unknown/altered/replayed results and awards XP at
   assert.equal(results.find(r=>r.status==='rejected').reason.message,'QR_ALREADY_CONFIRMED');
   const guest=await s.handle('login',{email:b.profile.email,password:pass});
   assert.equal(guest.profile.tierExperiencePoints,25);assert.equal(guest.profile.events.length,1);
+  const hostAfter=await s.handle('state',{},a.token);
+  assert.equal(hostAfter.profile.tierExperiencePoints,25);
+  assert.equal(hostAfter.profile.events.length,1);
   const forged=await s.handle('write',{kind:'profile',owner:b.profile.id,version:guest.versions[b.profile.id],profile:{...guest.profile,tierExperiencePoints:999999,verifiedSessionIds:[]}},b.token);
   assert.equal(forged.profile.tierExperiencePoints,25);assert.deepEqual(forged.profile.verifiedSessionIds,['qr-shared']);
   assert.ok(!JSON.stringify(guest).includes(a.profile.email));
 });
 
-test('HTTP shared password reset completes without an OpenAI key and revokes both device sessions',async t=>{
+
+const demoPersona = (nickname='코트메이트') => ({
+  id:'demo-basketball', email:'basketball@demo.invalid', nickname, isDemo:true,
+  onboarding:'complete', common:{region:'서울 동작구',times:'평일 저녁',purposes:'친목·경기'},
+  sports:['농구','런닝'], answers:{농구:{skill:'중급',positions:'슈팅가드',frequency:'주 2회',duration:'90분'},런닝:{pace:'6:00',distance:'5km',frequency:'주 2회',duration:'40분'}},
+  favorites:['농구'], notifications:{}, reminder:60, quietEnabled:false, quietStart:1320,
+  quietEnd:480, events:[], cancelledApplications:[], savedLocations:{},
+  verifiedSessionIds:[], tierExperiencePoints:340,
+});
+
+test('DEMO QR simulation awards host XP only after explicit simulated confirmation and cannot be used by regular members',async t=>{
+  const s=await setup(t);
+  const demo=await s.handle('demo-start',{profile:demoPersona()});
+  const now=new Date().toISOString();
+  const session={id:'demo-qr-simulation',sport:'농구',teamName:'코트메이트 팀',opponentName:'상대 팀',place:'중앙대학교 코트',hostId:demo.profile.id,matchAt:now,issuedAt:now,teamScore:12,opponentScore:8};
+  const issued=await s.handle('qr-issue',{session},demo.token);
+  assert.equal(issued.profile.tierExperiencePoints,340);
+  assert.equal(issued.operations.workoutSessions[0].attendeeIds.length,0);
+  const simulated=await s.handle('qr-demo-confirm',{session:issued.operations.workoutSessions[0]},demo.token);
+  assert.equal(simulated.profile.tierExperiencePoints,365);
+  assert.deepEqual(simulated.profile.verifiedSessionIds,['demo-qr-simulation']);
+  assert.equal(simulated.operations.workoutSessions[0].attendeeIds.length,1);
+  assert.equal(simulated.operations.workoutSessions[0].hostRewarded,true);
+  await assert.rejects(s.handle('qr-demo-confirm',{session:issued.operations.workoutSessions[0]},demo.token),rejection('QR_ALREADY_CONFIRMED'));
+
+  const regular=await s.handle('signup',signup());
+  const own={...session,id:'regular-qr-simulation',hostId:regular.profile.id};
+  const regularIssued=await s.handle('qr-issue',{session:own},regular.token);
+  await assert.rejects(s.handle('qr-demo-confirm',{session:regularIssued.operations.workoutSessions[0]},regular.token),rejection('FORBIDDEN'));
+  assert.equal((await s.handle('state',{},regular.token)).profile.tierExperiencePoints,0);
+});
+
+test('DEMO start creates an authenticated isolated workspace with seeded matching and merge-ready sample posts',async t=>{
+  const s=await setup(t);
+  const a=await s.handle('demo-start',{profile:demoPersona()});
+  const b=await s.handle('demo-start',{profile:demoPersona('새벽러너')});
+  assert.equal(a.role,'demo'); assert.equal(a.profile.isDemo,true);
+  assert.ok(a.token && a.token.length===64);
+  assert.equal(a.operations.posts.length,15);
+  assert.ok(Array.isArray(a.matchingProfiles));
+  assert.equal(a.operations.sportRankings.length,14);
+  assert.ok(a.operations.sportRankings.some(e=>e.sport==='basketball'&&e.memberIds.includes(a.profile.id)));
+  assert.ok(a.operations.sportRankings.some(e=>e.sport==='running'&&e.ownerId===a.profile.id));
+  const source=a.operations.posts.find(p=>p.sport==='농구'&&p.authorId===a.profile.id);
+  const peer=a.operations.posts.find(p=>p.sport==='농구'&&p.authorId!==a.profile.id);
+  assert.ok(source && peer);
+  assert.ok(source.mergeFingerprint && peer.mergeFingerprint);
+  assert.equal(b.role,'demo');
+  assert.notEqual(a.profile.id,b.profile.id);
+  assert.notDeepEqual(a.operations.posts.map(p=>p.id),b.operations.posts.map(p=>p.id));
+  // Each DEMO account can reuse a persona nickname without colliding with the
+  // unique internal account handle stored in accounts.nickname.
+  const saved=await s.handle('write',{kind:'profile',owner:a.profile.id,version:a.versions[a.profile.id],profile:{...a.profile,nickname:'코트메이트'}},a.token);
+  assert.equal(saved.profile.nickname,'코트메이트');
+  assert.equal((await s.handle('state',{},b.token)).profile.nickname,'새벽러너');
+});
+
+test('DEMO workspace, profile changes and authenticated session survive SQLite restart',async t=>{
+  const dir=mkdtempSync(join(tmpdir(),'assist-demo-db-'));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  const path=join(dir,'team.sqlite');
+  let s=createSharedStore({path,operator:null});
+  const demo=await s.handle('demo-start',{profile:demoPersona()});
+  const profile={...demo.profile,nickname:'시연 러너'};
+  await s.handle('write',{kind:'profile',owner:profile.id,version:demo.versions[profile.id],profile},demo.token);
+  s.close();
+  s=createSharedStore({path,operator:null});
+  t.after(()=>s.close());
+  const restored=await s.handle('state',{},demo.token);
+  assert.equal(restored.role,'demo');
+  assert.equal(restored.profile.nickname,'시연 러너');
+  assert.equal(restored.operations.posts.length,15);
+  assert.equal(restored.operations.sportRankings.length,14);
+});
+
+test('DEMO can complete a merge in its own sandbox and does not change another visitor workspace or global posts',async t=>{
+  const s=await setup(t);
+  const a=await s.handle('demo-start',{profile:demoPersona()});
+  const b=await s.handle('demo-start',{profile:demoPersona('새벽러너')});
+  const posts=a.operations.posts;
+  const source=posts.find(p=>p.sport==='농구'&&p.authorId===a.profile.id);
+  const peer=posts.find(p=>p.sport==='농구'&&p.authorId!==a.profile.id);
+  const fingerprint=JSON.stringify([source.mergeFingerprint,peer.mergeFingerprint]);
+  const result=await s.handle('merge-request',{postIds:[source.id,peer.id],fingerprint,terms:'주말 농구 DEMO 병합 시연 조건입니다.'},a.token);
+  assert.equal(result.operations.mergeRequests[0].state,'completed');
+  const merged=result.operations.posts.find(p=>p.merged);
+  assert.ok(merged); assert.equal(merged.authorId,a.profile.id);
+  assert.equal(result.operations.posts.length,14);
+  const bAfter=await s.handle('state',{},b.token);
+  assert.equal(bAfter.operations.posts.length,15);
+  assert.equal(bAfter.operations.posts.some(p=>p.merged),false);
+  const member=await s.handle('signup',signup('real@example.test','실제회원'));
+  assert.equal((await s.handle('state',{},member.token)).operations.posts.length,0);
+});
+
+test('DEMO-issued session can call the authenticated AI endpoint',async t=>{
+  const s=await setup(t);
+  const demo=await s.handle('demo-start',{profile:demoPersona()});
+  let called=0;
+  const server=createAiServer({shared:s,apiKey:'test-openrouter-key',fetchImpl:async(_url,options)=>{
+    called++;
+    const body=JSON.parse(options.body);
+    assert.equal(body.model,'baidu/ernie-5.5-flash-preview:free');
+    return new Response(JSON.stringify({choices:[{message:{content:'DEMO AI 응답'}}]}),{status:200,headers:{'Content-Type':'application/json'}});
+  }});
+  await new Promise(r=>server.listen(0,'127.0.0.1',r)); t.after(()=>new Promise(r=>server.close(r)));
+  const response=await fetch(`http://127.0.0.1:${server.address().port}/api/chat`,{
+    method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${demo.token}`},
+    body:JSON.stringify({messages:[{role:'user',content:'농구 초보 훈련을 추천해줘'}]}),
+  });
+  assert.equal(response.status,200);
+  assert.equal((await response.json()).reply,'DEMO AI 응답');
+  assert.equal(called,1);
+});
+
+test('HTTP shared password reset completes without an OpenRouter key and revokes both device sessions',async t=>{
   const s=await setup(t);let code;
   const server=createAiServer({shared:s,apiKey:'',passwordReset:createPasswordReset({sendMail:async(_,value)=>{code=value;}})});
   await new Promise(r=>server.listen(0,'127.0.0.1',r));t.after(()=>new Promise(r=>server.close(r)));

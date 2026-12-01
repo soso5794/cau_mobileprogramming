@@ -24,7 +24,7 @@ void main() {
           expect(r.url.queryParameters['latitude'], '${place.latitude}');
           expect(r.url.queryParameters['longitude'], '${place.longitude}');
           expect(r.url.queryParameters['wind_speed_unit'], 'ms');
-          expect(r.url.queryParameters['forecast_hours'], '24');
+          expect(r.url.queryParameters['forecast_days'], '7');
           expect(r.url.queryParameters['timeformat'], 'unixtime');
           expect(r.headers.containsKey('authorization'), isFalse);
           return http.Response(
@@ -36,13 +36,30 @@ void main() {
       );
       addTearDown(service.close);
       final data = await service.fetch(place);
-      expect(data.hours, hasLength(24));
+      expect(data.hours, hasLength(168));
       expect(data.current.temperature, 20);
       expect(data.hours[1].rainProbability, 80);
       expect(data.hours[1].precipitation, 2);
       expect(data.fetchedAt, now);
       expect(koreanWeatherTime(data.hours.first.time), '11/20 12:00');
-      expect(koreanWeatherTime(data.hours.last.time), '11/21 11:00');
+      expect(koreanWeatherTime(data.hours.last.time), '11/27 11:00');
+      final sameSample = weatherSampleAtKst(
+        data,
+        DateTime(2026, 11, 20),
+        hour: 12,
+      );
+      expect(sameSample, data.hours.first);
+      expect(
+        exerciseScoreFromForecast(
+          '농구', data, DateTime(2026, 11, 20), hour: 12,
+        ),
+        94,
+      );
+      expect(
+        weatherSampleAtKst(data, DateTime(2026, 11, 20), hour: 8),
+        isNull,
+        reason: '예보 범위 밖에는 임의 표본을 만들지 않아요.',
+      );
     },
   );
   for (final status in [429, 500]) {
@@ -103,7 +120,7 @@ void main() {
         case 'missing':
           fixture.remove('current');
         case 'null':
-          hourly['temperature_2m'] = [null, ...List.filled(23, 20)];
+          hourly['temperature_2m'] = [null, ...List.filled(167, 20)];
         case 'length':
           hourly['wind_speed_10m'] = [2.0];
         case 'units':

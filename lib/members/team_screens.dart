@@ -2,26 +2,73 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../models/app_state.dart';
+import '../ranking/ranking_data.dart';
 import 'member_widgets.dart';
 
 class MemberTeamsScreen extends StatelessWidget {
   const MemberTeamsScreen({super.key});
   @override
   Widget build(BuildContext context) {
-    final p = context.watch<AppState>().members.profile;
+    final vm = context.watch<AppState>().members;
+    final p = vm.profile;
     if (p == null) return const SizedBox.shrink();
+    final serverDemo = vm.sharedMode && p.isDemo;
+    final teams = vm.operations.sportRankings
+        .where((entry) => entry.sport != RankingSport.running && entry.memberIds.contains(p.id))
+        .toList();
+    final runs = vm.operations.sportRankings
+        .where((entry) => entry.sport == RankingSport.running && entry.ownerId == p.id)
+        .toList();
     return MemberPage(
       title: '내 팀·크루',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           MemberHeading(
-            p.isDemo ? 'DEMO · 내 팀' : '함께할 팀을 만나보세요',
-            p.isDemo
-                ? '실제 가입이나 팀 활동을 뜻하지 않는 시연 데이터예요.'
-                : '아직 소속된 팀이 없어요. 팀 기능 연동 후 여기에 표시돼요.',
+            serverDemo ? 'DEMO · 공용 서버 체험 팀' : p.isDemo ? 'DEMO · 내 팀' : '함께할 팀을 만나보세요',
+            serverDemo
+                ? '시연용 팀·랭킹 데이터는 서버에 저장된 개인 체험 공간에서 불러옵니다.'
+                : p.isDemo
+                    ? '이 계정의 팀 예시 데이터입니다.'
+                    : '아직 소속된 팀이 없어요. 팀 기능 연동 후 여기에 표시돼요.',
           ),
-          if (p.isDemo)
+          if (serverDemo) ...[
+            if (teams.isEmpty)
+              const Card(child: Padding(padding: EdgeInsets.all(16), child: Text('선택한 종목의 시연 팀이 아직 없어요.'))),
+            for (final team in teams)
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(children: [
+                        Expanded(child: Text(team.name, style: Theme.of(context).textTheme.titleLarge)),
+                        const Chip(label: Text('DEMO')),
+                      ]),
+                      Text('${team.sport.label} · ${team.memberIds.length}명 · ${team.games}경기'),
+                      Text('${team.wins}승 ${team.draws}무 ${team.losses}패 · ${team.valueLabel}'),
+                      Text('${p.common['region'] ?? '서울'} · 시연용 팀 데이터'),
+                      const Text('실제 대회 참가나 시설 예약을 의미하지 않는 체험 데이터입니다.'),
+                    ],
+                  ),
+                ),
+              ),
+            for (final run in runs)
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text('나의 러닝 기록', style: Theme.of(context).textTheme.titleLarge),
+                      Text('${run.distance?.label ?? '러닝'} · ${run.valueLabel}'),
+                      Text('달성일 ${run.achievedAt == null ? '-' : formatRankingDate(run.achievedAt!)}'),
+                    ],
+                  ),
+                ),
+              ),
+          ] else if (p.isDemo)
             for (final sport in p.sports)
               Card(
                 child: Padding(
@@ -29,31 +76,10 @@ class MemberTeamsScreen extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Text(
-                        '$sport ${sport == '런닝' ? '모닝 크루' : '캠퍼스 팀'}',
-                        style: Theme.of(context).textTheme.titleLarge,
-                      ),
-                      const Text('DEMO · 멤버 · 가입 2026.11.01'),
+                      Text('$sport ${sport == '런닝' ? '모닝 크루' : '캠퍼스 팀'}', style: Theme.of(context).textTheme.titleLarge),
+                      const Text('DEMO · 예시 팀'),
                       const SizedBox(height: 12),
                       Text('${p.common['region'] ?? '서울'} · 정기 활동 주 1회'),
-                      TextButton(
-                        onPressed: () => showDialog<void>(
-                          context: context,
-                          builder: (context) => AlertDialog(
-                            title: Text('$sport 팀 소개'),
-                            content: const Text(
-                              '초보자도 함께 즐기는 시연용 팀입니다. 실제 팀 관리·채팅·모집은 커뮤니티 담당 기능과 연동할 예정이에요.',
-                            ),
-                            actions: [
-                              TextButton(
-                                onPressed: () => Navigator.pop(context),
-                                child: const Text('닫기'),
-                              ),
-                            ],
-                          ),
-                        ),
-                        child: const Text('팀 정보 보기'),
-                      ),
                     ],
                   ),
                 ),
@@ -96,7 +122,9 @@ class _ApplicationsScreenState extends State<ApplicationsScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (p.isDemo) const Text('DEMO · 신청 상태와 취소는 이 기기에서만 시연돼요.'),
+          if (p.isDemo) Text(vm.sharedMode
+              ? 'DEMO · 신청 상태는 개인별 공용 서버 체험 공간에 저장돼요.'
+              : 'DEMO · 신청 상태와 취소는 이 기기에 저장돼요.'),
           ChoiceGroup(
             label: '신청 상태',
             options: const ['전체', '대기', '승인', '거절', '취소'],

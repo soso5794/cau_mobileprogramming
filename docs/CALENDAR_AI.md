@@ -8,11 +8,11 @@
 
 ## AI
 
-`AiGateway` 인터페이스 / HTTP 구현 → `server/index.mjs` → OpenAI Responses API. 앱에는 제공업체 API 키를 포함하지 않는다. 서버는 local-only 프로토타입으로 동작한다. 서버 문서에 실행·에뮬레이터·HTTPS 전환·키 설정·미구현 범위를 기록했다.
+`AiGateway` 인터페이스 / HTTP 구현 → `server/index.mjs` → OpenRouter Chat Completions API. 앱에는 제공업체 API 키를 포함하지 않는다. 서버는 local-only 프로토타입으로 동작한다. 서버 문서에 실행·에뮬레이터·HTTPS 전환·키 설정·미구현 범위를 기록했다.
 
 최근 사용자/AI 대화만 전송하며 이메일·프로필·캘린더는 자동으로 전송하지 않는다. 질문 전 화면에서 전송 내용을 알린다. 재시도 시 사용자 질문을 중복 추가하지 않는다. 실패 응답을 AI 답변으로 저장하지 않으며 화면 이탈 후 늦게 도착한 응답은 표시하지 않는다.
 
-사용자 결정: OpenAI API 선택, 키 설정은 나중에 진행. 따라서 실제 유료 API 호출은 하지 않았으며 테스트 대역으로 요청/응답/실패 처리를 검증한다.
+사용자 결정: OpenRouter API 선택, 키 설정은 나중에 진행. 따라서 실제 유료 API 호출은 하지 않았으며 테스트 대역으로 요청/응답/실패 처리를 검증한다.
 
 ## 변경 파일
 
@@ -29,7 +29,7 @@
 
 - Flutter 정적 분석: 문제 없음.
 - Flutter 테스트 46개 통과. 기존 36개 회귀 테스트와 일정 마이그레이션/계정 분리/저장/윤년/CRUD/완료/AI HTTP/재시도 검증 포함.
-- Node 서버 테스트 8개 통과. 실제 OpenAI 호출은 테스트 대역으로 대체.
+- Node 서버 테스트 8개 통과. 실제 OpenRouter 호출은 테스트 대역으로 대체.
 - 웹 release 빌드 및 Android debug APK 빌드 성공.
-- 실제 로컬 서버 `/health` 응답 확인: `configured: false`, 기본 모델 `gpt-4.1-mini`. API 키 미설정이므로 유료 모델 응답은 확인하지 않았음.
+- 실제 로컬 서버 `/health` 응답 확인: `configured: false`, 기본 모델 `baidu/ernie-5.5-flash-preview:free`. API 키 미설정이므로 유료 모델 응답은 확인하지 않았음.
 - 기존 Android Kotlin 구성의 향후 호환성 경고는 남아 있으며 이번 빌드는 성공함.

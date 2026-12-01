@@ -1,6 +1,9 @@
 import '../recruitment/recruitment.dart';
 
 /// Shared preview data for home, sport communities and recruitment details.
+/// 로컬 시연 모드에서 앱이 만들어 넣는 "예시 회원" 모집글의 id 접두사.
+const localSamplePrefix = 'sample-member-';
+
 class RecruitmentPreview {
   const RecruitmentPreview({
     required this.id,
@@ -37,6 +40,8 @@ class RecruitmentPreview {
       ? '병합 확정'
       : isDemo
       ? '예시 모집'
+      : id.startsWith(localSamplePrefix)
+      ? '예시 회원'
       : isMemberPost
       ? '회원 등록'
       : '운영자 등록';

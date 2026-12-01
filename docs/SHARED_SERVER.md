@@ -33,7 +33,7 @@ Node 24 이상, Flutter가 필요합니다.
 ```sh
 cd server
 npm ci
-# .env가 없을 때만 생성. 이미 설정한 SMTP/OpenAI 값을 덮어쓰지 마세요.
+# .env가 없을 때만 생성. 이미 설정한 SMTP/OpenRouter 값을 덮어쓰지 마세요.
 cp -n .env.example .env
 # 기존 .operator-account.json이 없다면 한 번만 실행
 npm run create-operator
@@ -85,7 +85,7 @@ Docker 준비(저장소 루트에서 실행):
 bash tool/build_shared_web.sh
 docker build -f server/Dockerfile -t exercise-assist-team .
 # 서버 환경변수 파일/비밀 설정과 /data 영구 볼륨을 연결해 실행.
-# PUBLIC_URL, OPERATOR_PASSWORD, SMTP_* 및 필요한 OPENAI_*를 서버에만 설정.
+# PUBLIC_URL, OPERATOR_PASSWORD, SMTP_* 및 필요한 OPENROUTER_*를 서버에만 설정.
 ```
 
 Docker 이미지는 `.env`, 운영자 파일, 실제 DB를 포함하지 않습니다. `OPERATOR_PASSWORD` 또는 서버 전용 운영자 파일을 별도로 전달해야 합니다. `/data`는 Node 사용자(uid 1000)가 쓸 수 있어야 합니다. 클라우드 계정·도메인·비용이 정해지기 전까지 배포된 외부 URL은 없습니다.
@@ -98,6 +98,6 @@ Docker 이미지는 `.env`, 운영자 파일, 실제 DB를 포함하지 않습�
 - 운영 로그는 운영 콘텐츠 변경 최근 100건이며, 보안 감사 로그 전체를 대체하지 않음.
 - SMTP 코드는 서버 메모리에 10분 보관. 서버 재시작 시 새 인증번호 요청 필요.
 - 로그인/가입 요청은 서버 전체 분당 60회 제한. 팀 프로토타입 범위이며 공개 서비스용 개인별 제한·계정 복구·백업 자동화는 추가 필요.
-- OpenAI 실제 응답은 키 설정 후 검증 필요. 공용 계정 로그인 후 사용하며, 회원정보를 자동 전송하지 않음.
+- OpenRouter 실제 응답은 키 설정 후 검증 필요. 공용 계정 로그인 후 사용하며, 회원정보를 자동 전송하지 않음.
 
 기술 참고: [Node SQLite 공식 문서](https://nodejs.org/docs/latest-v24.x/api/sqlite.html).

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../shared/app_mode.dart';
+import 'resilient_tile_layer.dart';
 
 /// Keep attribution visible, including at large text sizes, without a popup.
 class MapAttribution extends StatelessWidget {
@@ -40,16 +42,28 @@ class MapAttribution extends StatelessWidget {
                   ),
                 ),
               ),
-              InkWell(
-                onTap: () => _open(context, 'https://www.geoapify.com/'),
-                child: const Text(
-                  '검색: Geoapify',
-                  style: TextStyle(
-                    fontSize: 11,
-                    decoration: TextDecoration.underline,
+              if (mapTileUrl.contains('cartocdn'))
+                InkWell(
+                  onTap: () => _open(context, 'https://carto.com/attributions'),
+                  child: const Text(
+                    '© CARTO',
+                    style: TextStyle(
+                      fontSize: 11,
+                      decoration: TextDecoration.underline,
+                    ),
                   ),
                 ),
-              ),
+              if (useServer)
+                InkWell(
+                  onTap: () => _open(context, 'https://www.geoapify.com/'),
+                  child: const Text(
+                    '검색: Geoapify',
+                    style: TextStyle(
+                      fontSize: 11,
+                      decoration: TextDecoration.underline,
+                    ),
+                  ),
+                ),
             ],
           ),
         ),

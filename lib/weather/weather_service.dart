@@ -38,7 +38,7 @@ class OpenMeteoWeatherService implements WeatherService {
         'temperature_2m,relative_humidity_2m,precipitation,weather_code,wind_speed_10m',
     'hourly':
         'temperature_2m,relative_humidity_2m,precipitation,precipitation_probability,weather_code,wind_speed_10m',
-    'forecast_hours': '24',
+    'forecast_days': '7',
     'timezone': 'Asia/Seoul',
     'timeformat': 'unixtime',
     'temperature_unit': 'celsius',
