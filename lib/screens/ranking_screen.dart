@@ -436,7 +436,7 @@ class _RankingPanel extends StatelessWidget {
                     children: [
                       Text(
                         running
-                            ? '러너 · 달성일 · 최고 기록'
+                            ? '러너 · 평균 페이스 · 최고 기록'
                             : _sport == RankingSport.basketball
                             ? '팀 · 승·패 · 승률'
                             : '팀 · 승·무·패 · 승점',

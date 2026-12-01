@@ -105,7 +105,10 @@ class _PersonalRankingLine extends StatelessWidget {
     ).style.copyWith(fontSize: 14, fontWeight: FontWeight.w800);
     final entry = row.entry;
     final name = '${row.rankLabel} · ${entry.name}';
-    final detail = entry.detailLabel.split(' · ').first;
+    final pace = entry.sport == RankingSport.running
+        ? ' · ${entry.averagePaceLabel}'
+        : '';
+    final detail = '${entry.detailLabel.split(' · ').first}$pace';
     final score = TextSpan(
       style: nameStyle,
       children: [
@@ -119,7 +122,7 @@ class _PersonalRankingLine extends StatelessWidget {
     );
     return Tooltip(
       message:
-          '$name · ${entry.valueLabel} · ${entry.detailLabel} · ${entry.isDemo ? '예시' : '운영자 입력'}',
+          '$name · ${entry.valueLabel} · ${entry.detailLabel}$pace · ${entry.isDemo ? '예시' : '운영자 입력'}',
       child: LayoutBuilder(
         builder: (context, constraints) {
           double textWidth(InlineSpan text) {
@@ -266,7 +269,9 @@ class _PodiumCard extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            row.entry.detailLabel.replaceFirst(' · ', '\n'),
+            row.entry.sport == RankingSport.running
+                ? row.entry.averagePaceLabel
+                : row.entry.detailLabel.replaceFirst(' · ', '\n'),
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
           ),
@@ -316,7 +321,7 @@ class SportRankingRow extends StatelessWidget {
               ),
               const SizedBox(height: 4),
               Text(
-                '${row.entry.detailLabel} · ${row.entry.isDemo ? '예시' : '운영자 입력'}',
+                '${row.entry.sport == RankingSport.running ? row.entry.averagePaceLabel : row.entry.detailLabel} · ${row.entry.isDemo ? '예시' : '운영자 입력'}',
                 style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
               ),
             ],

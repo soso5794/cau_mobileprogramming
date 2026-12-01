@@ -8,13 +8,14 @@ enum RankingSport {
 }
 
 enum RunningDistance {
-  five('5km', '5km'),
-  ten('10km', '10km'),
-  half('하프', '21.0975km'),
-  full('풀', '42.195km');
+  five('5km', '5km', 5),
+  ten('10km', '10km', 10),
+  half('하프', '21.0975km', 21.0975),
+  full('풀', '42.195km', 42.195);
 
-  const RunningDistance(this.label, this.description);
+  const RunningDistance(this.label, this.description, this.kilometers);
   final String label, description;
+  final double kilometers;
 }
 
 /// Operator-entered team totals or a single completed running record.
@@ -103,6 +104,19 @@ class SportRankingEntry {
     RankingSport.soccer => '$points점',
     RankingSport.running => formatRunningTime(seconds ?? 0),
   };
+
+  String get averagePaceLabel {
+    if (sport != RankingSport.running ||
+        distance == null ||
+        seconds == null ||
+        seconds! < 1 ||
+        seconds! > 86399) {
+      return '—';
+    }
+    final pace = (seconds! / distance!.kilometers).round();
+    final remainder = (pace % 60).toString().padLeft(2, '0');
+    return '${pace ~/ 60}:$remainder/km';
+  }
 
   String get detailLabel => switch (sport) {
     RankingSport.basketball => '$wins승 $losses패 · $games경기',

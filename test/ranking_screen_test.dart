@@ -918,7 +918,7 @@ void main() {
                   '${row.entry.wins}승 ${row.entry.losses}패\n${row.entry.games}경기',
                 RankingSport.soccer =>
                   '${row.entry.wins}승 ${row.entry.draws}무 ${row.entry.losses}패\n득실차 +${row.entry.goalDifference}',
-                RankingSport.running => row.entry.detailLabel,
+                RankingSport.running => row.entry.averagePaceLabel,
               }),
             ),
             findsOneWidget,
@@ -931,7 +931,7 @@ void main() {
           find.text(switch (sport) {
             RankingSport.basketball => '팀 · 승·패 · 승률',
             RankingSport.soccer => '팀 · 승·무·패 · 승점',
-            RankingSport.running => '러너 · 달성일 · 최고 기록',
+            RankingSport.running => '러너 · 평균 페이스 · 최고 기록',
           }),
           findsOneWidget,
         );
@@ -1087,6 +1087,71 @@ void main() {
         await keyTap(tester, 'ranking-distance-${d.name}');
         expectRankingPage(tester, d.index + 1);
         await keyTap(tester, 'ranking-mine-running-${d.name}-example-4');
+        final rows = rankSportEntries(
+          app.members.operations.sportRankings,
+          RankingSport.running,
+          distance: d,
+        );
+        final mine = rows
+            .singleWhere((row) => row.entry.belongsTo('demo-basketball'))
+            .entry;
+        final summary = find.byKey(const Key('ranking-mine-summary'));
+        expect(
+          find.descendant(
+            of: summary,
+            matching: find.textContaining(
+              '${mine.valueLabel} · ${mine.detailLabel} · ${mine.averagePaceLabel}',
+              findRichText: true,
+            ),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: summary,
+            matching: find.byWidgetPredicate(
+              (w) =>
+                  w is Tooltip &&
+                  w.message!.contains(mine.detailLabel) &&
+                  w.message!.contains(mine.averagePaceLabel),
+            ),
+          ),
+          findsOneWidget,
+        );
+        for (final row in rows.take(3)) {
+          final card = find.byKey(Key('ranking-podium-${row.entry.id}'));
+          expect(
+            find.descendant(
+              of: card,
+              matching: find.text(row.entry.averagePaceLabel),
+            ),
+            findsOneWidget,
+          );
+          expect(
+            find.descendant(
+              of: card,
+              matching: find.textContaining(row.entry.detailLabel),
+            ),
+            findsNothing,
+          );
+        }
+        await keyTap(tester, 'ranking-row-${mine.id}');
+        final row = find.byKey(Key('ranking-row-${mine.id}'));
+        expect(
+          find.descendant(
+            of: row,
+            matching: find.textContaining(mine.averagePaceLabel),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: row,
+            matching: find.textContaining(mine.detailLabel),
+          ),
+          findsNothing,
+        );
+        expect(find.text('러너 · 평균 페이스 · 최고 기록'), findsOneWidget);
         expect(tester.takeException(), isNull);
         await rankingTop(tester);
       }
@@ -1196,6 +1261,16 @@ void main() {
           memberIds: ['demo-basketball'],
         ),
         ...demoSportRankings().where((e) => e.sport == RankingSport.running),
+        for (final distance in RunningDistance.values)
+          SportRankingEntry(
+            id: 'long-running-${distance.name}',
+            sport: RankingSport.running,
+            name: '아주긴이름을가진러너와함께운동하는즐거운우리친구들',
+            ownerId: 'demo-basketball',
+            distance: distance,
+            seconds: 86399,
+            achievedAt: DateTime(2026, 11, 20),
+          ),
       ]);
       await openApp(tester, app, location: '/ranking', size: size, scale: 2);
       expect(tester.takeException(), isNull);
