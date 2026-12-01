@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../models/app_state.dart';
+import '../notifications/notification_screen.dart';
 import '../admin/admin_screen.dart';
 import '../admin/operator_login_screen.dart';
 import '../members/account_support_screens.dart';
@@ -143,6 +144,11 @@ GoRouter createAppRouter(AppState app, {String? initialLocation}) {
       GoRoute(
         path: AppRoutes.settings,
         builder: (context, state) => const MemberSettingsScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.notificationInbox,
+        builder: (context, state) =>
+            NotificationInboxScreen(key: ValueKey(app.loginId)),
       ),
       GoRoute(
         path: AppRoutes.notifications,

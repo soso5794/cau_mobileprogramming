@@ -9,6 +9,7 @@ import '../members/member_controller.dart';
 import '../members/member_repository.dart';
 import '../members/member_store.dart';
 import '../weather/weather_service.dart';
+import '../notifications/notification_center.dart';
 
 /// 앱 전체가 공유하는 상태 (5강: ChangeNotifier + Provider 패턴)
 ///
@@ -30,18 +31,22 @@ class AppState extends ChangeNotifier {
 
   AppState({
     MemberController? members,
+    NotificationCenter? notifications,
     AiGateway? aiGateway,
     WeatherService? weatherService,
     LocationService? locationService,
-  }) : aiGateway = aiGateway ?? HttpAiGateway(),
+  }) : notifications = notifications ?? NotificationCenter(),
+       aiGateway = aiGateway ?? HttpAiGateway(),
        weatherService = weatherService ?? OpenMeteoWeatherService(),
        locationService = locationService ?? const GeolocatorLocationService(),
        members =
            members ??
            MemberController(MemberRepository(store: MemoryMemberStore())) {
     this.members.addListener(_memberChanged);
+    if (this.members.ready) _syncNotifications();
   }
   final MemberController members;
+  final NotificationCenter notifications;
   final AiGateway aiGateway;
   final WeatherService weatherService;
   final LocationService locationService; // 지도 탭 "내 위치"
@@ -50,7 +55,23 @@ class AppState extends ChangeNotifier {
   String? get loginId => members.profile?.id;
   String? get userName => members.profile?.nickname;
   Listenable get authChanges => _auth;
+  void _syncNotifications() {
+    notifications.observe(
+      members.profile,
+      members.operations,
+      sharedMode: members.sharedMode,
+      isOperator: members.isOperator,
+    );
+  }
+
   void _memberChanged() {
+    if (!members.busy) {
+      if (members.error == null) {
+        _syncNotifications();
+      } else if (loginId == null || _previousId != loginId) {
+        notifications.deactivate();
+      }
+    }
     if (_previousId != loginId) {
       currentSport = null;
       currentLocation = null;
@@ -68,6 +89,7 @@ class AppState extends ChangeNotifier {
   void dispose() {
     members.removeListener(_memberChanged);
     members.dispose();
+    notifications.dispose();
     aiGateway.close();
     weatherService.close();
     _auth.dispose();

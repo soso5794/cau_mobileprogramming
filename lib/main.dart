@@ -8,10 +8,14 @@ import 'shared/shared_member_repository.dart';
 import 'members/member_store.dart';
 import 'routing/app_router.dart';
 import 'theme/app_theme.dart';
+import 'notifications/notification_center.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final app = AppState(
+    notifications: NotificationCenter(
+      store: PreferencesMemberStore(storageKey: 'exercise_assist_inbox_v1'),
+    ),
     members: MemberController(
       SharedMemberRepository(
         store: PreferencesMemberStore(),
@@ -21,6 +25,7 @@ Future<void> main() async {
       ),
     ),
   );
+  await app.notifications.restore();
   await app.members.initialize();
   runApp(
     ChangeNotifierProvider(
