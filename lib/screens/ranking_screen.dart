@@ -384,37 +384,10 @@ class _RankingPanel extends StatelessWidget {
                   ),
                 ),
               SectionCard(
+                key: const Key('ranking-overview'),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Wrap(
-                      alignment: WrapAlignment.spaceBetween,
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        Text(
-                          running
-                              ? '${_distance.label} 개인 랭킹'
-                              : '${_sport.label} 팀 랭킹',
-                          key: const Key('ranking-title'),
-                          style: Theme.of(context).textTheme.titleLarge
-                              ?.copyWith(fontWeight: FontWeight.w900),
-                        ),
-                        Text(
-                          rows.isEmpty
-                              ? '운영자 입력 성적'
-                              : rows.every((r) => r.entry.isDemo)
-                              ? '예시 데이터'
-                              : rows.any((r) => r.entry.isDemo)
-                              ? '예시 · 운영자 입력'
-                              : '운영자 입력 성적',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: scheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
-                    ),
                     Wrap(
                       alignment: WrapAlignment.spaceBetween,
                       crossAxisAlignment: WrapCrossAlignment.center,
@@ -461,12 +434,6 @@ class _RankingPanel extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Text(
-                        '나머지 순위',
-                        style: Theme.of(context).textTheme.titleMedium
-                            ?.copyWith(fontWeight: FontWeight.w900),
-                      ),
-                      const SizedBox(height: 4),
                       Text(
                         running
                             ? '러너 · 달성일 · 최고 기록'
