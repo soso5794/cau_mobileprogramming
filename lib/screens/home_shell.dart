@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../models/app_state.dart';
 import '../routing/app_routes.dart';
+import '../notifications/notification_screen.dart';
 
 /// 앱 전체에서 유지되는 5개 기본 탭: 홈·커뮤니티·지도·랭킹·내정보.
 class HomeShell extends StatelessWidget {
@@ -67,6 +68,8 @@ class HomeShell extends StatelessWidget {
               backgroundColor: Colors.transparent,
               scrolledUnderElevation: 0,
               actions: [
+                if (app.members.profile != null && !app.members.isOperator)
+                  const NotificationBell(),
                 if (app.members.sharedMode)
                   IconButton(
                     tooltip: '공용 데이터 새로고침',

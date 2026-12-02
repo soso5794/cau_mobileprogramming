@@ -11,6 +11,7 @@ import 'shared/local_services.dart';
 import 'shared/shared_member_repository.dart';
 import 'routing/app_router.dart';
 import 'theme/app_theme.dart';
+import 'notifications/notification_center.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -28,7 +29,8 @@ Future<void> main() async {
           passwordReset: LocalPasswordResetService(),
           adminGateway: LocalAdminGateway(),
         );
-  final app = AppState(members: MemberController(repository));
+  final app = AppState(members: MemberController(repository), notifications: NotificationCenter(store: PreferencesMemberStore(storageKey: 'exercise_assist_inbox_v1')));
+  await app.notifications.restore();
   await app.members.initialize();
   if (!useServer) {
     // 로컬 모드: 참가·병합·지도 핀을 시연할 수 있게 "예시 회원" 모집글을 준비한다.

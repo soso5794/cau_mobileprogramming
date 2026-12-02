@@ -1,0 +1,65 @@
+import 'package:exercise_assist/group_merge/merge_model.dart';
+import 'package:exercise_assist/members/member_models.dart';
+import 'package:exercise_assist/members/member_repository.dart';
+import 'package:exercise_assist/members/member_store.dart';
+import 'package:exercise_assist/recruitment/recruitment.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'group_merge_test.dart' show input;
+import 'support/member_test_support.dart';
+
+void main() {
+  test('only author may delete, pending requests expire and removal persists', () async {
+    final store = MemoryMemberStore();
+    final repo = MemberRepository(store: store, hasher: TestHasher());
+    await repo.useDemo('demo-basketball');
+    await repo.publishRecruitment(input(min: 3), const RecruitmentDraft('A','본문'), ownerId: 'demo-basketball');
+    final a = repo.operations.posts.first;
+    await repo.useDemo('demo-running');
+    await repo.changeParticipation(a.id, true);
+    await expectLater(repo.deleteOwnRecruitment(a.id), throwsA(isA<MemberFailure>()));
+    await repo.useDemo('demo-soccer');
+    await repo.publishRecruitment(input(min: 3), const RecruitmentDraft('B','본문'), ownerId: 'demo-soccer');
+    final b = repo.operations.posts.first;
+    await repo.useDemo('demo-basketball');
+    final fresh = repo.operations.posts.firstWhere((p) => p.id == a.id);
+    await repo.requestMerge(assessGroups([fresh,b])!, '');
+    await repo.deleteOwnRecruitment(a.id);
+    expect(repo.operations.posts.any((p) => p.id == a.id), isFalse);
+    expect(repo.operations.posts.any((p) => p.id == b.id), isTrue);
+    expect(repo.operations.mergeRequests.first.state, 'expired');
+    final restored = MemberRepository(store: store, hasher: TestHasher());
+    await restored.restore();
+    expect(restored.operations.posts.any((p) => p.id == a.id), isFalse);
+    expect(restored.operations.mergeRequests.first.state, 'expired');
+  });
+  testWidgets('author sees delete and must confirm; other users do not see delete', (tester) async {
+    final app = makeApp();
+    await app.members.initialize();
+    await app.members.useDemo('demo-basketball');
+    await app.members.publishRecruitment(input(), const RecruitmentDraft('삭제 테스트','본문'), ownerId:'demo-basketball');
+    final id = app.members.operations.posts.first.id;
+    final router = await openApp(tester, app, location:'/community/posts/$id');
+    final delete = find.byKey(const Key('delete-own-recruitment'));
+    expect(delete, findsOneWidget);
+    await tester.tap(delete);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('취소'));
+    await tester.pumpAndSettle();
+    expect(app.members.operations.posts.any((p)=>p.id==id), isTrue);
+    await app.members.useDemo('demo-running');
+    await tester.pumpAndSettle();
+    router.go('/community/posts/$id');
+    await tester.pumpAndSettle();
+    expect(delete, findsNothing);
+    await app.members.useDemo('demo-basketball');
+    await tester.pumpAndSettle();
+    router.go('/community/posts/$id');
+    await tester.pumpAndSettle();
+    await tester.tap(delete);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('삭제'));
+    await tester.pumpAndSettle();
+    expect(app.members.operations.posts.any((p)=>p.id==id), isFalse);
+  });
+}

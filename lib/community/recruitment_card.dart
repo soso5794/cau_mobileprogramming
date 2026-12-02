@@ -80,6 +80,40 @@ class RecruitmentCard extends StatelessWidget {
 class RecruitmentDetailScreen extends StatelessWidget {
   const RecruitmentDetailScreen({super.key, required this.post});
   final RecruitmentPreview post;
+
+  Future<void> _delete(BuildContext context, RecruitmentPreview target) async {
+    final vm = context.read<AppState>().members;
+    final owner = vm.profile?.id;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('모집글을 삭제하시겠어요?'),
+        content: const Text(
+          '삭제한 글은 복구할 수 없으며 진행 중인 병합 요청은 종료됩니다.'
+          '\n참가한 회원이 있다면 참가도 취소됩니다.',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('취소')),
+          TextButton(onPressed: () => Navigator.pop(dialogContext, true),
+            style: TextButton.styleFrom(foregroundColor: Theme.of(dialogContext).colorScheme.error),
+            child: const Text('삭제')),
+        ],
+      ),
+    );
+    if (!context.mounted || confirmed != true || owner != vm.profile?.id) return;
+    final router = GoRouter.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final path = router.routeInformationProvider.value.uri.path;
+    final ok = await vm.deleteOwnRecruitment(target.id);
+    if (owner != vm.profile?.id || !messenger.mounted ||
+        router.routeInformationProvider.value.uri.path != path) return;
+    messenger.showSnackBar(SnackBar(
+      content: Text(ok ? '모집글을 삭제했어요.' : vm.error ?? '삭제하지 못했어요. 다시 시도해주세요.'),
+    ));
+    if (ok) router.go('/community/${AppRoutes.sportId(target.sport)}');
+  }
+
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<AppState>().members;
@@ -95,6 +129,17 @@ class RecruitmentDetailScreen extends StatelessWidget {
     final shared = vm.sharedMode;
     return MemberPage(
       title: '모집글 상세',
+      actions: [
+        if (!vm.isOperator && vm.profile != null &&
+            post.authorId == vm.profile?.id && !post.isDemo &&
+            !post.merged && post.recruitmentInput != null)
+          IconButton(
+            key: const Key('delete-own-recruitment'),
+            tooltip: '모집글 삭제',
+            onPressed: vm.busy ? null : () => _delete(context, post),
+            icon: const Icon(Icons.delete_outline),
+          ),
+      ],
       onBack: () =>
           context.canPop() ? context.pop() : context.go(AppRoutes.community),
       child: Column(

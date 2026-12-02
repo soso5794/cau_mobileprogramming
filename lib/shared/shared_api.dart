@@ -62,6 +62,7 @@ class SharedApi {
           'MERGE_STALE' => '모집 인원·조건이 변경되었거나 요청이 종료됐어요. 새로고침 후 다시 확인해주세요.',
           'MERGE_DUPLICATE' => '같은 모임에 진행 중인 병합 요청이 있어요.',
           'POST_UNAVAILABLE' => '참가 가능한 모집글이 아니거나 운동 시간이 지났어요.',
+          'POST_DELETE_UNAVAILABLE' => '이미 삭제되었거나 병합 확정된 모집글이에요. 새로고침 후 확인해주세요.',
           'POST_FULL' => '모집 인원이 가득 찼어요.',
           'INVALID_MERGE' => '병합 조건과 제안 내용을 확인해주세요.',
           'INVALID_QR' =>

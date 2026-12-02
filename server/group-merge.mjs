@@ -62,6 +62,14 @@ export function expireMergeRequests(ops, now) {
 
 export function applyGroupAction(ops, action, data, account, now, fail) {
   expireMergeRequests(ops, now);
+  if (action === 'delete-own-post') {
+    const p = ops.posts.find(p => p.id === data.postId);
+    if (!p || p.isDemo || p.merged || !p.recruitmentInput) fail('POST_DELETE_UNAVAILABLE', 409);
+    if (p.authorId !== account.id) fail('FORBIDDEN', 403);
+    ops.posts = ops.posts.filter(post => post.id !== p.id);
+    expireMergeRequests(ops, now);
+    return;
+  }
   if (action === 'participate') {
     const p = ops.posts.find(p => p.id === data.postId), i = p?.recruitmentInput;
     if (typeof data.join !== 'boolean' || !p || p.isDemo || p.merged || !p.authorId || !i || Date.parse(i.start) <= now) fail('POST_UNAVAILABLE');

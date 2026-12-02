@@ -289,7 +289,7 @@ export function createSharedStore({path = process.env.DATABASE_PATH || fileURLTo
       const account=authorize(token);
       if(action==='logout') {db.prepare('DELETE FROM sessions WHERE hash=?').run(digest(token));return {ok:true};}
       if(action==='state')return snapshot(account);
-      if(['publish','qr-issue','qr-confirm','qr-demo-confirm','participate','merge-request','merge-respond'].includes(action)) {
+      if(['publish','qr-issue','qr-confirm','qr-demo-confirm','delete-own-post','participate','merge-request','merge-respond'].includes(action)) {
         if(!['member','demo'].includes(account.role))fail('FORBIDDEN',403);
         return transaction(()=>{
           const latest=rowFor(account.id),profile=JSON.parse(latest.profile);
@@ -298,7 +298,7 @@ export function createSharedStore({path = process.env.DATABASE_PATH || fileURLTo
             : db.prepare('SELECT * FROM operations WHERE id=1').get();
           if(!row)fail('DEMO_WORKSPACE_MISSING',500);
           const ops={sportRankings:[],workoutSessions:[],processedMatchIds:[],mergeRequests:[],...JSON.parse(row.data)};
-          if(['participate','merge-request','merge-respond'].includes(action)) {
+          if(['delete-own-post','participate','merge-request','merge-respond'].includes(action)) {
             applyGroupAction(ops, action, data, account, now(), fail);
           } else if(action==='publish') {
             if(!recruitmentValid(data.input,now()))fail('INVALID_RECRUITMENT');

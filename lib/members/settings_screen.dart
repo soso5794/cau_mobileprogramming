@@ -144,7 +144,7 @@ class _NotificationSettingsScreenState
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text('선호 설정만 저장해요. 실제 알림 발송·기기 권한 요청은 하지 않아요.'),
+            const Text('모집 참가·병합 알림 설정은 새 앱 내 알림에 적용돼요. 나머지 알림과 기기 푸시는 아직 연결되지 않았어요.'),
             SwitchListTile(
               key: const Key('notification-master'),
               title: const Text('알림 받기'),
@@ -212,7 +212,7 @@ class _NotificationSettingsScreenState
               ],
             ),
             const SizedBox(height: 12),
-            const Text('종료가 시작보다 이르면 다음 날까지예요.'),
+            const Text('종료가 시작보다 이르면 다음 날까지예요. 방해금지 시간은 향후 푸시 알림용이며 앱 내 목록에는 적용되지 않아요.'),
             MemberError(vm),
             const SizedBox(height: 24),
             FilledButton(
