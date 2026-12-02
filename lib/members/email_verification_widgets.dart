@@ -13,7 +13,9 @@ class EmailCodeField extends StatefulWidget {
     super.key,
     required this.email,
     required this.onChanged,
+    this.forSignup = false,
   });
+  final bool forSignup;
   final TextEditingController email;
   final ValueChanged<EmailProof?> onChanged;
   @override
@@ -99,8 +101,12 @@ class _EmailCodeFieldState extends State<EmailCodeField> {
     });
     _code.clear();
     widget.onChanged(null);
-    final challenge = await vm.requestEmailVerification(email);
+    final challenge = await vm.requestEmailVerification(
+      email,
+      forSignup: widget.forSignup,
+    );
     if (!mounted) return;
+    if (generation != _generation) vm.clearError();
     setState(() {
       _sending = false;
       if (generation != _generation) return;

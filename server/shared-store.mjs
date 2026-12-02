@@ -273,9 +273,18 @@ export function createSharedStore({path = process.env.DATABASE_PATH || fileURLTo
           return issue(rowFor(id),true);
         });
       }
+      if(action==='signup-check') {
+        limit(); const email=emailOf(data.email);
+        if(email===operatorEmail||email.endsWith('@demo.invalid'))fail('RESERVED_EMAIL');
+        if(!str(data.nickname,2,16))fail();
+        if(db.prepare('SELECT id FROM accounts WHERE email=?').get(email))fail('ACCOUNT_EXISTS',409);
+        if(db.prepare('SELECT id FROM accounts WHERE nickname=?').get(data.nickname.trim().toLowerCase()))fail('NICKNAME_TAKEN',409);
+        return {available:true}; // Advisory only; signup rechecks within its transaction.
+      }
       if(action==='email-request') {
         limit(); const email=emailOf(data.email);
         if(email===operatorEmail||email.endsWith('@demo.invalid'))fail('RESERVED_EMAIL');
+        if(data.purpose==='signup' && db.prepare('SELECT id FROM accounts WHERE email=?').get(email))fail('ACCOUNT_EXISTS',409);
         return emailVerification.request({email});
       }
       if(action==='signup') {

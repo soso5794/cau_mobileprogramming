@@ -20,8 +20,28 @@ class _SignupScreenState extends State<SignupScreen> {
       _password = TextEditingController(),
       _confirm = TextEditingController();
   bool _obscure = true, _agreed = false;
+  bool _available = false;
   String? _agreementError;
   EmailProof? _emailProof;
+
+  void _identityChanged(String _) {
+    setState(() => _available = false);
+    context.read<AppState>().members.clearError();
+  }
+
+  Future<void> _checkAvailability() async {
+    final email = _email.text, nickname = _name.text;
+    final vm = context.read<AppState>().members;
+    setState(() => _available = false);
+    final ok = await vm.checkSignupAvailability(email, nickname);
+    if (!mounted) return;
+    if (email != _email.text || nickname != _name.text) {
+      vm.clearError();
+      return;
+    }
+    setState(() => _available = ok);
+  }
+
   @override
   void dispose() {
     for (final c in [_name, _email, _password, _confirm]) {
@@ -34,6 +54,7 @@ class _SignupScreenState extends State<SignupScreen> {
     final valid = _form.currentState!.validate();
     setState(() => _agreementError = _agreed ? null : '프로토타입 이용 안내를 확인해주세요.');
     if (!valid || !_agreed) return;
+    setState(() => _available = false);
     await context.read<AppState>().members.signUp(
       _name.text,
       _email.text,
@@ -57,6 +78,7 @@ class _SignupScreenState extends State<SignupScreen> {
             TextFormField(
               key: const Key('signup-name'),
               controller: _name,
+              onChanged: _identityChanged,
               validator: MemberValidation.nickname,
               decoration: memberInput(
                 '닉네임',
@@ -68,6 +90,7 @@ class _SignupScreenState extends State<SignupScreen> {
             TextFormField(
               key: const Key('signup-email'),
               controller: _email,
+              onChanged: _identityChanged,
               keyboardType: TextInputType.emailAddress,
               validator: MemberValidation.email,
               decoration: memberInput(
@@ -76,9 +99,24 @@ class _SignupScreenState extends State<SignupScreen> {
               ),
             ),
             const SizedBox(height: 16),
+            OutlinedButton.icon(
+              key: const Key('signup-check'),
+              onPressed: vm.busy ? null : _checkAvailability,
+              icon: const Icon(Icons.fact_check_outlined),
+              label: const Text('이메일·닉네임 중복 확인'),
+            ),
+            if (_available) const Text('현재 사용 가능한 이메일과 닉네임입니다.'),
+            Text(
+              vm.sharedMode
+                  ? '팀 공용 서버의 계정을 확인합니다. 최종 가입 시 다시 검사해요.'
+                  : '이 기기에 저장된 계정만 확인합니다.',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+            const SizedBox(height: 16),
             if (vm.sharedMode) ...[
               EmailCodeField(
                 email: _email,
+                forSignup: true,
                 onChanged: (proof) => setState(() => _emailProof = proof),
               ),
               const SizedBox(height: 16),

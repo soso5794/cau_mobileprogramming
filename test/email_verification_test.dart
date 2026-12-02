@@ -84,7 +84,7 @@ void main() {
       final app = appFor((request) async {
         final body = jsonDecode(request.body) as Map;
         if (request.url.path.endsWith('email-request')) {
-          expect(body.keys, ['email']);
+          expect(body, {'email': 'member@example.test', 'purpose': 'signup'});
           return response(challenge);
         }
         if (request.url.path.endsWith('signup')) {

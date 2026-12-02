@@ -56,7 +56,10 @@ class MemberRepository {
        passwordReset = passwordReset ?? HttpPasswordResetService(),
        adminGateway = adminGateway ?? HttpAdminGateway();
   bool get emailVerified => false;
-  Future<EmailChallenge> requestEmailVerification(String email) async {
+  Future<EmailChallenge> requestEmailVerification(
+    String email, {
+    bool forSignup = false,
+  }) async {
     throw const MemberFailure('공용 서버 모드에서 사용할 수 있어요.');
   }
 
@@ -571,6 +574,22 @@ class MemberRepository {
     }
   }
 
+  Future<void> checkSignupAvailability(String email, String nickname) async {
+    final error = MemberValidation.email(email);
+    if (error != null) throw MemberFailure(error, field: 'email');
+    final normalized = MemberValidation.normalizeEmail(email);
+    if (normalized == operatorEmail || normalized.endsWith('@demo.invalid')) {
+      throw const MemberFailure('가입에 사용할 수 없는 이메일입니다.', field: 'email');
+    }
+    if (_profiles.containsKey(normalized)) {
+      throw const MemberFailure(
+        '이미 가입된 이메일입니다. 로그인 또는 비밀번호 재설정을 이용해주세요.',
+        field: 'email',
+      );
+    }
+    _validateNickname(nickname);
+  }
+
   Future<void> signUp(
     String nickname,
     String email,
@@ -582,15 +601,10 @@ class MemberRepository {
     if (!agreed) {
       throw const MemberFailure('프로토타입 이용 안내를 확인해주세요.', field: 'agreement');
     }
-    _validateNickname(nickname);
+    await checkSignupAvailability(email, nickname);
     final error =
         MemberValidation.email(email) ?? MemberValidation.password(password);
     if (error != null) throw MemberFailure(error);
-    if (normalized == operatorEmail ||
-        normalized.endsWith('@demo.invalid') ||
-        _profiles.containsKey(normalized)) {
-      throw const MemberFailure('이미 사용 중이거나 예약된 이메일입니다.', field: 'email');
-    }
     final credential = await hasher.hash(password);
     final member = MemberProfile(
       id: normalized,

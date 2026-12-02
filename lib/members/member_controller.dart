@@ -15,10 +15,16 @@ class MemberController extends ChangeNotifier {
   MemberController(this.repository);
   final MemberRepository repository;
   bool get emailVerified => repository.emailVerified;
-  Future<EmailChallenge?> requestEmailVerification(String email) async {
+  Future<EmailChallenge?> requestEmailVerification(
+    String email, {
+    bool forSignup = false,
+  }) async {
     EmailChallenge? challenge;
     final ok = await _run(() async {
-      challenge = await repository.requestEmailVerification(email);
+      challenge = await repository.requestEmailVerification(
+        email,
+        forSignup: forSignup,
+      );
     });
     return ok ? challenge : null;
   }
@@ -115,6 +121,16 @@ class MemberController extends ChangeNotifier {
     await repository.restore();
     ready = true;
   });
+  Future<bool> checkSignupAvailability(String email, String nickname) =>
+      _run(() => repository.checkSignupAvailability(email, nickname));
+
+  void clearError() {
+    if (error == null && errorField == null) return;
+    error = null;
+    errorField = null;
+    if (!_disposed) notifyListeners();
+  }
+
   Future<bool> signUp(
     String name,
     String email,

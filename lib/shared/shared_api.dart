@@ -19,7 +19,16 @@ Uri accountBaseUrl() {
 }
 
 class SharedApiFailure extends MemberFailure {
-  const SharedApiFailure(super.message, this.code);
+  const SharedApiFailure(super.message, this.code)
+    : super(
+        field: code == 'NICKNAME_TAKEN'
+            ? 'nickname'
+            : (code == 'ACCOUNT_EXISTS' ||
+                  code == 'RESERVED_EMAIL' ||
+                  code == 'INVALID_EMAIL')
+            ? 'email'
+            : null,
+      );
   final String code;
 }
 

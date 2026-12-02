@@ -4,6 +4,14 @@
 
 2026-12-02 통합: `feature/calendar-team-integration_sangmin`에도 포함했습니다. **이 문서의 실제 이메일 인증은 `USE_SERVER=true` 공용 서버 모드에 해당합니다.** 기본 로컬 모드는 SMTP 인증 없이 기기 저장을 체험합니다. 최신 통합 상태는 [통합 보고서](TEAM_CALENDAR_INTEGRATION.md)를 참고하세요.
 
+## 회원가입 중복 안내 (12/02 추가)
+
+- 앱의 로그인 아이디는 이메일입니다. 회원가입 화면의 **이메일·닉네임 중복 확인**으로 입력한 값이 이미 사용 중인지 확인합니다.
+- 중복이면 해당 입력칸 아래에 안내하고, 수정하면 이전 오류·사용 가능 표시를 초기화합니다.
+- 공용 서버에서는 회원가입용 인증메일 발송 전에 이메일 중복도 검사합니다. 기존 회원의 내정보 추가 인증과 비밀번호 재설정은 계속 사용할 수 있습니다.
+- 사전 확인은 계정 예약이 아닙니다. 최종 가입 때 다시 검사하여 동시에 같은 이메일/닉네임으로 가입하는 것을 막습니다.
+- 기본 로컬 모드는 이 기기 계정, 공용 모드는 서버 전체 계정을 확인합니다. 최신 앱과 서버를 함께 갱신해야 새 중복 확인 API를 사용할 수 있습니다.
+
 ## 사용 흐름
 
 - **새 회원:** 회원가입에서 이메일 입력 → 인증번호 받기 → 메일의 6자리 번호 입력 → 닉네임·비밀번호·안내 확인 → 인증하고 계정 만들기 → 운동 설문.
@@ -52,7 +60,8 @@ SMTP_FROM=<발신 계정 이메일>
 
 | 요청 | 내용 |
 | --- | --- |
-| `POST /api/shared/email-request` | `{email}`로 코드 발송. `challengeId`, `expiresInSeconds`, `retryAfterSeconds` 반환 |
+| `POST /api/shared/signup-check` | `{email, nickname}`으로 중복 확인. 메일 발송·계정 생성 없이 `{available: true}` 또는 중복 오류 반환 |
+| `POST /api/shared/email-request` | `{email}`로 코드 발송. 회원가입 화면은 `purpose: "signup"`을 함께 보내 중복 이메일 발송을 차단. `challengeId`, `expiresInSeconds`, `retryAfterSeconds` 반환 |
 | `POST /api/shared/signup` | 기존 가입 데이터와 `challengeId`, `code`를 검증한 뒤 계정 생성. 로컬 이전도 같은 검증 적용 |
 | `POST /api/shared/email-confirm` | 기존 회원 Bearer 세션과 `challengeId`, `code`로 로그인 계정의 이메일 인증. 요청 본문의 다른 이메일로 대상을 바꿀 수 없음 |
 | 로그인·상태 응답 | 최상위 `emailVerified`는 로그인한 본인의 서버 인증 상태 |

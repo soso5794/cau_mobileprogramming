@@ -14,10 +14,11 @@ const rejects = code => e => e.message === code;
 function fixture(t, options = {}) {
   let time = 1000000;
   const inbox = new Map();
-  const verification = createEmailVerification({now:()=>time, sendMail:async (to, code)=>inbox.set(to,code)});
+  let sent = 0;
+  const verification = createEmailVerification({now:()=>time, sendMail:async (to, code)=>{sent++;inbox.set(to,code);}});
   const store = createSharedStore({path:':memory:', operator:null, now:()=>time, emailVerification:verification, ...options});
   t.after(()=>store.close());
-  return {store, verification, inbox, advance: ms=>{time+=ms;}, async proof(address=email) {
+  return {store, verification, inbox, get sent(){return sent;}, advance: ms=>{time+=ms;}, async proof(address=email) {
     const challenge = await store.handle('email-request',{email:address});
     assert.equal(challenge.code, undefined);
     return {challengeId:challenge.challengeId,code:inbox.get(address.trim().toLowerCase())};
@@ -82,6 +83,7 @@ test('email challenge limits sends across concurrent and different mailbox reque
 
 test('simultaneous signup consumes proof once; nickname conflict does not burn proof',async t=>{
   const f=fixture(t), proof=await f.proof();
+  for(let i=0;i<2;i++)assert.deepEqual(await f.store.handle('signup-check',{email,nickname:'인증회원'}),{available:true});
   const results=await Promise.allSettled([1,2].map(()=>f.store.handle('signup',signup(proof))));
   assert.equal(results.filter(x=>x.status==='fulfilled').length,1);
   assert.equal(results.find(x=>x.status==='rejected').reason.message,'ACCOUNT_EXISTS');
@@ -138,11 +140,39 @@ test('HTTP signup enforces verification, hides codes and survives authentication
     const r=await fetch(`${base}/api/shared/${action}`,{method:'POST',headers:{'Content-Type':'application/json',Origin:origin},body:JSON.stringify(data)});
     return {status:r.status,body:await r.json()};
   };
+  assert.deepEqual((await post('signup-check',{email,nickname:'인증회원'})).body,{available:true});
   assert.equal((await post('signup',signup())).status,400);
   assert.equal((await post('email-request',{email},'https://attacker.test')).status,403);
   const request=await post('email-request',{email});assert.equal(request.status,200);
   assert.equal(request.body.code,undefined);
   assert.equal((await post('signup',signup({challengeId:request.body.challengeId,code:f.inbox.get(email)}))).body.emailVerified,true);
+  assert.equal((await post('signup-check',{email,nickname:'다른회원'})).body.error,'ACCOUNT_EXISTS');
+  assert.equal((await post('email-request',{email,purpose:'signup'})).body.error,'ACCOUNT_EXISTS');
   assert.equal((await fetch(base+'/test-mail?email='+email)).status,404);
   assert.equal((await (await fetch(base+'/health')).json()).emailVerificationConfigured,true);
+});
+
+
+test('signup availability checks email/nickname without sending mail or creating accounts', async t=>{
+  const f=fixture(t);
+  assert.deepEqual(await f.store.handle('signup-check',{email:' MEMBER@example.test ',nickname:'인증회원'}),{available:true});
+  assert.equal(f.sent,0);
+  await assert.rejects(f.store.handle('login',{email,password:pass}),rejects('INVALID_CREDENTIALS'));
+  await f.store.handle('signup',signup(await f.proof()));
+  await assert.rejects(f.store.handle('signup-check',{email:' MEMBER@example.test ',nickname:'새닉네임'}),rejects('ACCOUNT_EXISTS'));
+  await assert.rejects(f.store.handle('signup-check',{email:'new@example.test',nickname:' 인증회원 '}),rejects('NICKNAME_TAKEN'));
+  await assert.rejects(f.store.handle('signup-check',{email:'operator@exercise-assist.local',nickname:'운영자'}),rejects('RESERVED_EMAIL'));
+  await assert.rejects(f.store.handle('signup-check',{email:'invalid',nickname:'새닉네임'}));
+  assert.equal(f.sent,1);
+});
+
+test('signup mail rejects existing email before SMTP, existing member verification still works', async t=>{
+  const f=fixture(t);
+  const account=await f.store.handle('signup',signup(await f.proof()));
+  f.advance(60000);
+  await assert.rejects(f.store.handle('email-request',{email:' MEMBER@example.test ',purpose:'signup'}),rejects('ACCOUNT_EXISTS'));
+  assert.equal(f.sent,1);
+  const proof=await f.proof();
+  assert.equal(f.sent,2);
+  assert.equal((await f.store.handle('email-confirm',proof,account.token)).emailVerified,true);
 });

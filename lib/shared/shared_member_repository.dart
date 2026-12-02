@@ -53,10 +53,16 @@ class SharedMemberRepository extends MemberRepository {
   @override
   bool get emailVerified => !_demo && _current != null && _emailVerified;
   @override
-  Future<EmailChallenge> requestEmailVerification(String email) async {
+  Future<EmailChallenge> requestEmailVerification(
+    String email, {
+    bool forSignup = false,
+  }) async {
     final error = MemberValidation.email(email);
     if (error != null) throw MemberFailure(error);
-    final data = await api.call('email-request', {'email': email});
+    final data = await api.call('email-request', {
+      'email': email,
+      if (forSignup) 'purpose': 'signup',
+    });
     return EmailChallenge(
       data['challengeId'] as String,
       data['expiresInSeconds'] as int,
@@ -161,6 +167,21 @@ class SharedMemberRepository extends MemberRepository {
   Future<void> refresh() async {
     if (_demo || _token == null) return;
     _apply(await api.call('state', {}, token: _token));
+  }
+
+  @override
+  Future<void> checkSignupAvailability(String email, String nickname) async {
+    final emailError = MemberValidation.email(email);
+    if (emailError != null) throw MemberFailure(emailError, field: 'email');
+    final nameError = MemberValidation.nickname(nickname);
+    if (nameError != null) throw MemberFailure(nameError, field: 'nickname');
+    final result = await api.call('signup-check', {
+      'email': email,
+      'nickname': nickname.trim(),
+    });
+    if (result['available'] != true) {
+      throw const MemberFailure('중복 확인 결과를 받지 못했어요. 다시 시도해주세요.');
+    }
   }
 
   @override
