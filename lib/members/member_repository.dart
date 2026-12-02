@@ -1086,7 +1086,27 @@ class MemberRepository {
     final hasUpcoming = _operations.posts.any(
       (p) => sample(p) && (p.recruitmentInput?.start.isAfter(now) ?? false),
     );
-    if (hasUpcoming) return;
+    if (hasUpcoming) {
+      // 앱 업데이트로 새 예시 글이 생겼으면 그 글만 추가 (이미 참가한 기존 예시 글은 유지)
+      final have = {for (final p in _operations.posts) p.id};
+      final missing = [
+        for (final p in localSamplePosts(now))
+          if (!have.contains(p.id)) p,
+      ];
+      if (missing.isEmpty) return;
+      await _commit(
+        _profiles,
+        _credentials,
+        sessionId,
+        _remember,
+        operations: _operations.changed(
+          '예시 회원 모집 추가',
+          '로컬 시연 데이터',
+          posts: [..._operations.posts, ...missing],
+        ),
+      );
+      return;
+    }
     await _commit(
       _profiles,
       _credentials,

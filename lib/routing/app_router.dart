@@ -240,10 +240,16 @@ GoRouter createAppRouter(AppState app, {String? initialLocation}) {
                     path: ':sport/create',
                     parentNavigatorKey: rootKey,
                     builder: (context, state) {
-                      final sport = AppRoutes.sportLabels[state.pathParameters['sport']];
+                      final sport =
+                          AppRoutes.sportLabels[state.pathParameters['sport']];
                       return sport == null
                           ? const RouteErrorScreen(message: '지원하지 않는 운동 종목이에요.')
-                          : RecruitmentCreateScreen(initialSport: sport);
+                          : RecruitmentCreateScreen(
+                              initialSport: sport,
+                              initialLocation: AppRoutes.locationFromQuery(
+                                state.uri.queryParameters,
+                              ),
+                            );
                     },
                   ),
                   GoRoute(

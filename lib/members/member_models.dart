@@ -1,3 +1,4 @@
+import '../recruitment/recruitment_location.dart';
 import 'package:flutter/foundation.dart';
 import '../calendar/workout_event.dart';
 
@@ -34,7 +35,9 @@ class MemberProfile {
     Set<String> verifiedSessionIds = const {},
     this.tierExperiencePoints = 0,
     Map<String, List<String>> savedLocations = const {},
-  }) : savedLocations = Map.unmodifiable(
+    Map<String, RecruitmentLocation> savedPlaces = const {},
+  }) : savedPlaces = Map.unmodifiable(savedPlaces),
+       savedLocations = Map.unmodifiable(
          savedLocations.map(
            (k, v) => MapEntry(k, List<String>.unmodifiable(v)),
          ),
@@ -56,6 +59,10 @@ class MemberProfile {
        cancelledApplications = Set.unmodifiable(cancelledApplications),
        verifiedSessionIds = Set.unmodifiable(verifiedSessionIds);
   final Map<String, List<String>> savedLocations;
+
+  /// 저장한 장소의 좌표·주소 (장소 이름 → 위치). 지도에서 ★로 다시 보여줄 때 쓴다.
+  /// 이름만 저장된 예전 장소(savedLocations)는 그대로 두고, 좌표를 아는 장소만 여기에 추가된다.
+  final Map<String, RecruitmentLocation> savedPlaces;
   final List<WorkoutEvent> events;
   final String id, email, nickname, onboarding;
   final bool isDemo, quietEnabled;
@@ -82,9 +89,11 @@ class MemberProfile {
     Set<String>? verifiedSessionIds,
     int? tierExperiencePoints,
     Map<String, List<String>>? savedLocations,
+    Map<String, RecruitmentLocation>? savedPlaces,
   }) => MemberProfile(
     events: events ?? this.events,
     savedLocations: savedLocations ?? this.savedLocations,
+    savedPlaces: savedPlaces ?? this.savedPlaces,
     id: id,
     email: email,
     nickname: nickname ?? this.nickname,
@@ -105,6 +114,9 @@ class MemberProfile {
   );
   Map<String, Object?> toJson() => {
     'savedLocations': savedLocations,
+    // 비어 있으면 넣지 않아 예전 형식(서버 모드 포함)과 똑같이 저장된다
+    if (savedPlaces.isNotEmpty)
+      'savedPlaces': savedPlaces.map((k, v) => MapEntry(k, v.toJson())),
     'events': events.map((e) => e.toJson()).toList(),
     'id': id,
     'email': email,
@@ -128,6 +140,7 @@ class MemberProfile {
     savedLocations: (j['savedLocations'] as Map<String, dynamic>? ?? {}).map(
       (k, v) => MapEntry(k, List<String>.from(v as List)),
     ),
+    savedPlaces: _savedPlacesFromJson(j['savedPlaces']),
     events: (j['events'] as List? ?? [])
         .map((v) => WorkoutEvent.fromJson(Map<String, dynamic>.from(v as Map)))
         .toList(),
@@ -184,4 +197,22 @@ abstract final class MemberValidation {
     final n = int.tryParse(v!.trim());
     return n == null || n < min || n > max ? '$min~$max 사이의 숫자를 입력해주세요.' : null;
   }
+}
+
+/// 저장 장소 좌표 읽기. 값 하나가 망가져도 회원 정보 전체가 안 읽히는 일이 없도록
+/// 잘못된 항목(타입 오류·좌표 범위 밖)은 조용히 버린다.
+Map<String, RecruitmentLocation> _savedPlacesFromJson(Object? raw) {
+  final out = <String, RecruitmentLocation>{};
+  if (raw is! Map) return out;
+  for (final e in raw.entries) {
+    try {
+      final at = RecruitmentLocation.fromJson(
+        Map<String, dynamic>.from(e.value as Map),
+      );
+      if (e.key is String && at.isValid) out[e.key as String] = at;
+    } catch (_) {
+      // 버림
+    }
+  }
+  return out;
 }

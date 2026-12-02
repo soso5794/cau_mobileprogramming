@@ -9,15 +9,20 @@ import 'recruitment_ai.dart';
 import 'sport_fields.dart';
 import 'place_picker_screen.dart';
 import 'recruitment_location.dart';
+import 'slot_weather_panel.dart';
 
 class RecruitmentCreateScreen extends StatefulWidget {
   const RecruitmentCreateScreen({
     super.key,
     this.ai,
     required this.initialSport,
+    this.initialLocation,
   });
   final RecruitmentAi? ai;
   final String initialSport;
+
+  /// 지도에서 "이 장소로 모집하기"로 들어오면 장소·좌표가 미리 채워진다.
+  final RecruitmentLocation? initialLocation;
   @override
   State<RecruitmentCreateScreen> createState() =>
       _RecruitmentCreateScreenState();
@@ -41,6 +46,32 @@ class _RecruitmentCreateScreenState extends State<RecruitmentCreateScreen> {
   TimeOfDay _end = const TimeOfDay(hour: 20, minute: 0);
   bool _merge = false, _busy = false;
   String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    final at = widget.initialLocation;
+    if (at != null) {
+      _location = at;
+      _place.text = at.name;
+    }
+  }
+
+  /// 날씨 패널의 "추천 시간으로 바꾸기": 모임 길이는 그대로 두고 시작 시각만 옮긴다.
+  void _useTime(DateTime start) {
+    final length = _at(_end).difference(_at(_start));
+    final end = start.add(
+      length <= Duration.zero ? const Duration(hours: 1) : length,
+    );
+    setState(() {
+      _start = TimeOfDay(hour: start.hour, minute: start.minute);
+      // 자정을 넘기면 23:59에 끝나게 (모집은 하루 안에서만)
+      _end = end.day == start.day
+          ? TimeOfDay(hour: end.hour, minute: end.minute)
+          : const TimeOfDay(hour: 23, minute: 59);
+    });
+  }
+
   @override
   void dispose() {
     _place.dispose();
@@ -264,6 +295,20 @@ class _RecruitmentCreateScreenState extends State<RecruitmentCreateScreen> {
                     _location!.address.isEmpty
                         ? '지도 위치 지정 완료 (${_location!.latitude.toStringAsFixed(5)}, ${_location!.longitude.toStringAsFixed(5)})'
                         : _location!.address,
+                  ),
+                // 지도 위치가 있으면 그 장소·시간의 예보와 운동 지수를 확인할 수 있다
+                if (_location != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 10),
+                    child: SlotWeatherPanel(
+                      key: ValueKey(
+                        '${_location!.latitude},${_location!.longitude}',
+                      ),
+                      location: _location!,
+                      sport: _sport,
+                      start: _at(_start),
+                      onUseTime: _busy ? null : _useTime,
+                    ),
                   ),
                 _label('모집 인원'),
                 Row(
