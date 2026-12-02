@@ -23,6 +23,14 @@ class DelayedRankingStore extends RankingTestStore {
   }
 }
 
+class SharedModeRankingRepository extends MemberRepository {
+  SharedModeRankingRepository()
+    : super(store: RankingTestStore(), hasher: TestHasher());
+
+  @override
+  bool get sharedMode => true;
+}
+
 Future<void> replaceRecords(
   RankingTestStore store,
   List<SportRankingEntry> records,
@@ -78,21 +86,22 @@ Future<void> swipeRanking(WidgetTester tester, {bool next = true}) async {
   await tester.pumpAndSettle();
 }
 
+void expectNoRankingTitles() {
+  for (final title in [
+    '농구 팀 랭킹',
+    '5km 개인 랭킹',
+    '10km 개인 랭킹',
+    '하프 개인 랭킹',
+    '풀 개인 랭킹',
+    '축구 팀 랭킹',
+  ]) {
+    expect(find.text(title), findsNothing);
+  }
+}
+
 void expectRankingPage(WidgetTester tester, int index) {
   expect(rankingPage(tester), index);
-  expect(
-    find.text(
-      [
-        '농구 팀 랭킹',
-        '5km 개인 랭킹',
-        '10km 개인 랭킹',
-        '하프 개인 랭킹',
-        '풀 개인 랭킹',
-        '축구 팀 랭킹',
-      ][index],
-    ),
-    findsOneWidget,
-  );
+  expectNoRankingTitles();
   final sport = index == 0
       ? 'basketball'
       : index == 5
@@ -128,6 +137,172 @@ void expectRankingPage(WidgetTester tester, int index) {
 
 void main() {
   testWidgets(
+    'personal summary is compact and precedes the podium on every page',
+    (tester) async {
+      final app = makeApp();
+      await app.members.initialize();
+      await app.members.useDemo('demo-basketball');
+      await openApp(tester, app, location: '/ranking');
+      final summary = find.byKey(const Key('ranking-mine-summary'));
+      final overview = find.byKey(const Key('ranking-overview'));
+      expect(summary, findsOneWidget);
+      expect(tester.getSize(summary).height, inInclusiveRange(56, 64));
+      expect(
+        tester.getTopLeft(summary).dy,
+        greaterThan(
+          tester
+              .getBottomLeft(find.byKey(const Key('ranking-fixed-header')))
+              .dy,
+        ),
+      );
+      expect(
+        tester.getBottomLeft(summary).dy,
+        lessThan(tester.getTopLeft(overview).dy),
+      );
+      expect(find.byKey(const Key('ranking-mine-title')), findsOneWidget);
+      for (var index = 1; index < 6; index++) {
+        await swipeRanking(tester);
+        expect(summary, findsOneWidget);
+        expect(
+          tester.getBottomLeft(summary).dy,
+          lessThan(tester.getTopLeft(overview).dy),
+        );
+        if (index < 5) {
+          final distance = RunningDistance.values[index - 1];
+          expect(
+            find.byKey(Key('ranking-mine-running-${distance.name}-example-4')),
+            findsOneWidget,
+          );
+          expect(
+            tester.getTopLeft(summary).dy,
+            greaterThan(
+              tester
+                  .getBottomLeft(
+                    find.byKey(const Key('ranking-distance-controls')),
+                  )
+                  .dy,
+            ),
+          );
+        } else {
+          expect(find.text('내 계정에 연결된 팀 성적이 없어요.'), findsOneWidget);
+        }
+      }
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'personal summary retains tied teams, mixed sources and pending guidance',
+    (tester) async {
+      final store = RankingTestStore(), app = makeApp(store: store);
+      await app.members.initialize();
+      await app.members.useDemo('demo-basketball');
+      await replaceRecords(store, [
+        for (var i = 0; i < 2; i++)
+          SportRankingEntry(
+            id: 'mine-$i',
+            sport: RankingSport.basketball,
+            name: '연결된 팀 $i',
+            wins: 5,
+            losses: 5,
+            memberIds: ['demo-basketball'],
+            isDemo: i == 0,
+          ),
+        SportRankingEntry(
+          id: 'mine-pending',
+          sport: RankingSport.basketball,
+          name: '대기 중인 팀',
+          wins: 4,
+          memberIds: ['demo-basketball'],
+        ),
+      ]);
+      await openApp(tester, app, location: '/ranking');
+      final summary = find.byKey(const Key('ranking-mine-summary'));
+      for (var i = 0; i < 2; i++) {
+        expect(
+          find.descendant(
+            of: summary,
+            matching: find.byKey(Key('ranking-mine-mine-$i')),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          tester.widget<Text>(find.byKey(Key('ranking-mine-mine-$i'))).data,
+          '공동 1위 · 연결된 팀 $i',
+        );
+      }
+      expect(
+        find.descendant(of: summary, matching: find.text('예시 · 운영자 입력')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: summary,
+          matching: find.textContaining('최소 5경기부터 순위에 포함돼요.'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        tester.getBottomLeft(summary).dy,
+        lessThan(
+          tester.getTopLeft(find.byKey(const Key('ranking-overview'))).dy,
+        ),
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'ranking app bar has one refresh and restores other tab actions',
+    (tester) async {
+      final app = AppState(
+        members: MemberController(SharedModeRankingRepository()),
+      );
+      await app.members.initialize();
+      await app.members.signUp(
+        '랭킹회원',
+        'ranking@example.test',
+        'test1234',
+        true,
+      );
+      await app.members.save(
+        app.members.profile!.copyWith(onboarding: 'complete', sports: ['농구']),
+      );
+      final router = await openApp(tester, app, location: '/ranking');
+      expect(find.byType(AppBar), findsOneWidget);
+      expect(find.text('함께 도전하는 랭킹'), findsNothing);
+      expect(find.byTooltip('공용 데이터 새로고침'), findsNothing);
+      final refresh = find.byKey(const Key('ranking-refresh'));
+      expect(
+        find.descendant(of: find.byType(AppBar), matching: refresh),
+        findsOneWidget,
+      );
+      expect(
+        tester.getCenter(refresh).dx,
+        lessThan(tester.getCenter(find.byTooltip('다크 모드')).dx),
+      );
+      final before = tester.getRect(refresh);
+      await tester.drag(rankingScroll, const Offset(0, -250));
+      await tester.pumpAndSettle();
+      expect(tester.getRect(refresh), before);
+      await tester.tap(find.byTooltip('다크 모드'));
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('라이트 모드'), findsOneWidget);
+      router.go('/me');
+      await tester.pumpAndSettle();
+      expect(find.byType(AppBar), findsOneWidget);
+      expect(find.byTooltip('공용 데이터 새로고침'), findsOneWidget);
+      expect(find.byTooltip('설정'), findsOneWidget);
+      expect(refresh, findsNothing);
+      router.go('/ranking');
+      await tester.pumpAndSettle();
+      expect(find.byType(AppBar), findsOneWidget);
+      expect(refresh, findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
     'header stays fixed while content and selection follow a drag and cancellation',
     (tester) async {
       final app = makeApp();
@@ -137,7 +312,7 @@ void main() {
       final core = find.byKey(const Key('ranking-header-core'));
       final indicator = find.byKey(const Key('ranking-sport-indicator'));
       final beforeHeader = tester.getRect(core);
-      final beforeContent = tester.getTopLeft(find.text('농구 팀 랭킹'));
+      final beforeContent = tester.getTopLeft(find.text('승률 기준 · 최소 5경기'));
       final beforeIndicator = tester.getTopLeft(indicator);
       final gesture = await tester.startGesture(
         tester.getCenter(find.byKey(const Key('ranking-pages'))),
@@ -147,7 +322,7 @@ void main() {
       await tester.pump();
       expect(tester.getRect(core), beforeHeader);
       expect(
-        tester.getTopLeft(find.text('농구 팀 랭킹')).dx,
+        tester.getTopLeft(find.text('승률 기준 · 최소 5경기')).dx,
         lessThan(beforeContent.dx),
       );
       expect(tester.getTopLeft(indicator).dx, greaterThan(beforeIndicator.dx));
@@ -372,7 +547,7 @@ void main() {
     await tester.tap(find.byKey(const Key('ranking-sport-soccer')));
     await tester.pump();
     expect(rankingPage(tester), 5);
-    expect(find.text('축구 팀 랭킹'), findsOneWidget);
+    expectNoRankingTitles();
     await tester.pump(const Duration(milliseconds: 180));
     final middle = tester.getTopLeft(indicator).dx;
     final end = tester
@@ -432,13 +607,13 @@ void main() {
         await tester.tap(outward);
         await tester.pump();
         expect(rankingPage(tester), isDistance ? 4 : 5);
-        expect(find.text(isDistance ? '풀 개인 랭킹' : '축구 팀 랭킹'), findsOneWidget);
+        expectNoRankingTitles();
         await tester.pump(const Duration(milliseconds: 60));
         final interrupted = tester.getTopLeft(indicator).dx;
         await tester.tap(returnTarget);
         await tester.pump();
         expect(rankingPage(tester), isDistance ? 1 : 0);
-        expect(find.text(isDistance ? '5km 개인 랭킹' : '농구 팀 랭킹'), findsOneWidget);
+        expectNoRankingTitles();
         expect(tester.getTopLeft(indicator).dx, closeTo(interrupted, .01));
         await tester.pump(const Duration(milliseconds: 60));
         expect(tester.getTopLeft(indicator).dx, lessThan(interrupted));
@@ -743,7 +918,7 @@ void main() {
                   '${row.entry.wins}승 ${row.entry.losses}패\n${row.entry.games}경기',
                 RankingSport.soccer =>
                   '${row.entry.wins}승 ${row.entry.draws}무 ${row.entry.losses}패\n득실차 +${row.entry.goalDifference}',
-                RankingSport.running => row.entry.detailLabel,
+                RankingSport.running => row.entry.averagePaceLabel,
               }),
             ),
             findsOneWidget,
@@ -751,7 +926,15 @@ void main() {
           expect(find.byKey(Key('ranking-row-${row.entry.id}')), findsNothing);
         }
         await keyTap(tester, 'ranking-row-${rows[3].entry.id}');
-        expect(find.text('나머지 순위'), findsOneWidget);
+        expect(find.text('나머지 순위'), findsNothing);
+        expect(
+          find.text(switch (sport) {
+            RankingSport.basketball => '팀 · 승·패 · 승률',
+            RankingSport.soccer => '팀 · 승·무·패 · 승점',
+            RankingSport.running => '러너 · 평균 페이스 · 최고 기록',
+          }),
+          findsOneWidget,
+        );
         if (sport == RankingSport.running) {
           await rankingTop(tester);
           expect(find.text('내 기록'), findsOneWidget);
@@ -785,7 +968,11 @@ void main() {
           await rankingTop(tester);
           await keyTap(tester, 'ranking-refresh');
         }
-        expect(find.text('나머지 순위'), count > 3 ? findsOneWidget : findsNothing);
+        expect(find.text('나머지 순위'), findsNothing);
+        expect(
+          find.text('팀 · 승·패 · 승률'),
+          count > 3 ? findsOneWidget : findsNothing,
+        );
         expect(find.byKey(const Key('ranking-podium-joint-0')), findsOneWidget);
         expect(find.text('내 팀'), findsOneWidget);
         expect(find.byKey(const Key('ranking-row-joint-0')), findsNothing);
@@ -879,11 +1066,12 @@ void main() {
       await app.members.initialize();
       await app.members.useDemo('demo-basketball');
       await openApp(tester, app, location: '/ranking');
-      expect(find.text('농구 팀 랭킹'), findsOneWidget);
+      expectRankingPage(tester, 0);
       expect(find.byKey(const Key('ranking-distance-five')), findsNothing);
       await keyTap(tester, 'ranking-rules');
       expect(find.textContaining('같은 승률은 공동 순위'), findsOneWidget);
       await tap(tester, find.text('확인'));
+      await rankingTop(tester);
       await keyTap(tester, 'ranking-mine-basketball-example-4');
       expect(
         tester
@@ -897,13 +1085,78 @@ void main() {
       await keyTap(tester, 'ranking-sport-running');
       for (final d in RunningDistance.values) {
         await keyTap(tester, 'ranking-distance-${d.name}');
-        expect(find.text('${d.label} 개인 랭킹'), findsOneWidget);
+        expectRankingPage(tester, d.index + 1);
         await keyTap(tester, 'ranking-mine-running-${d.name}-example-4');
+        final rows = rankSportEntries(
+          app.members.operations.sportRankings,
+          RankingSport.running,
+          distance: d,
+        );
+        final mine = rows
+            .singleWhere((row) => row.entry.belongsTo('demo-basketball'))
+            .entry;
+        final summary = find.byKey(const Key('ranking-mine-summary'));
+        expect(
+          find.descendant(
+            of: summary,
+            matching: find.textContaining(
+              '${mine.valueLabel} · ${mine.detailLabel} · ${mine.averagePaceLabel}',
+              findRichText: true,
+            ),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: summary,
+            matching: find.byWidgetPredicate(
+              (w) =>
+                  w is Tooltip &&
+                  w.message!.contains(mine.detailLabel) &&
+                  w.message!.contains(mine.averagePaceLabel),
+            ),
+          ),
+          findsOneWidget,
+        );
+        for (final row in rows.take(3)) {
+          final card = find.byKey(Key('ranking-podium-${row.entry.id}'));
+          expect(
+            find.descendant(
+              of: card,
+              matching: find.text(row.entry.averagePaceLabel),
+            ),
+            findsOneWidget,
+          );
+          expect(
+            find.descendant(
+              of: card,
+              matching: find.textContaining(row.entry.detailLabel),
+            ),
+            findsNothing,
+          );
+        }
+        await keyTap(tester, 'ranking-row-${mine.id}');
+        final row = find.byKey(Key('ranking-row-${mine.id}'));
+        expect(
+          find.descendant(
+            of: row,
+            matching: find.textContaining(mine.averagePaceLabel),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: row,
+            matching: find.textContaining(mine.detailLabel),
+          ),
+          findsNothing,
+        );
+        expect(find.text('러너 · 평균 페이스 · 최고 기록'), findsOneWidget);
         expect(tester.takeException(), isNull);
         await rankingTop(tester);
       }
       await keyTap(tester, 'ranking-sport-soccer');
-      expect(find.text('축구 팀 랭킹'), findsOneWidget);
+      expectRankingPage(tester, 5);
       expect(find.byKey(const Key('ranking-distance-full')), findsNothing);
       await keyTap(tester, 'ranking-mine-title');
       expect(find.text('내 계정에 연결된 팀 성적이 없어요.'), findsOneWidget);
@@ -1008,6 +1261,16 @@ void main() {
           memberIds: ['demo-basketball'],
         ),
         ...demoSportRankings().where((e) => e.sport == RankingSport.running),
+        for (final distance in RunningDistance.values)
+          SportRankingEntry(
+            id: 'long-running-${distance.name}',
+            sport: RankingSport.running,
+            name: '아주긴이름을가진러너와함께운동하는즐거운우리친구들',
+            ownerId: 'demo-basketball',
+            distance: distance,
+            seconds: 86399,
+            achievedAt: DateTime(2026, 11, 20),
+          ),
       ]);
       await openApp(tester, app, location: '/ranking', size: size, scale: 2);
       expect(tester.takeException(), isNull);
@@ -1027,8 +1290,18 @@ void main() {
       tester.view.physicalSize = Size(size.height, size.width);
       await tester.pumpAndSettle();
       await rankingTop(tester);
-      await keyTap(tester, 'ranking-title');
-      expect(find.text('풀 개인 랭킹'), findsOneWidget);
+      final criteria = find.text('전체 기간 · 개인 최고 기록');
+      if (criteria.evaluate().isEmpty) {
+        await tester.scrollUntilVisible(
+          criteria,
+          200,
+          scrollable: rankingScroll,
+        );
+      }
+      await tester.ensureVisible(criteria);
+      await tester.pumpAndSettle();
+      expect(criteria.hitTestable(), findsOneWidget);
+      expectRankingPage(tester, 4);
       expect(tester.takeException(), isNull);
     });
   }

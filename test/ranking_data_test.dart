@@ -256,6 +256,52 @@ void main() {
     },
   );
 
+  test(
+    'average pace uses exact distances and rounds seconds before formatting',
+    () {
+      for (final sample in [
+        (RunningDistance.five, 1460, '4:52/km'),
+        (RunningDistance.ten, 2920, '4:52/km'),
+        (RunningDistance.half, 6329, '5:00/km'),
+        (RunningDistance.full, 12658, '5:00/km'),
+        (RunningDistance.five, 1497, '4:59/km'),
+        (RunningDistance.five, 1498, '5:00/km'),
+        (RunningDistance.ten, 2995, '5:00/km'),
+        (RunningDistance.five, 18000, '60:00/km'),
+        (RunningDistance.five, 86399, '288:00/km'),
+      ]) {
+        expect(
+          run('pace', sample.$2, distance: sample.$1).averagePaceLabel,
+          sample.$3,
+          reason: '${sample.$1.name}: ${sample.$2}s',
+        );
+      }
+      for (final seconds in [null, -1, 0, 86400]) {
+        expect(
+          SportRankingEntry(
+            id: 'invalid',
+            sport: RankingSport.running,
+            name: '러너',
+            distance: RunningDistance.five,
+            seconds: seconds,
+          ).averagePaceLabel,
+          '—',
+        );
+      }
+      expect(
+        SportRankingEntry(
+          id: 'missing-distance',
+          sport: RankingSport.running,
+          name: '러너',
+          seconds: 1460,
+        ).averagePaceLabel,
+        '—',
+      );
+      expect(team('team').averagePaceLabel, '—');
+      expect(run('date', 1460).detailLabel, '2026.11.20');
+    },
+  );
+
   test('time format, bounds and invalid values are rejected', () {
     expect(parseRunningTime('00:18:32'), 1112);
     expect(parseRunningTime('23:59:59'), 86399);
