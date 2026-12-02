@@ -163,7 +163,7 @@ cd server
 if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 ```
 
-`server/.env` 파일을 열고 `OPENROUTER_API_KEY`에 새로 발급한 키를 입력합니다. 모델은 기본적으로 Baidu ERNIE 무료 엔드포인트를 사용하도록 설정되어 있습니다. `.env`는 개인 PC에만 보관하며 GitHub에 올리지 않습니다.
+`server/.env` 파일을 열고 `OPENROUTER_API_KEY`에 새로 발급한 키를 입력합니다. 모델은 기본적으로 deepseek를 사용하도록 설정되어 있습니다(eclass에 있는 api키 사용). `.env`는 개인 PC에만 보관하며 GitHub에 올리지 않습니다.
 
 ### 2단계. Node.js 서버 실행 — 첫 번째 터미널
 
