@@ -316,32 +316,36 @@ class _AdminScreenState extends State<AdminScreen> {
               Text(
                 '${e.start.toString().substring(0, 16)} · ${e.sport} · ${e.minutes}분',
               ),
-              Wrap(
-                spacing: 6,
-                children: [
-                  FilterChip(
-                    label: Text(e.completed ? '완료' : '예정'),
-                    selected: e.completed,
-                    onSelected: vm.busy
-                        ? null
-                        : (v) => vm.saveManagedEvent(p.id, e.withCompleted(v)),
-                  ),
-                  TextButton(
-                    onPressed: vm.busy ? null : () => eventEditor(p.id, e),
-                    child: const Text('수정'),
-                  ),
-                  TextButton(
-                    onPressed: vm.busy
-                        ? null
-                        : () async {
-                            if (await confirm('일정을 삭제할까요?')) {
-                              await vm.deleteManagedEvent(p.id, e.id);
-                            }
-                          },
-                    child: const Text('삭제'),
-                  ),
-                ],
-              ),
+              if (e.isRecruitment)
+                const Text('모집 연동 일정 · 변경과 취소는 모집글에서 처리해주세요.')
+              else
+                Wrap(
+                  spacing: 6,
+                  children: [
+                    FilterChip(
+                      label: Text(e.completed ? '완료' : '예정'),
+                      selected: e.completed,
+                      onSelected: vm.busy
+                          ? null
+                          : (v) =>
+                                vm.saveManagedEvent(p.id, e.withCompleted(v)),
+                    ),
+                    TextButton(
+                      onPressed: vm.busy ? null : () => eventEditor(p.id, e),
+                      child: const Text('수정'),
+                    ),
+                    TextButton(
+                      onPressed: vm.busy
+                          ? null
+                          : () async {
+                              if (await confirm('일정을 삭제할까요?')) {
+                                await vm.deleteManagedEvent(p.id, e.id);
+                              }
+                            },
+                      child: const Text('삭제'),
+                    ),
+                  ],
+                ),
             ],
           ],
         ),

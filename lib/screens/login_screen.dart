@@ -1,3 +1,4 @@
+import '../members/email_verification_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -132,31 +133,20 @@ class _LoginScreenState extends State<LoginScreen> {
                       ? null
                       : () async {
                           if (!_form.currentState!.validate()) return;
-                          final confirmed = await showDialog<bool>(
-                            context: context,
-                            builder: (c) => AlertDialog(
-                              title: const Text('기존 계정을 공용 서버로 이전할까요?'),
-                              content: const Text(
-                                '위에 입력한 이메일·비밀번호로 이 브라우저의 기존 계정을 확인하고 프로필·설문·일정을 공용 서버에 복사합니다. 원본은 보존됩니다. 이미 공용 서버에 가입한 이메일은 덮어쓰지 않습니다.',
-                              ),
-                              actions: [
-                                TextButton(
-                                  onPressed: () => Navigator.pop(c, false),
-                                  child: const Text('취소'),
-                                ),
-                                FilledButton(
-                                  onPressed: () => Navigator.pop(c, true),
-                                  child: const Text('이전'),
-                                ),
-                              ],
+                          final email = _email.text.trim();
+                          final password = _password.text;
+                          await showEmailVerificationDialog(
+                            context,
+                            email: email,
+                            title: '이메일 인증 후 계정 이전',
+                            description:
+                                '기존 계정의 이메일 소유를 확인한 뒤 프로필·설문·일정을 복사합니다. 원본은 보존하고 기존 공용 계정은 덮어쓰지 않습니다.',
+                            onSubmit: (proof) => vm.migrateLocalAccount(
+                              email,
+                              password,
+                              emailProof: proof,
                             ),
                           );
-                          if (confirmed == true && mounted) {
-                            await vm.migrateLocalAccount(
-                              _email.text,
-                              _password.text,
-                            );
-                          }
                         },
                 ),
                 const Text(

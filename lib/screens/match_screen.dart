@@ -14,12 +14,10 @@ class MatchScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<AppState>().members;
-    final posts = context
-        .watch<AppState>()
-        .members
-        .operations
-        .posts
-        .where((p) => p.sport == sport)
+    final posts = vm.operations.posts.where((p) => p.sport == sport).toList();
+    final myPosts = posts.where((p) => p.authorId == vm.profile?.id).toList();
+    final mergeablePosts = myPosts
+        .where((p) => isShortGroup(p, DateTime.now()))
         .toList();
     return MemberPage(
       title: '$sport 커뮤니티',
@@ -51,6 +49,77 @@ class MatchScreen extends StatelessWidget {
             label: const Text('모집글 작성'),
           ),
           const SizedBox(height: 16),
+          if (mergeablePosts.isNotEmpty)
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        const Icon(Icons.auto_awesome),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            '병합 추천 가능한 내 모집글 ${mergeablePosts.length}개',
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    for (final post in mergeablePosts)
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(post.title),
+                        subtitle: Text('${post.peopleLabel} · ${post.place}'),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => openMergeRecommendations(context, post.id),
+                      ),
+                    const Text(
+                      '다른 모집글과 종목·거리·공통 시간·인원 조건을 비교해 병합 후보를 찾습니다.',
+                      style: TextStyle(fontSize: 12),
+                    ),
+                  ],
+                ),
+              ),
+            )
+          else
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Row(
+                      children: [
+                        Icon(Icons.call_merge),
+                        SizedBox(width: 8),
+                        Expanded(child: Text('모임 병합 추천')),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      myPosts.isEmpty
+                          ? '내 모집글을 먼저 작성하면 다른 모집글과 병합할 수 있어요.'
+                          : '내 모집글에 병합 허용을 켜고 지도 위치를 지정해주세요. 모집 인원이 최소 인원보다 적을 때 추천할 수 있어요.',
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    if (myPosts.isEmpty)
+                      TextButton.icon(
+                        onPressed: () =>
+                            context.push(AppRoutes.recruitmentCreate(sport)),
+                        icon: const Icon(Icons.add),
+                        label: const Text('병합 가능한 모집글 작성'),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          const SizedBox(height: 8),
           if (posts.isEmpty)
             const Card(
               child: Padding(
@@ -63,21 +132,14 @@ class MatchScreen extends StatelessWidget {
             icon: const Icon(Icons.inbox),
             label: const Text('모임 병합 관리'),
           ),
-          for (final post in posts) ...[
-            RecruitmentCard(post: post),
-            if (post.authorId == vm.profile?.id &&
-                isShortGroup(post, DateTime.now()))
-              FilledButton.icon(
-                onPressed: () => openMergeRecommendations(context, post.id),
-                icon: const Icon(Icons.auto_awesome),
-                label: const Text('AI 모임 병합 추천'),
-              ),
-          ],
+          for (final post in posts) RecruitmentCard(post: post),
           const SizedBox(height: 12),
           Text(
-            vm.sharedMode && vm.profile?.isDemo != true
-                ? '회원 모집글 및 참가·병합 요청은 공용 서버에 저장됩니다. 새로고침하면 최신 상태를 확인할 수 있어요.'
-                : 'DEMO 모집글 및 참가·병합 요청은 이 기기에 저장됩니다.',
+            vm.sharedMode
+                ? (vm.profile?.isDemo == true
+                      ? 'DEMO 모집글과 참가·병합 요청은 개인별 공용 서버 체험 공간에 저장됩니다.'
+                      : '회원 모집글 및 참가·병합 요청은 공용 서버에 저장됩니다. 새로고침하면 최신 상태를 확인할 수 있어요.')
+                : '로컬 DEMO 모집글 및 참가·병합 요청은 이 기기에 저장됩니다.',
           ),
         ],
       ),

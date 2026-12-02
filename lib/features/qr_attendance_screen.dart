@@ -65,14 +65,14 @@ class _IssueQrTabState extends State<_IssueQrTab> {
       padding: const EdgeInsets.fromLTRB(18, 18, 18, 28),
       children: [
         Text(
-          'QR 인증을 완료하면 나의 운동 티어 경험치가 올라가요.',
+          'QR을 발급하는 것만으로는 경험치가 지급되지 않아요.',
           style: Theme.of(
             context,
           ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: 6),
         Text(
-          '운동 주최자와 참가자 모두 인증 경험치를 받아요. 경기 승리나 러닝 거리에 따라 추가 경험치도 얻을 수 있어요.',
+          '참가자가 QR을 스캔하고 참가 인증을 완료하면 참가자와 주최자에게 각각 경험치가 지급돼요. 중복 인증은 인정되지 않아요.',
           style: TextStyle(color: scheme.onSurfaceVariant),
         ),
         const SizedBox(height: 18),
@@ -98,21 +98,6 @@ class _IssueQrTabState extends State<_IssueQrTab> {
                       .members
                       .createWorkoutQrSession(draft);
                   if (!mounted || !context.mounted) return;
-                  final updatedProfile = context
-                      .read<AppState>()
-                      .members
-                      .profile;
-                  final earnedXp =
-                      (updatedProfile?.tierExperiencePoints ??
-                          profile.tierExperiencePoints) -
-                      profile.tierExperiencePoints;
-                  final oldTier = WorkoutTier.forXp(
-                    profile.tierExperiencePoints,
-                  );
-                  final newTier = WorkoutTier.forXp(
-                    updatedProfile?.tierExperiencePoints ??
-                        profile.tierExperiencePoints,
-                  );
                   setState(() {
                     _creating = false;
                     if (success) {
@@ -125,12 +110,9 @@ class _IssueQrTabState extends State<_IssueQrTab> {
                     }
                   });
                   if (success) {
-                    final tierMessage = oldTier.name == newTier.name
-                        ? ''
-                        : ' · ${newTier.name} 티어 승급!';
                     ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text('주최자 인증 완료 · +$earnedXp XP$tierMessage'),
+                      const SnackBar(
+                        content: Text('QR 발급 완료 · 참가자가 스캔해 인증하면 주최자도 XP를 받아요.'),
                       ),
                     );
                   } else {
@@ -216,7 +198,7 @@ class _IssueQrTabState extends State<_IssueQrTab> {
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    '인증 시 기본 20 XP + 경기 결과·러닝 거리 보너스 · QR은 발급 후 48시간 유효',
+                    '참가자 인증 완료 후 XP 지급 · QR은 발급 후 48시간 유효',
                     style: TextStyle(
                       color: scheme.onSurfaceVariant,
                       fontSize: 12,
@@ -228,6 +210,68 @@ class _IssueQrTabState extends State<_IssueQrTab> {
                     '인증 코드: ${session.id}',
                     style: const TextStyle(fontSize: 11, color: Colors.grey),
                   ),
+                  if (app.members.sharedMode &&
+                      profile.isDemo &&
+                      session.hostId == profile.id &&
+                      session.attendeeIds.isEmpty) ...[
+                    const SizedBox(height: 12),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: scheme.secondaryContainer.withValues(
+                          alpha: 0.45,
+                        ),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: const Text(
+                        'DEMO 시연용 기능입니다. 실제 참가자가 스캔한 기록이 아닌 가상 참가 인증으로 주최자의 XP·티어 반영 흐름을 확인합니다.',
+                        style: TextStyle(fontSize: 12),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    OutlinedButton.icon(
+                      onPressed: _creating
+                          ? null
+                          : () async {
+                              setState(() => _creating = true);
+                              final members = context.read<AppState>().members;
+                              final success = await members
+                                  .simulateDemoQrAttendance(session);
+                              if (!mounted || !context.mounted) return;
+                              final refreshed = members
+                                  .operations
+                                  .workoutSessions
+                                  .where((q) => q.id == session.id)
+                                  .firstOrNull;
+                              setState(() {
+                                _creating = false;
+                                if (success && refreshed != null) {
+                                  _issued = refreshed;
+                                }
+                              });
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    success
+                                        ? 'DEMO 가상 참가 인증 완료 · 경험치가 1회 반영됐어요.'
+                                        : members.error ?? '시뮬레이션에 실패했어요.',
+                                  ),
+                                ),
+                              );
+                            },
+                      icon: _creating
+                          ? const SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.science_outlined),
+                      label: Text(
+                        _creating ? '시뮬레이션 중...' : 'DEMO 가상 참가 인증 시뮬레이션',
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -308,7 +352,7 @@ class _CreateQrSessionDialogState extends State<_CreateQrSessionDialog> {
           : int.tryParse(_opponentScore.text.trim()),
       distance: _sport == '런닝' ? _distance : null,
       seconds: _sport == '런닝' ? _durationSeconds(_runningTime.text) : null,
-      attendeeIds: [widget.hostId],
+      attendeeIds: const [],
     );
     final issue = session.validateForIssue(now: now);
     if (issue != null) {
@@ -532,9 +576,9 @@ class _ScanQrTabState extends State<_ScanQrTab> {
         final afterXp = afterProfile?.tierExperiencePoints ?? beforeXp;
         final afterTier = WorkoutTier.forXp(afterXp);
         final earnedXp = afterXp - beforeXp;
-        final tierUp = beforeTier.name == afterTier.name
+        final tierUp = beforeTier.displayName == afterTier.displayName
             ? ''
-            : ' · ${afterTier.name} 티어 승급!';
+            : ' · ${afterTier.displayName} 티어 승급!';
         final message = success
             ? '운동 인증 완료 · +$earnedXp XP$tierUp'
             : context.read<AppState>().members.error ?? '인증하지 못했어요.';
@@ -699,7 +743,7 @@ class _QrHistoryTab extends StatelessWidget {
               style: const TextStyle(fontWeight: FontWeight.w800),
             ),
             subtitle: Text(
-              '${session.place}\n${session.resultLabel} · ${session.attendeeIds.length}명 인증 · +${WorkoutTier.xpForSession(session)} XP',
+              '${session.place}\n${session.resultLabel} · ${session.attendeeIds.length}명 출석 확인 · ${host && !session.attendeeIds.contains(session.hostId) ? '참가자 인증 대기' : 'XP 지급 조건 확인됨'}',
             ),
             isThreeLine: true,
             trailing: Chip(label: Text(host ? '주최' : '참가')),
@@ -723,7 +767,7 @@ class _PrototypeNotice extends StatelessWidget {
         borderRadius: BorderRadius.circular(14),
       ),
       child: const Text(
-        '일반 회원의 QR은 서버에 등록된 결과와 대조하며 참가 내역·개인 경험치를 저장해요. DEMO는 기기에만 저장됩니다. QR은 참가 확인용이며 실제 경기 결과를 증명하거나 공개 랭킹을 변경하지 않아요.',
+        'QR 발급만으로 출석이나 XP가 지급되지 않아요. 다른 회원이 QR을 스캔하고 참가 인증을 완료하면 참가자와 주최자의 개인 티어 경험치가 각각 1회 지급돼요. DEMO는 기기에만 저장되며 실제 경기 결과를 증명하거나 공개 랭킹을 변경하지 않아요.',
         style: TextStyle(fontSize: 12),
       ),
     );

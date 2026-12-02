@@ -262,9 +262,11 @@ class MergeInbox extends StatelessWidget {
         padding: const EdgeInsets.all(16),
         children: [
           Text(
-            vm.sharedMode && vm.profile?.isDemo != true
-                ? '공용 서버에 저장된 병합 요청입니다. 새로고침으로 다른 참가자의 응답을 확인해주세요.'
-                : 'DEMO 계정의 요청은 이 기기에만 저장됩니다.',
+            vm.sharedMode
+                ? (vm.profile?.isDemo == true
+                      ? 'DEMO 전용 서버 공간에 저장된 병합 요청입니다. 예시 회원의 수락은 시연용으로 자동 처리됩니다.'
+                      : '공용 서버에 저장된 병합 요청입니다. 새로고침으로 다른 참가자의 응답을 확인해주세요.')
+                : '로컬 DEMO 계정의 요청은 이 기기에만 저장됩니다.',
           ),
           for (final sent in [false, true]) ...[
             const SizedBox(height: 16),
@@ -493,8 +495,8 @@ class RecruitmentMergeActions extends StatelessWidget {
                   ? '참가 취소'
                   : post.attendees.length >= input.maxPeople
                   ? '모집 마감'
-                  : (vm.sharedMode && vm.profile?.isDemo != true
-                        ? '참가하기'
+                  : (vm.sharedMode
+                        ? (vm.profile?.isDemo == true ? '참가하기 (DEMO 서버)' : '참가하기')
                         : '참가하기 (내 기기)'),
             ),
           ),
@@ -513,7 +515,7 @@ class MergeRefreshButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<AppState>().members;
-    if (!vm.sharedMode || vm.profile?.isDemo == true) {
+    if (!vm.sharedMode) {
       return const SizedBox.shrink();
     }
     return IconButton(

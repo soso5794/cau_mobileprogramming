@@ -3,7 +3,18 @@ export const fingerprint=id=>createHash('sha256').update(id).digest('hex');
 const text=(v,n=1000,min=0)=>typeof v==='string'&&v.trim().length>=min&&v.length<=n;
 const integer=(v,min,max)=>Number.isInteger(v)&&v>=min&&v<=max;
 const date=v=>text(v,40,10)&&Number.isFinite(Date.parse(v));
+export function normalizeSportRegistrationOrder(entries) {
+  let next=entries.reduce((max,e)=>Math.max(max,e.registrationOrder??0),0);
+  const used=new Set();
+  return entries.map(e=>{
+    if(e.registrationOrder!=null&&!used.has(e.registrationOrder)) {
+      used.add(e.registrationOrder);return e;
+    }
+    return {...e,registrationOrder:++next};
+  });
+}
 export function sportRankingValid(e,now=Date.now()) {
+  if(e?.registrationOrder!=null&&(!Number.isSafeInteger(e.registrationOrder)||e.registrationOrder<1))return false;
   if(!e||!['basketball','soccer','running'].includes(e.sport)||!text(e.name,30,2)||!Array.isArray(e.memberIds)||e.memberIds.length>100||!e.memberIds.every(x=>text(x,254,1))||new Set(e.memberIds).size!==e.memberIds.length||e.ownerId!=null&&!text(e.ownerId,254,1))return false;
   if(e.sport==='running')return ['five','ten','half','full'].includes(e.distance)&&integer(e.seconds,1,86399)&&date(e.achievedAt)&&Date.parse(e.achievedAt)>=Date.UTC(2000,0,1)&&Date.parse(e.achievedAt)<now+86400000;
   return ['wins','draws','losses','goalsFor','goalsAgainst'].every(k=>integer(e[k],0,9999))&&(e.sport!=='basketball'||e.draws===0);

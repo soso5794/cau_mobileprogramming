@@ -1,3 +1,4 @@
+import 'email_verification.dart';
 import '../group_merge/merge_model.dart';
 import 'package:flutter/foundation.dart';
 
@@ -13,10 +14,33 @@ import '../features/workout_qr_session.dart';
 class MemberController extends ChangeNotifier {
   MemberController(this.repository);
   final MemberRepository repository;
+  bool get emailVerified => repository.emailVerified;
+  Future<EmailChallenge?> requestEmailVerification(
+    String email, {
+    bool forSignup = false,
+  }) async {
+    EmailChallenge? challenge;
+    final ok = await _run(() async {
+      challenge = await repository.requestEmailVerification(
+        email,
+        forSignup: forSignup,
+      );
+    });
+    return ok ? challenge : null;
+  }
+
+  Future<bool> confirmEmailVerification(EmailProof proof) =>
+      _run(() => repository.confirmEmailVerification(proof));
   bool get sharedMode => repository.sharedMode;
   Future<bool> refresh() => _run(repository.refresh);
-  Future<bool> migrateLocalAccount(String email, String password) =>
-      _run(() => repository.migrateLocalAccount(email, password));
+  Future<bool> migrateLocalAccount(
+    String email,
+    String password, {
+    EmailProof? emailProof,
+  }) => _run(
+    () =>
+        repository.migrateLocalAccount(email, password, emailProof: emailProof),
+  );
   Future<bool> importLocalOperations() =>
       _run(repository.importLocalOperations);
   MemberProfile? get profile => repository.current;
@@ -55,6 +79,10 @@ class MemberController extends ChangeNotifier {
       _run(() => repository.createWorkoutQrSession(session));
   Future<bool> confirmWorkoutQrSession(WorkoutQrSession session) =>
       _run(() => repository.confirmWorkoutQrSession(session));
+  Future<bool> simulateDemoQrAttendance(WorkoutQrSession session) =>
+      _run(() => repository.simulateDemoQrAttendance(session));
+  Future<bool> deleteOwnRecruitment(String id) =>
+      _run(() => repository.deleteOwnRecruitment(id));
   Future<bool> changeParticipation(String id, bool join) =>
       _run(() => repository.changeParticipation(id, join));
   Future<bool> requestMerge(MergeCandidate candidate, String terms) =>
@@ -93,12 +121,31 @@ class MemberController extends ChangeNotifier {
     await repository.restore();
     ready = true;
   });
+  Future<bool> checkSignupAvailability(String email, String nickname) =>
+      _run(() => repository.checkSignupAvailability(email, nickname));
+
+  void clearError() {
+    if (error == null && errorField == null) return;
+    error = null;
+    errorField = null;
+    if (!_disposed) notifyListeners();
+  }
+
   Future<bool> signUp(
     String name,
     String email,
     String password,
-    bool agreed,
-  ) => _run(() => repository.signUp(name, email, password, agreed));
+    bool agreed, {
+    EmailProof? emailProof,
+  }) => _run(
+    () => repository.signUp(
+      name,
+      email,
+      password,
+      agreed,
+      emailProof: emailProof,
+    ),
+  );
   Future<bool> login(String email, String password, bool remember) =>
       _run(() => repository.login(email, password, remember));
   Future<bool> useDemo(String id) => _run(() => repository.useDemo(id));
@@ -151,6 +198,9 @@ class MemberController extends ChangeNotifier {
         final p = profile;
         if (p == null || p.id != ownerId) {
           throw const MemberFailure('계정이 바뀌었어요. 캘린더를 다시 열어주세요.');
+        }
+        if (p.events.any((e) => e.id == id && e.isRecruitment)) {
+          throw const MemberFailure('모집에 연결된 일정은 모집 상세에서 참가 취소·삭제해주세요.');
         }
         await repository.save(
           p.copyWith(events: p.events.where((e) => e.id != id).toList()),

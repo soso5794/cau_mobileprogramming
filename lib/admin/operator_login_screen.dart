@@ -1,3 +1,5 @@
+import '../shared/app_mode.dart';
+import '../shared/local_services.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -60,7 +62,10 @@ class _OperatorLoginScreenState extends State<OperatorLoginScreen> {
           MemberError(vm),
           const SizedBox(height: 12),
           const Text(
-            '로그인 정보는 프로젝트의 server/.operator-login.txt에서 확인할 수 있습니다. 운영자 로그인은 앱 재시작 시 다시 필요합니다.',
+            useServer
+                ? '로그인 정보는 프로젝트의 server/.operator-login.txt에서 확인할 수 있습니다. 운영자 로그인은 앱 재시작 시 다시 필요합니다.'
+                // 로컬 시연 모드: 서버가 없으므로 시연용 비밀번호를 안내한다. (--dart-define=OPERATOR_PASSWORD로 변경 가능)
+                : '로컬 시연 모드 운영자 비밀번호: ${LocalAdminGateway.defaultPassword}\n(빌드할 때 OPERATOR_PASSWORD로 바꿀 수 있어요.) 운영자 로그인은 앱 재시작 시 다시 필요합니다.',
           ),
         ],
       ),

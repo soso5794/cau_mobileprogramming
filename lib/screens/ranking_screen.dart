@@ -7,6 +7,7 @@ import '../ranking/ranking_data.dart';
 import '../ranking/ranking_widgets.dart';
 import '../ranking/ranking_header.dart';
 import '../theme/app_theme.dart';
+import 'home_shell.dart';
 
 enum _RankingPage {
   basketball(RankingSport.basketball),
@@ -198,80 +199,85 @@ class _RankingPagerState extends State<_RankingPager>
   @override
   Widget build(BuildContext context) {
     final busy = context.watch<AppState>().members.busy;
-    return PageStorage(
-      bucket: _scrollStorage,
-      child: ScrollConfiguration(
-        behavior: ScrollConfiguration.of(context).copyWith(
-          dragDevices: {
-            ...ScrollConfiguration.of(context).dragDevices,
-            PointerDeviceKind.mouse,
-          },
-        ),
-        child: LayoutBuilder(
-          builder: (context, constraints) => Column(
-            children: [
-              Center(
-                heightFactor: 1,
-                child: ConstrainedBox(
-                  key: const Key('ranking-header-viewport'),
-                  constraints: BoxConstraints(
-                    maxWidth: 850,
-                    maxHeight: constraints.maxHeight * .45,
-                  ),
-                  child: SingleChildScrollView(
-                    key: const PageStorageKey('ranking-header-scroll'),
-                    primary: false,
-                    child: AnimatedBuilder(
-                      animation: _headerAnimation,
-                      builder: (context, _) => RankingHeader(
-                        sport: _current.sport,
-                        distance: _visibleDistance,
-                        sportPosition: _sportSelection.value,
-                        distancePosition: _distanceSelection.value,
-                        runningVisibility: _runningVisibility.value,
-                        onRefresh: _loading || busy ? null : _refresh,
-                        onSportSelected: _selectSport,
-                        onDistanceSelected: _selectDistance,
+    return Scaffold(
+      appBar: HomeAppBar(
+        index: 3,
+        onRankingRefresh: _loading || busy ? null : _refresh,
+      ),
+      body: PageStorage(
+        bucket: _scrollStorage,
+        child: ScrollConfiguration(
+          behavior: ScrollConfiguration.of(context).copyWith(
+            dragDevices: {
+              ...ScrollConfiguration.of(context).dragDevices,
+              PointerDeviceKind.mouse,
+            },
+          ),
+          child: LayoutBuilder(
+            builder: (context, constraints) => Column(
+              children: [
+                Center(
+                  heightFactor: 1,
+                  child: ConstrainedBox(
+                    key: const Key('ranking-header-viewport'),
+                    constraints: BoxConstraints(
+                      maxWidth: 850,
+                      maxHeight: constraints.maxHeight * .45,
+                    ),
+                    child: SingleChildScrollView(
+                      key: const PageStorageKey('ranking-header-scroll'),
+                      primary: false,
+                      child: AnimatedBuilder(
+                        animation: _headerAnimation,
+                        builder: (context, _) => RankingHeader(
+                          sport: _current.sport,
+                          distance: _visibleDistance,
+                          sportPosition: _sportSelection.value,
+                          distancePosition: _distanceSelection.value,
+                          runningVisibility: _runningVisibility.value,
+                          onSportSelected: _selectSport,
+                          onDistanceSelected: _selectDistance,
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
-              Expanded(
-                child: PageView.builder(
-                  key: const Key('ranking-pages'),
-                  controller: _pages,
-                  itemCount: _RankingPage.values.length,
-                  onPageChanged: (index) {
-                    setState(() {
-                      _current = _RankingPage.values[index];
-                      if (_current.sport == RankingSport.running) {
-                        _lastRunning = _current;
+                Expanded(
+                  child: PageView.builder(
+                    key: const Key('ranking-pages'),
+                    controller: _pages,
+                    itemCount: _RankingPage.values.length,
+                    onPageChanged: (index) {
+                      setState(() {
+                        _current = _RankingPage.values[index];
+                        if (_current.sport == RankingSport.running) {
+                          _lastRunning = _current;
+                        }
+                      });
+                      if (MediaQuery.disableAnimationsOf(context)) {
+                        _showSelection(_current, animate: false);
                       }
-                    });
-                    if (MediaQuery.disableAnimationsOf(context)) {
-                      _showSelection(_current, animate: false);
-                    }
-                  },
-                  itemBuilder: (context, index) {
-                    final page = _RankingPage.values[index];
-                    return ExcludeFocus(
-                      excluding: page != _current,
-                      child: ExcludeSemantics(
+                    },
+                    itemBuilder: (context, index) {
+                      final page = _RankingPage.values[index];
+                      return ExcludeFocus(
                         excluding: page != _current,
-                        child: _RankingPanel(
-                          key: ValueKey(page),
-                          page: page,
-                          loading: _loading,
-                          error: _error,
-                          onRefresh: _refresh,
+                        child: ExcludeSemantics(
+                          excluding: page != _current,
+                          child: _RankingPanel(
+                            key: ValueKey(page),
+                            page: page,
+                            loading: _loading,
+                            error: _error,
+                            onRefresh: _refresh,
+                          ),
                         ),
-                      ),
-                    );
-                  },
+                      );
+                    },
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -344,6 +350,12 @@ class _RankingPanel extends StatelessWidget {
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(18, 8, 18, 28),
             children: [
+              PersonalRankingSummary(
+                sport: _sport,
+                mine: mine,
+                pending: pending,
+              ),
+              const SizedBox(height: 12),
               if (_loading)
                 const Padding(
                   padding: EdgeInsets.symmetric(vertical: 12),
@@ -371,39 +383,11 @@ class _RankingPanel extends StatelessWidget {
                     ),
                   ),
                 ),
-              const SizedBox(height: 16),
               SectionCard(
+                key: const Key('ranking-overview'),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Wrap(
-                      alignment: WrapAlignment.spaceBetween,
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        Text(
-                          running
-                              ? '${_distance.label} 개인 랭킹'
-                              : '${_sport.label} 팀 랭킹',
-                          key: const Key('ranking-title'),
-                          style: Theme.of(context).textTheme.titleLarge
-                              ?.copyWith(fontWeight: FontWeight.w900),
-                        ),
-                        Text(
-                          rows.isEmpty
-                              ? '운영자 입력 성적'
-                              : rows.every((r) => r.entry.isDemo)
-                              ? '예시 데이터'
-                              : rows.any((r) => r.entry.isDemo)
-                              ? '예시 · 운영자 입력'
-                              : '운영자 입력 성적',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: scheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
-                    ),
                     Wrap(
                       alignment: WrapAlignment.spaceBetween,
                       crossAxisAlignment: WrapCrossAlignment.center,
@@ -438,27 +422,21 @@ class _RankingPanel extends StatelessWidget {
                       ),
                     if (rows.isNotEmpty)
                       RankingPodium(
-                        rows: rows.take(3).toList(),
+                        rows: rows.where((row) => row.rank <= 3).toList(),
                         accountId: profile?.id,
                       ),
                   ],
                 ),
               ),
-              if (rows.length > 3) ...[
+              if (rows.any((row) => row.rank > 3)) ...[
                 const SizedBox(height: 16),
                 SectionCard(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Text(
-                        '나머지 순위',
-                        style: Theme.of(context).textTheme.titleMedium
-                            ?.copyWith(fontWeight: FontWeight.w900),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
                         running
-                            ? '러너 · 달성일 · 최고 기록'
+                            ? '러너 · 평균 페이스 · 최고 기록'
                             : _sport == RankingSport.basketball
                             ? '팀 · 승·패 · 승률'
                             : '팀 · 승·무·패 · 승점',
@@ -468,7 +446,7 @@ class _RankingPanel extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 12),
-                      for (final row in rows.skip(3))
+                      for (final row in rows.where((row) => row.rank > 3))
                         SportRankingRow(
                           row: row,
                           mine: row.entry.belongsTo(profile?.id),
@@ -477,43 +455,6 @@ class _RankingPanel extends StatelessWidget {
                   ),
                 ),
               ],
-              const SizedBox(height: 16),
-              SectionCard(
-                color: scheme.primaryContainer,
-                child: DefaultTextStyle.merge(
-                  style: TextStyle(color: scheme.onPrimaryContainer),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text(
-                        running ? '내 순위' : '내 팀 순위',
-                        key: const Key('ranking-mine-title'),
-                        style: const TextStyle(fontWeight: FontWeight.bold),
-                      ),
-                      const SizedBox(height: 8),
-                      if (mine.isEmpty && pending.isEmpty)
-                        Text(
-                          running
-                              ? '이 거리에서 내 계정에 연결된 완주 기록이 없어요.'
-                              : '내 계정에 연결된 팀 성적이 없어요.',
-                        ),
-                      for (final row in mine)
-                        Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 6),
-                          child: Text(
-                            '${row.rankLabel} · ${row.entry.name}\n${row.entry.valueLabel} · ${row.entry.detailLabel}${row.entry.isDemo ? '\n예시 데이터' : ''}',
-                            key: Key('ranking-mine-${row.entry.id}'),
-                            style: const TextStyle(fontWeight: FontWeight.w700),
-                          ),
-                        ),
-                      for (final entry in pending)
-                        Text(
-                          '${entry.name} · 집계 대기\n${entry.detailLabel}${_sport == RankingSport.basketball ? '\n최소 5경기부터 순위에 포함돼요.' : '\n첫 경기 성적이 등록되면 표시돼요.'}',
-                        ),
-                    ],
-                  ),
-                ),
-              ),
               const SizedBox(height: 16),
               Text(
                 '예시 또는 운영자가 입력한 성적을 집계합니다. 이 기기의 저장 데이터를 사용하며, 경기 결과·GPS 기록을 자동 수집하지 않습니다.',

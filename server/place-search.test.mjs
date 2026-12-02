@@ -9,7 +9,7 @@ async function fixture(t, placeSearch) {
   const url=`http://127.0.0.1:${server.address().port}/api/places/search`;
   return {url,post:query=>fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query})})};
 }
-test('place search independent of OpenAI, validates and normalizes provider results', async t=>{
+test('place search independent of AI provider, validates and normalizes provider results', async t=>{
   const search=createPlaceSearch({apiKey:'mock-key',fetchImpl:async url=>{
     assert.equal(url.origin,'https://api.geoapify.com');
     assert.equal(url.searchParams.get('text'),'중앙대학교');

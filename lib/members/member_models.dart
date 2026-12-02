@@ -4,6 +4,8 @@ import '../calendar/workout_event.dart';
 const memberSports = ['농구', '런닝', '축구'];
 const notificationLabels = <String, String>{
   'nearby': '내 근처 모집글',
+  'recruitment': '내 모집글 참가·취소',
+  'merge': '모임 병합 요청·상태 변경',
   'team': '팀·크루 소식',
   'schedule': '다가오는 일정',
   'application': '가입신청 결과',

@@ -18,7 +18,7 @@
 
 1. **기존 계정이 남아 있는 원래 브라우저/프로필과 주소(`http://localhost:7363`)**에서 새 앱을 실행합니다.
 2. 로그인 화면에 기존 이메일·비밀번호를 입력합니다.
-3. **기존 기기 계정 공용 서버로 이전** → 확인. 기존 비밀번호를 기기에서 검증하고 프로필·설문·일정을 서버로 복사합니다. 로컬 원본은 변경하지 않습니다.
+3. **기존 기기 계정 공용 서버로 이전** → 해당 이메일로 인증번호 받기 → 인증하고 계속. 기존 비밀번호를 기기에서 검증하고 프로필·설문·일정을 서버로 복사합니다. 로컬 원본은 변경하지 않습니다.
 4. 이후 팀원용 공용 주소에서도 같은 이메일·비밀번호로 로그인합니다.
 5. 서버에 같은 이메일/닉네임이 있으면 덮어쓰지 않습니다. 이미 가입된 계정은 로그인/비밀번호 재설정을 이용합니다. 계정 병합은 지원하지 않습니다.
 6. 운영 데이터는 기존 공용 DB를 재사용하면 유지됩니다. 기기 내 운영 데이터를 새 공용 DB로 옮기는 관리 UI는 이번 브랜치에 포함하지 않았습니다.
@@ -33,7 +33,7 @@ Node 24 이상, Flutter가 필요합니다.
 ```sh
 cd server
 npm ci
-# .env가 없을 때만 생성. 이미 설정한 SMTP/OpenAI 값을 덮어쓰지 마세요.
+# .env가 없을 때만 생성. 이미 설정한 SMTP/OpenRouter 값을 덮어쓰지 마세요.
 cp -n .env.example .env
 # 기존 .operator-account.json이 없다면 한 번만 실행
 npm run create-operator
@@ -43,7 +43,7 @@ npm start
 다른 터미널, 저장소 루트:
 
 ```sh
-bash tool/run_web.sh
+bash tool/run_web.sh --dart-define=USE_SERVER=true
 # 일반 Chrome의 원래 프로필에서 http://localhost:7363
 ```
 
@@ -51,6 +51,7 @@ bash tool/run_web.sh
 
 ```sh
 flutter run -d web-server --web-hostname localhost --web-port 7363 \
+  --dart-define=USE_SERVER=true \
   --dart-define=ACCOUNT_BASE_URL=https://팀서버주소
 ```
 
@@ -85,19 +86,19 @@ Docker 준비(저장소 루트에서 실행):
 bash tool/build_shared_web.sh
 docker build -f server/Dockerfile -t exercise-assist-team .
 # 서버 환경변수 파일/비밀 설정과 /data 영구 볼륨을 연결해 실행.
-# PUBLIC_URL, OPERATOR_PASSWORD, SMTP_* 및 필요한 OPENAI_*를 서버에만 설정.
+# PUBLIC_URL, OPERATOR_PASSWORD, SMTP_* 및 필요한 OPENROUTER_*를 서버에만 설정.
 ```
 
 Docker 이미지는 `.env`, 운영자 파일, 실제 DB를 포함하지 않습니다. `OPERATOR_PASSWORD` 또는 서버 전용 운영자 파일을 별도로 전달해야 합니다. `/data`는 Node 사용자(uid 1000)가 쓸 수 있어야 합니다. 클라우드 계정·도메인·비용이 정해지기 전까지 배포된 외부 URL은 없습니다.
 
 ## 남아 있는 범위
 
-- 가입 단계 이메일 소유 인증은 아직 없음. 비밀번호 재설정에서 이메일 소유 확인. 계정 이전도 기존 로컬 비밀번호 검증이며 이메일 소유 인증과 다름.
+- 이 브랜치는 신규 가입·기존 로컬 계정 이전에 이메일 인증을 요구합니다. 기존 서버 회원은 로그인·데이터를 유지하고 내정보에서 인증을 추가합니다. [이메일 인증 안내](EMAIL_VERIFICATION.md)
 - 운영자의 랭킹 수동 관리와 모집글 공유까지 구현. 실제 참가 신청·정원 동시 처리·실시간 채팅·자동 매칭은 별도 개발.
 - 화면 자동 푸시 동기화는 없음. 로그인·저장·새로고침 때 최신 데이터 조회.
 - 운영 로그는 운영 콘텐츠 변경 최근 100건이며, 보안 감사 로그 전체를 대체하지 않음.
 - SMTP 코드는 서버 메모리에 10분 보관. 서버 재시작 시 새 인증번호 요청 필요.
 - 로그인/가입 요청은 서버 전체 분당 60회 제한. 팀 프로토타입 범위이며 공개 서비스용 개인별 제한·계정 복구·백업 자동화는 추가 필요.
-- OpenAI 실제 응답은 키 설정 후 검증 필요. 공용 계정 로그인 후 사용하며, 회원정보를 자동 전송하지 않음.
+- OpenRouter 실제 응답은 키 설정 후 검증 필요. 공용 계정 로그인 후 사용하며, 회원정보를 자동 전송하지 않음.
 
 기술 참고: [Node SQLite 공식 문서](https://nodejs.org/docs/latest-v24.x/api/sqlite.html).

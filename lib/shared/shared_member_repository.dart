@@ -1,3 +1,4 @@
+import '../members/email_verification.dart';
 import 'dart:convert';
 import '../group_merge/merge_model.dart';
 import '../members/member_repository.dart';
@@ -22,11 +23,66 @@ class SharedMemberRepository extends MemberRepository {
   final MemberStore sessionStore;
   final SharedApi api;
   String? _token;
+  String? _selectedDemoPersonaId;
   List<MemberProfile> _matches = [];
   @override
-  List<MemberProfile> get matchingProfiles =>
-      _demo ? super.matchingProfiles : List.unmodifiable(_matches);
+  List<MemberProfile> get matchingProfiles {
+    // The shared DEMO workspace uses real server-issued sessions, while the
+    // built-in sample profiles remain public matching candidates for both
+    // real members and DEMO visitors.
+    final all = <String, MemberProfile>{
+      for (final p in MemberRepository.demoProfiles)
+        p.id: MemberProfile.fromJson({...p.toJson(), 'email': ''}),
+      for (final p in _matches) p.id: p,
+      if (_demo)
+        for (final p in super.matchingProfiles) p.id: p,
+    };
+    all.remove(_current?.id);
+    if (_current?.isDemo == true) {
+      all.remove(_selectedDemoPersonaId);
+      all.removeWhere(
+        (_, profile) =>
+            profile.isDemo && profile.nickname == _current?.nickname,
+      );
+    }
+    return List.unmodifiable(all.values);
+  }
+
   bool _demo = false, _operator = false;
+  bool _emailVerified = false;
+  @override
+  bool get emailVerified => !_demo && _current != null && _emailVerified;
+  @override
+  Future<EmailChallenge> requestEmailVerification(
+    String email, {
+    bool forSignup = false,
+  }) async {
+    final error = MemberValidation.email(email);
+    if (error != null) throw MemberFailure(error);
+    final data = await api.call('email-request', {
+      'email': email,
+      if (forSignup) 'purpose': 'signup',
+    });
+    return EmailChallenge(
+      data['challengeId'] as String,
+      data['expiresInSeconds'] as int,
+      data['retryAfterSeconds'] as int,
+    );
+  }
+
+  Map<String, String> _proof(String email, EmailProof? proof) {
+    if (proof == null ||
+        proof.email != MemberValidation.normalizeEmail(email)) {
+      throw const MemberFailure('현재 이메일로 인증번호를 받아 입력해주세요.');
+    }
+    return proof.toJson();
+  }
+
+  @override
+  Future<void> confirmEmailVerification(EmailProof proof) async {
+    await _action('email-confirm', _proof(current?.email ?? '', proof));
+  }
+
   MemberProfile? _current;
   List<MemberProfile> _members = [];
   Map<String, int> _versions = {};
@@ -62,7 +118,16 @@ class SharedMemberRepository extends MemberRepository {
     _matches = (data['matchingProfiles'] as List? ?? [])
         .map((p) => MemberProfile.fromJson(Map<String, dynamic>.from(p as Map)))
         .toList();
+    _emailVerified = data['emailVerified'] == true;
     _current = profile;
+    if (data['role'] == 'demo') {
+      _selectedDemoPersonaId = MemberRepository.demoProfiles
+          .where((p) => p.nickname == profile.nickname)
+          .firstOrNull
+          ?.id;
+    } else {
+      _selectedDemoPersonaId = null;
+    }
     _members = members;
     _versions = versions;
     _sharedOperations = ops;
@@ -105,12 +170,28 @@ class SharedMemberRepository extends MemberRepository {
   }
 
   @override
+  Future<void> checkSignupAvailability(String email, String nickname) async {
+    final emailError = MemberValidation.email(email);
+    if (emailError != null) throw MemberFailure(emailError, field: 'email');
+    final nameError = MemberValidation.nickname(nickname);
+    if (nameError != null) throw MemberFailure(nameError, field: 'nickname');
+    final result = await api.call('signup-check', {
+      'email': email,
+      'nickname': nickname.trim(),
+    });
+    if (result['available'] != true) {
+      throw const MemberFailure('중복 확인 결과를 받지 못했어요. 다시 시도해주세요.');
+    }
+  }
+
+  @override
   Future<void> signUp(
     String nickname,
     String email,
     String password,
-    bool agreed,
-  ) async {
+    bool agreed, {
+    EmailProof? emailProof,
+  }) async {
     final error =
         MemberValidation.nickname(nickname) ??
         MemberValidation.email(email) ??
@@ -123,13 +204,18 @@ class SharedMemberRepository extends MemberRepository {
         'email': email,
         'password': password,
         'agreed': agreed,
+        ..._proof(email, emailProof),
       }),
       true,
     );
   }
 
   @override
-  Future<void> migrateLocalAccount(String email, String password) async {
+  Future<void> migrateLocalAccount(
+    String email,
+    String password, {
+    EmailProof? emailProof,
+  }) async {
     final id = MemberValidation.normalizeEmail(email);
     if (id == operatorEmail) {
       throw const MemberFailure('운영자는 공용 서버 로그인으로 접속해주세요.');
@@ -157,6 +243,7 @@ class SharedMemberRepository extends MemberRepository {
         'password': password,
         'agreed': true,
         'profile': profile.toJson(),
+        ..._proof(profile.email, emailProof),
       }),
       true,
     );
@@ -195,12 +282,19 @@ class SharedMemberRepository extends MemberRepository {
       login(operatorEmail, password, false);
   @override
   Future<void> useDemo(String id) async {
+    final persona = MemberRepository.demoProfiles
+        .where((p) => p.id == id)
+        .firstOrNull;
+    if (persona == null) throw const MemberFailure('데모 계정을 선택해주세요.');
+    _selectedDemoPersonaId = id;
     if (_token != null) await logout();
-    await super.restore();
-    await super.useDemo(id);
-    _demo = true;
-    _token = null;
-    ApiSession.token = null;
+    // A shared DEMO visit gets its own server account, token, operations
+    // workspace and seeded example groups. No password or personal email is
+    // required; the server forces the DEMO role and permissions.
+    await _accept(
+      await api.call('demo-start', {'profile': persona.toJson()}),
+      true,
+    );
   }
 
   Future<void> _write(Map<String, dynamic> data) async {
@@ -297,6 +391,12 @@ class SharedMemberRepository extends MemberRepository {
   }
 
   @override
+  Future<void> deleteOwnRecruitment(String postId) async {
+    if (_demo) return super.deleteOwnRecruitment(postId);
+    await _action('delete-own-post', {'postId': postId});
+  }
+
+  @override
   Future<void> changeParticipation(String postId, bool join) async {
     if (_demo) return super.changeParticipation(postId, join);
     await _action('participate', {'postId': postId, 'join': join});
@@ -340,6 +440,17 @@ class SharedMemberRepository extends MemberRepository {
   }
 
   @override
+  Future<void> simulateDemoQrAttendance(WorkoutQrSession session) async {
+    if (_token == null || current?.isDemo != true || _current?.isDemo != true) {
+      throw const MemberFailure('공용 서버 DEMO 계정에서만 사용할 수 있어요.');
+    }
+    if (session.hostId != current?.id) {
+      throw const MemberFailure('본인 명의로 발급한 DEMO QR만 시뮬레이션할 수 있어요.');
+    }
+    await _action('qr-demo-confirm', {'session': session.toJson()});
+  }
+
+  @override
   Future<void> confirmWorkoutQrSession(WorkoutQrSession session) async {
     if (_demo) {
       await super.confirmWorkoutQrSession(session);
@@ -371,6 +482,7 @@ class SharedMemberRepository extends MemberRepository {
     _token = null;
     ApiSession.token = null;
     _current = null;
+    _selectedDemoPersonaId = null;
     sessionId = null;
     _operator = false;
     _members = [];
@@ -393,6 +505,7 @@ class SharedMemberRepository extends MemberRepository {
     _token = null;
     ApiSession.token = null;
     _current = null;
+    _selectedDemoPersonaId = null;
     sessionId = null;
     _operator = false;
     _members = [];

@@ -23,9 +23,11 @@ class FixtureWeatherService implements WeatherService {
   Future<WeatherForecast> fetch(WeatherPlace place) async {
     requested.add(place);
     return WeatherForecast.fromJson(
-      weatherFixture(),
+      weatherFixture(
+        at: DateTime.now().toUtc().subtract(const Duration(hours: 24)),
+      ),
       place: place,
-      fetchedAt: DateTime.utc(2026, 11, 20, 3, 15),
+      fetchedAt: DateTime.now().toUtc(),
     );
   }
 

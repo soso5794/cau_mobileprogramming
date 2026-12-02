@@ -1,3 +1,5 @@
+import '../shared/app_mode.dart';
+import '../shared/local_services.dart';
 import 'dart:convert';
 import '../shared/shared_api.dart';
 import 'package:http/http.dart' as http;
@@ -6,14 +8,18 @@ import 'recruitment_location.dart';
 class PlaceSearchService {
   PlaceSearchService({http.Client? client, Uri? baseUrl})
     : _client = client ?? http.Client(),
-      _base = baseUrl ?? accountBaseUrl();
+      _base = baseUrl ?? accountBaseUrl(),
+      // 로컬 모드: 서버(Geoapify) 대신 앱 안의 장소 목록에서 찾는다. (테스트처럼 client를 넣으면 서버 경로)
+      _local = !useServer && client == null && baseUrl == null;
   final http.Client _client;
   final Uri _base;
+  final bool _local;
   Future<List<RecruitmentLocation>> search(String query) async {
     final q = query.trim();
     if (q.length < 2 || q.length > 120) {
       throw const PlaceSearchFailure('검색어를 2~120자로 입력해주세요.');
     }
+    if (_local) return localPlaceSearch(q);
     try {
       final response = await _client
           .post(

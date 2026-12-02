@@ -7,6 +7,7 @@ abstract final class AppRoutes {
   static const onboarding = '/onboarding';
   static const editProfile = '/me/edit';
   static const settings = '/me/settings';
+  static const notificationInbox = '/me/inbox';
   static const notifications = '/me/settings/notifications';
   static const teams = '/me/teams';
   static const applications = '/me/applications';
@@ -85,6 +86,7 @@ abstract final class AppRoutes {
       editProfile,
       settings,
       notifications,
+      notificationInbox,
       teams,
       applications,
     ];

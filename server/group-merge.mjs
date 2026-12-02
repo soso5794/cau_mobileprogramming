@@ -62,6 +62,14 @@ export function expireMergeRequests(ops, now) {
 
 export function applyGroupAction(ops, action, data, account, now, fail) {
   expireMergeRequests(ops, now);
+  if (action === 'delete-own-post') {
+    const p = ops.posts.find(p => p.id === data.postId);
+    if (!p || p.isDemo || p.merged || !p.recruitmentInput) fail('POST_DELETE_UNAVAILABLE', 409);
+    if (p.authorId !== account.id) fail('FORBIDDEN', 403);
+    ops.posts = ops.posts.filter(post => post.id !== p.id);
+    expireMergeRequests(ops, now);
+    return;
+  }
   if (action === 'participate') {
     const p = ops.posts.find(p => p.id === data.postId), i = p?.recruitmentInput;
     if (typeof data.join !== 'boolean' || !p || p.isDemo || p.merged || !p.authorId || !i || Date.parse(i.start) <= now) fail('POST_UNAVAILABLE');
@@ -86,9 +94,29 @@ export function applyGroupAction(ops, action, data, account, now, fail) {
     // Preserve all pending requests; retain a bounded history of terminal ones.
     ops.mergeRequests = [...ops.mergeRequests.filter(r => r.state === 'pending'), ...ops.mergeRequests.filter(r => r.state !== 'pending').slice(0, 500)];
     if (ops.mergeRequests.filter(r => r.state === 'pending').length >= 1000) fail('LIMIT_REACHED', 409);
-    ops.mergeRequests.unshift({id: 'merge-' + randomBytes(12).toString('hex'), postIds: data.postIds,
-      fingerprint: c.fingerprint, initiator: account.id, requiredIds: c.members, approvedIds: [account.id],
-      terms: data.terms.trim(), revision: 1, state: 'pending'});
+    const request = {id: 'merge-' + randomBytes(12).toString('hex'), postIds: data.postIds,
+      fingerprint: c.fingerprint, initiator: account.id,
+      requiredIds: account.role === 'demo' ? [account.id] : c.members,
+      approvedIds: [account.id], terms: data.terms.trim(), revision: 1, state: 'pending'};
+    if (account.role === 'demo') {
+      // Each DEMO visitor has an isolated workspace. Synthetic example authors
+      // cannot sign in to approve, so their consent is simulated only inside
+      // that visitor's sandbox. Real members still require every real attendee.
+      const input = {...c.input, details: request.terms};
+      const merged = makeRecruitment(input, {
+        title: `${input.sport} DEMO 병합 체험 모임`,
+        body: request.terms || '예시 회원의 시연 동의가 처리된 병합 모임입니다.',
+        conditions: [],
+      }, {id: account.id});
+      if (!merged) fail('INVALID_MERGE');
+      merged.id = 'demo-merged-' + randomBytes(10).toString('hex');
+      merged.merged = true;
+      merged.participantIds = c.members.filter(id => id !== account.id);
+      merged.people = `${c.members.length}/${input.maxPeople}명`;
+      request.state = 'completed';
+      ops.posts = [merged, ...ops.posts.filter(p => !data.postIds.includes(p.id))];
+    }
+    ops.mergeRequests.unshift(request);
     return;
   }
   const r = ops.mergeRequests.find(r => r.id === data.requestId);

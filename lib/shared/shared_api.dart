@@ -19,7 +19,16 @@ Uri accountBaseUrl() {
 }
 
 class SharedApiFailure extends MemberFailure {
-  const SharedApiFailure(super.message, this.code);
+  const SharedApiFailure(super.message, this.code)
+    : super(
+        field: code == 'NICKNAME_TAKEN'
+            ? 'nickname'
+            : (code == 'ACCOUNT_EXISTS' ||
+                  code == 'RESERVED_EMAIL' ||
+                  code == 'INVALID_EMAIL')
+            ? 'email'
+            : null,
+      );
   final String code;
 }
 
@@ -62,6 +71,8 @@ class SharedApi {
           'MERGE_STALE' => '모집 인원·조건이 변경되었거나 요청이 종료됐어요. 새로고침 후 다시 확인해주세요.',
           'MERGE_DUPLICATE' => '같은 모임에 진행 중인 병합 요청이 있어요.',
           'POST_UNAVAILABLE' => '참가 가능한 모집글이 아니거나 운동 시간이 지났어요.',
+          'POST_DELETE_UNAVAILABLE' =>
+            '이미 삭제되었거나 병합 확정된 모집글이에요. 새로고침 후 확인해주세요.',
           'POST_FULL' => '모집 인원이 가득 찼어요.',
           'INVALID_MERGE' => '병합 조건과 제안 내용을 확인해주세요.',
           'INVALID_QR' =>
@@ -71,10 +82,17 @@ class SharedApi {
             '서버에 운영 데이터가 이미 있어요. 덮어쓰지 않았습니다. 필요한 항목만 운영 관리에서 추가해주세요.',
           'ACCOUNT_EXISTS' => '이미 공용 서버에 가입된 이메일입니다. 로그인 또는 비밀번호 재설정을 이용해주세요.',
           'NICKNAME_TAKEN' => '이미 사용 중인 닉네임입니다.',
+          'LINKED_EVENT_READ_ONLY' => '모집에 연결된 일정은 모집 상세에서 관리해주세요.',
           'CONFLICT' => '다른 기기에서 변경됐어요. 편집창을 닫고 공용 데이터 새로고침 후 다시 수정해주세요.',
           'FORBIDDEN' => '이 작업에 필요한 권한이 없어요.',
           'MAIL_NOT_CONFIGURED' => '서버의 인증메일 발송 설정이 필요해요.',
           'MAIL_DELIVERY_FAILED' => '메일을 발송하지 못했어요. 잠시 후 다시 요청해주세요.',
+          'EMAIL_INVALID_OR_EXPIRED' =>
+            '이메일 인증번호가 틀렸거나 만료·사용됐어요. 5회 틀리면 새 번호를 요청해주세요.',
+          'EMAIL_RATE_LIMITED' =>
+            '인증메일은 60초 후 재전송할 수 있어요. 반복 요청이 많으면 1시간 뒤 다시 시도해주세요.',
+          'INVALID_EMAIL' ||
+          'RESERVED_EMAIL' => '인증메일을 받을 수 있는 일반 이메일 주소를 입력해주세요.',
           'RESET_INVALID_OR_EXPIRED' => '인증번호가 틀렸거나 만료·사용됐어요. 새 번호를 요청해주세요.',
           'RESET_RATE_LIMITED' || 'RATE_LIMITED' => '요청이 많아요. 잠시 후 다시 시도해주세요.',
           'OPERATOR_RESET_DISABLED' => '운영자 비밀번호는 서버 담당자가 관리합니다.',

@@ -2,7 +2,7 @@ export class PlaceSearchError extends Error {
   constructor(status, code) { super(code); this.status = status; }
 }
 
-// The Geoapify key remains on the local Node server, independent of OpenAI.
+// The Geoapify key remains on the local Node server, independent of the AI provider.
 export function createPlaceSearch({apiKey = process.env.GEOAPIFY_API_KEY || '', fetchImpl = fetch} = {}) {
   let active = 0, used = 0, windowStart = Date.now();
   return async function search(data) {

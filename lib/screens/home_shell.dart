@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../models/app_state.dart';
 import '../routing/app_routes.dart';
+import '../notifications/notification_screen.dart';
 
 /// 앱 전체에서 유지되는 5개 기본 탭: 홈·커뮤니티·지도·랭킹·내정보.
 class HomeShell extends StatelessWidget {
@@ -42,9 +43,7 @@ class HomeShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final app = context.watch<AppState>();
     final index = navigationShell.currentIndex;
-    final isDark = app.themeMode == ThemeMode.dark;
     final currentPath = GoRouter.of(
       context,
     ).routeInformationProvider.value.uri.path;
@@ -56,66 +55,8 @@ class HomeShell extends StatelessWidget {
     ].contains(currentPath);
 
     return Scaffold(
-      appBar: isFeaturePage
-          ? null
-          : AppBar(
-              title: Text(
-                _titles[index],
-                style: const TextStyle(fontWeight: FontWeight.w900),
-              ),
-              centerTitle: false,
-              backgroundColor: Colors.transparent,
-              scrolledUnderElevation: 0,
-              actions: [
-                if (app.members.sharedMode &&
-                    app.members.profile?.isDemo != true)
-                  IconButton(
-                    tooltip: '공용 데이터 새로고침',
-                    onPressed: app.members.busy
-                        ? null
-                        : () async {
-                            final ok = await app.members.refresh();
-                            if (!ok && context.mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text(
-                                    app.members.error ?? '새로고침에 실패했어요.',
-                                  ),
-                                ),
-                              );
-                            }
-                          },
-                    icon: const Icon(Icons.refresh),
-                  ),
-                if (index == 0)
-                  IconButton(
-                    tooltip: '실시간 운동 날씨',
-                    onPressed: () => context.go(AppRoutes.weatherPage),
-                    icon: const Icon(Icons.cloud_outlined),
-                  ),
-                if (app.members.profile?.isDemo == true)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 6),
-                    child: Text('DEMO'),
-                  ),
-                if (index == 4)
-                  IconButton(
-                    tooltip: '설정',
-                    onPressed: () => context.push(AppRoutes.settings),
-                    icon: const Icon(Icons.settings_outlined),
-                  ),
-                IconButton(
-                  tooltip: isDark ? '라이트 모드' : '다크 모드',
-                  icon: Icon(
-                    isDark
-                        ? Icons.light_mode_outlined
-                        : Icons.dark_mode_outlined,
-                  ),
-                  onPressed: () => context.read<AppState>().toggleTheme(),
-                ),
-                const SizedBox(width: 5),
-              ],
-            ),
+      // Ranking owns its app bar to share the page's refresh state.
+      appBar: isFeaturePage || index == 3 ? null : HomeAppBar(index: index),
       body: navigationShell,
       bottomNavigationBar: NavigationBar(
         selectedIndex: index,
@@ -125,6 +66,86 @@ class HomeShell extends StatelessWidget {
         ),
         destinations: _destinations,
       ),
+    );
+  }
+}
+
+/// Shared appearance and account/theme actions for the main tabs.
+class HomeAppBar extends StatelessWidget implements PreferredSizeWidget {
+  const HomeAppBar({super.key, required this.index, this.onRankingRefresh});
+
+  final int index;
+  final VoidCallback? onRankingRefresh;
+
+  @override
+  Size get preferredSize => const Size.fromHeight(kToolbarHeight);
+
+  @override
+  Widget build(BuildContext context) {
+    final app = context.watch<AppState>();
+
+    final isDark = app.themeMode == ThemeMode.dark;
+    return AppBar(
+      title: Text(
+        HomeShell._titles[index],
+        style: const TextStyle(fontWeight: FontWeight.w900),
+      ),
+      centerTitle: false,
+      backgroundColor: Colors.transparent,
+      scrolledUnderElevation: 0,
+      actions: [
+        if (app.members.profile != null && !app.members.isOperator)
+          const NotificationBell(),
+        if (index != 3 && app.members.sharedMode)
+          IconButton(
+            tooltip: '공용 데이터 새로고침',
+            onPressed: app.members.busy
+                ? null
+                : () async {
+                    final ok = await app.members.refresh();
+                    if (!ok && context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(app.members.error ?? '새로고침에 실패했어요.'),
+                        ),
+                      );
+                    }
+                  },
+            icon: const Icon(Icons.refresh),
+          ),
+        if (index == 0)
+          IconButton(
+            tooltip: '실시간 운동 날씨',
+            onPressed: () => context.go(AppRoutes.weatherPage),
+            icon: const Icon(Icons.cloud_outlined),
+          ),
+        if (app.members.profile?.isDemo == true)
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 6),
+            child: Text('DEMO'),
+          ),
+        if (index == 4)
+          IconButton(
+            tooltip: '설정',
+            onPressed: () => context.push(AppRoutes.settings),
+            icon: const Icon(Icons.settings_outlined),
+          ),
+        if (index == 3)
+          IconButton(
+            key: const Key('ranking-refresh'),
+            tooltip: '랭킹 새로고침',
+            onPressed: onRankingRefresh,
+            icon: const Icon(Icons.refresh_rounded),
+          ),
+        IconButton(
+          tooltip: isDark ? '라이트 모드' : '다크 모드',
+          icon: Icon(
+            isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
+          ),
+          onPressed: () => context.read<AppState>().toggleTheme(),
+        ),
+        const SizedBox(width: 5),
+      ],
     );
   }
 }

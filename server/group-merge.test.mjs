@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {mkdtempSync, rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {createSharedStore} from './shared-store.mjs';
+import {createSharedStore} from '../test/support/verified-store.mjs';
 import {createAiServer} from './index.mjs';
 import {assessMerge} from './group-merge.mjs';
 
@@ -137,9 +137,9 @@ test('pending requests expire when their exercise time passes', async t => {
 
 test('merge state and sessions survive SQLite close and reopen', async t => {
   const dir = mkdtempSync(join(tmpdir(), 'assist-merge-'));
-  t.after(() => rmSync(dir, {recursive: true, force: true}));
   const options = {path: join(dir, 'test.sqlite'), operator: null, now: () => now};
-  let s = createSharedStore(options); t.after(() => s.close());
+  let s = createSharedStore(options);
+  t.after(() => {s.close(); rmSync(dir, {recursive: true, force: true});});
   const a = await s.handle('signup', {email: 'a@example.test', nickname: '회원에이', password: pass, agreed: true});
   const b = await s.handle('signup', {email: 'b@example.test', nickname: '회원비', password: pass, agreed: true});
   const first = await publish(s, a), second = await publish(s, b);

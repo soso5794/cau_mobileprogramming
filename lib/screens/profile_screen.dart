@@ -1,3 +1,4 @@
+import '../members/email_verification_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -108,6 +109,38 @@ class _ProfileScreenState extends State<ProfileScreen> {
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
           children: [
             _header(context, p, vm.isOperator, scheme),
+            if (vm.sharedMode && !p.isDemo && !vm.isOperator)
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        vm.emailVerified ? '이메일 인증 완료' : '이메일 인증이 필요해요',
+                        key: const Key('email-verification-status'),
+                      ),
+                      if (!vm.emailVerified) ...[
+                        const Text(
+                          '기존 계정과 운동 기록은 유지됩니다. 이메일 인증으로 주소 소유를 확인해주세요.',
+                        ),
+                        OutlinedButton(
+                          onPressed: vm.busy
+                              ? null
+                              : () => showEmailVerificationDialog(
+                                  context,
+                                  email: p.email,
+                                  title: '내 이메일 인증',
+                                  description: '가입한 이메일로 받은 인증번호를 입력해주세요.',
+                                  onSubmit: vm.confirmEmailVerification,
+                                ),
+                          child: const Text('내 이메일 인증하기'),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
             const SizedBox(height: 12),
             _stats(p, scheme),
             const SizedBox(height: 14),
@@ -393,7 +426,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         ),
                       ),
                       Text(
-                        tier.name,
+                        tier.displayName,
                         style: Theme.of(context).textTheme.headlineSmall
                             ?.copyWith(
                               color: tier.color,
@@ -421,7 +454,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               children: [
                 Flexible(
                   child: Text(
-                    next == null ? '최고 티어 달성!' : '다음 티어 · ${next.name}',
+                    next == null ? '최고 티어 달성!' : '다음 티어 · ${next.displayName}',
                     style: const TextStyle(fontWeight: FontWeight.w800),
                   ),
                 ),
@@ -488,7 +521,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
               ),
               const SizedBox(height: 4),
-              const Text('운동 QR을 발급하거나 참가 인증하면 경험치를 얻어요.'),
+              const Text('브론즈부터 챌린저까지 5개 티어, 각 티어는 V~I 5단계예요. 다른 회원의 참가 인증이 완료된 경우에만 경험치를 얻어요.'),
               const SizedBox(height: 14),
               for (var index = 0; index < WorkoutTier.all.length; index++)
                 Builder(
@@ -512,7 +545,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           ),
                         ),
                         title: Text(
-                          tier.name,
+                          tier.displayName,
                           style: TextStyle(
                             fontWeight: FontWeight.w900,
                             color: tier.color,
@@ -656,7 +689,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               const SizedBox(height: 6),
               _InfoRow(
                 icon: Icons.emoji_events_outlined,
-                text: '현재 티어: ${tier.name} · QR 운동 인증으로 상승',
+                text: '현재 티어: ${tier.displayName} · QR 운동 인증으로 상승',
               ),
               Align(
                 alignment: Alignment.centerRight,

@@ -1,3 +1,8 @@
+
+/// 현재 시각을 한국 표준시의 달력 값으로 반환한다. 기기 시간대 설정과 무관하게
+/// 분석·주간 계획·운동 플래너가 같은 KST 날짜/시간을 계산한다.
+DateTime koreaNow() => DateTime.now().toUtc().add(const Duration(hours: 9));
+
 /// 고정된 대표 지점. GPS나 코트 예약/점유 상태를 의미하지 않는다.
 class WeatherPlace {
   const WeatherPlace(this.name, this.latitude, this.longitude);
@@ -80,7 +85,7 @@ class WeatherForecast {
       throw const FormatException('Unexpected probability unit');
     }
     final times = hourly['time'];
-    if (times is! List || times.isEmpty || times.length > 48) {
+    if (times is! List || times.length < 24 || times.length > 192) {
       throw const FormatException('Missing hourly forecast');
     }
     const fields = [
@@ -188,4 +193,39 @@ class ExerciseConditions {
     }
     return ExerciseConditions(score, List.unmodifiable(reasons));
   }
+}
+
+
+/// 모든 화면에서 같은 KST 시각의 예보 표본을 선택한다.
+/// 가장 가까운 정시 표본이 30분 이내에 있을 때만 반환한다.
+WeatherSample? weatherSampleAtKst(
+  WeatherForecast forecast,
+  DateTime date, {
+  required int hour,
+}) {
+  if (hour < 0 || hour > 23) return null;
+  final targetUtc = DateTime.utc(date.year, date.month, date.day, hour - 9);
+  WeatherSample? closest;
+  var minDifference = const Duration(days: 1);
+  for (final sample in forecast.hours) {
+    final difference = sample.time.toUtc().difference(targetUtc).abs();
+    if (difference < minDifference) {
+      minDifference = difference;
+      closest = sample;
+    }
+  }
+  return minDifference <= const Duration(minutes: 30) ? closest : null;
+}
+
+/// 분석·주간표·지도·개인 플래너가 공유하는 단일 점수 계산 진입점.
+int? exerciseScoreFromForecast(
+  String sport,
+  WeatherForecast forecast,
+  DateTime date, {
+  required int hour,
+}) {
+  if (!ExerciseConditions.sports.contains(sport)) return null;
+  final sample = weatherSampleAtKst(forecast, date, hour: hour);
+  if (sample == null) return null;
+  return ExerciseConditions.evaluate(sport, sample).score;
 }

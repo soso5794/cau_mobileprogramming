@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createAiServer, extractReply, validateMessages} from './index.mjs';
 
 const messages = [{role:'user',content:'농구 패스 연습 방법 알려줘'}];
-const completed = {status:'completed',output:[{type:'message',role:'assistant',content:[{type:'output_text',text:'두 명이 마주 보고 체스트 패스를 연습하세요.'}]}]};
+const completion = {choices:[{index:0,message:{role:'assistant',content:'두 명이 마주 보고 체스트 패스를 연습하세요.'},finish_reason:'stop'}]};
 async function fixture(t, options = {}) {
   const server = createAiServer(options);
   await new Promise(resolve => server.listen(0,'127.0.0.1',resolve));
@@ -11,20 +11,55 @@ async function fixture(t, options = {}) {
   const base = `http://127.0.0.1:${server.address().port}`;
   return {base, post: (body = {messages}, headers = {}) => fetch(base+'/api/chat', {method:'POST',headers:{'Content-Type':'application/json',...headers},body:JSON.stringify(body)})};
 }
-test('missing key is explicit; never calls provider or returns a fake answer',async t => {
+test('missing OpenRouter key is explicit; never calls provider or returns a fake answer',async t => {
   const {base,post} = await fixture(t,{apiKey:'',fetchImpl:()=>assert.fail('unexpected provider call')});
-  assert.equal((await (await fetch(base+'/health')).json()).configured,false);
-  const r=await post();assert.equal(r.status,503);assert.deepEqual(await r.json(),{error:'OPENAI_KEY_REQUIRED'});
+  const health = await (await fetch(base+'/health')).json();
+  assert.equal(health.configured,false); assert.equal(health.provider,'OpenRouter');
+  const r=await post(); assert.equal(r.status,503); assert.deepEqual(await r.json(),{error:'OPENROUTER_KEY_REQUIRED'});
 });
-test('real API request contract, stateless history, no key in response',async t=>{
+test('chat request uses OpenRouter Chat Completions API and keeps system prompt server-side',async t=>{
   let captured;
-  const {post}=await fixture(t,{apiKey:'unit-test-key',fetchImpl:async (url,options)=>{
-    captured={url,...options}; return new Response(JSON.stringify(completed),{status:200});
+  const {post}=await fixture(t,{apiKey:'unit-test-key',model:'baidu/ernie-5.5-flash-preview:free',openRouterBaseUrl:'https://openrouter.example/api/v1',fetchImpl:async (url,options)=>{
+    captured={url,...options}; return new Response(JSON.stringify(completion),{status:200});
   }});
-  const r=await post();assert.equal(r.status,200);const result=await r.json();assert.equal(result.reply,completed.output[0].content[0].text);
-  assert.equal(captured.url,'https://api.openai.com/v1/responses');assert.equal(captured.headers.Authorization,'Bearer unit-test-key');
-  const body=JSON.parse(captured.body);assert.equal(body.store,false);assert.deepEqual(body.input,messages);assert.equal(body.max_output_tokens,1200);
+  const r=await post(); assert.equal(r.status,200);
+  const result=await r.json(); assert.equal(result.reply,completion.choices[0].message.content); assert.equal(result.model,'baidu/ernie-5.5-flash-preview:free');
+  assert.equal(captured.url,'https://openrouter.example/api/v1/chat/completions');
+  assert.equal(captured.headers.Authorization,'Bearer unit-test-key');
+  assert.equal(captured.headers['Content-Type'],'application/json');
+  const body=JSON.parse(captured.body);
+  assert.equal(body.model,'baidu/ernie-5.5-flash-preview:free');
+  assert.equal(body.messages[0].role,'system');
+  assert.equal(body.messages[1].content,messages[0].content);
+  assert.equal(body.max_tokens,1200);
+  assert.equal(body.store,undefined);
   assert.ok(!JSON.stringify(result).includes('unit-test-key'));
+});
+
+test('Nemotron Super VL reasoning is disabled so final content is not consumed by reasoning tokens',async t=>{
+  let captured;
+  const {post}=await fixture(t,{apiKey:'unit-test-key',model:'nvidia/nemotron-3.5-super-vl:free',fetchImpl:async(url,options)=>{
+    captured={url,...options}; return new Response(JSON.stringify(completion),{status:200});
+  }});
+  const r=await post(); assert.equal(r.status,200);
+  const body=JSON.parse(captured.body);
+  assert.equal(body.reasoning_effort,'none');
+  assert.equal(body.model,'nvidia/nemotron-3.5-super-vl:free');
+});
+test('reasoning override is not added to models that do not need it',async t=>{
+  let captured;
+  const {post}=await fixture(t,{apiKey:'unit-test-key',model:'baidu/ernie-5.5-flash-preview:free',fetchImpl:async(url,options)=>{
+    captured={url,...options}; return new Response(JSON.stringify(completion),{status:200});
+  }});
+  assert.equal((await post()).status,200);
+  assert.equal(JSON.parse(captured.body).reasoning_effort,undefined);
+});
+
+test('OpenRouter site title header is present',async t=>{
+  let headers;
+  const {post}=await fixture(t,{apiKey:'test',fetchImpl:async(_,options)=>{headers=options.headers;return new Response(JSON.stringify(completion));}});
+  assert.equal((await post()).status,200);
+  assert.equal(headers['X-Title'],'Exercise Assist');
 });
 test('untrusted origins and system messages are rejected before provider', async t=>{
   const {post}=await fixture(t,{apiKey:'test',fetchImpl:()=>assert.fail()});
@@ -34,24 +69,31 @@ test('untrusted origins and system messages are rejected before provider', async
 });
 test('provider error details and credentials are not leaked',async t=>{
   const {post}=await fixture(t,{apiKey:'private-test-value',fetchImpl:async()=>new Response('private-test-value and provider internals',{status:401})});
-  const r=await post();assert.equal(r.status,503);assert.equal(await r.text(),'{"error":"PROVIDER_ERROR"}');
+  const r=await post(); assert.equal(r.status,503); assert.equal(await r.text(),'{"error":"OPENROUTER_PROVIDER_ERROR"}');
 });
-test('rate limit and timeout have actionable HTTP codes',async t=>{
-  const {post}=await fixture(t,{apiKey:'test',maxPerMinute:1,fetchImpl:async()=>{throw new DOMException('timeout','TimeoutError');}});
-  assert.equal((await post()).status,504);assert.equal((await post()).status,429);
+test('OpenRouter rate limits, payment errors and timeout have actionable HTTP codes',async t=>{
+  let status=429;
+  const {post}=await fixture(t,{apiKey:'test',maxPerMinute:20,fetchImpl:async()=>new Response('{}',{status})});
+  assert.equal((await post()).status,429);
+  status=402; assert.equal((await post()).status,402);
+  const timeout=await fixture(t,{apiKey:'test',fetchImpl:async()=>{throw new DOMException('timeout','TimeoutError');}});
+  assert.equal((await timeout.post()).status,504);
 });
 test('CORS only allows local development origins',async t=>{
   const {base}=await fixture(t);
   const r=await fetch(base+'/api/chat',{method:'OPTIONS',headers:{Origin:'http://localhost:7362'}});
-  assert.equal(r.status,204);assert.equal(r.headers.get('Access-Control-Allow-Origin'),'http://localhost:7362');
+  assert.equal(r.status,204); assert.equal(r.headers.get('Access-Control-Allow-Origin'),'http://localhost:7362');
 });
 test('malformed JSON and oversized requests fail without upstream calls',async t=>{
   const {base,post}=await fixture(t,{fetchImpl:()=>assert.fail()});
-  const r=await fetch(base+'/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:'{'});
-  assert.equal(r.status,400);assert.equal((await post({padding:'a'.repeat(65000)})).status,413);
+  const r=await fetch(base+'/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:'{' });
+  assert.equal(r.status,400); assert.equal((await post({padding:'a'.repeat(65000)})).status,413);
 });
-test('incomplete/empty provider output and invalid histories are rejected',()=>{
-  assert.throws(()=>extractReply({...completed,status:'incomplete'}));assert.throws(()=>extractReply({status:'completed',output:[]}));
-  assert.throws(()=>validateMessages({messages:[]}));assert.throws(()=>validateMessages({messages:[...messages,...messages,...messages]}));
+test('chat response parsing and invalid histories are rejected',()=>{
+  assert.equal(extractReply(completion),'두 명이 마주 보고 체스트 패스를 연습하세요.');
+  assert.equal(extractReply({choices:[{message:{content:[{type:'text',text:'part one'},{type:'text',text:'part two'}]}}]}),'part one\npart two');
+  assert.throws(()=>extractReply({choices:[]}));
+  assert.throws(()=>validateMessages({messages:[]}));
+  assert.throws(()=>validateMessages({messages:[...messages,...messages,...messages,...messages,...messages,...messages,...messages,...messages,...messages,...messages]}));
   assert.equal(validateMessages({messages:[...messages,{role:'assistant',content:'답변'},...messages]}).length,3);
 });

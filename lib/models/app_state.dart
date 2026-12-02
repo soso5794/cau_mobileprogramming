@@ -1,14 +1,16 @@
-import 'dart:math';
-
 import 'package:flutter/material.dart'; // ThemeMode 때문에 foundation → material
 
-import 'weather.dart';
 import '../ai/ai_gateway.dart';
+import '../shared/app_mode.dart';
+import '../shared/local_services.dart';
 import '../map/location_service.dart';
+import '../map/sport_place.dart';
 import '../members/member_controller.dart';
 import '../members/member_repository.dart';
 import '../members/member_store.dart';
 import '../weather/weather_service.dart';
+import '../weather/weather_forecast.dart';
+import '../notifications/notification_center.dart';
 
 /// 앱 전체가 공유하는 상태 (5강: ChangeNotifier + Provider 패턴)
 ///
@@ -30,19 +32,25 @@ class AppState extends ChangeNotifier {
 
   AppState({
     MemberController? members,
+    NotificationCenter? notifications,
     AiGateway? aiGateway,
     WeatherService? weatherService,
     LocationService? locationService,
-  }) : aiGateway = aiGateway ?? HttpAiGateway(),
+  }) : notifications = notifications ?? NotificationCenter(),
+       aiGateway =
+           aiGateway ?? (useServer ? HttpAiGateway() : LocalAiGateway()),
        weatherService = weatherService ?? OpenMeteoWeatherService(),
        locationService = locationService ?? const GeolocatorLocationService(),
        members =
            members ??
            MemberController(MemberRepository(store: MemoryMemberStore())) {
     this.members.addListener(_memberChanged);
+    if (this.members.ready) _syncNotifications();
   }
   final MemberController members;
+  final NotificationCenter notifications;
   final AiGateway aiGateway;
+  bool get usesLocalAi => aiGateway is LocalAiGateway;
   final WeatherService weatherService;
   final LocationService locationService; // 지도 탭 "내 위치"
   final ValueNotifier<String> _auth = ValueNotifier('');
@@ -50,10 +58,27 @@ class AppState extends ChangeNotifier {
   String? get loginId => members.profile?.id;
   String? get userName => members.profile?.nickname;
   Listenable get authChanges => _auth;
+  void _syncNotifications() {
+    notifications.observe(
+      members.profile,
+      members.operations,
+      sharedMode: members.sharedMode,
+      isOperator: members.isOperator,
+    );
+  }
+
   void _memberChanged() {
+    if (!members.busy) {
+      if (members.error == null) {
+        _syncNotifications();
+      } else if (loginId == null || _previousId != loginId) {
+        notifications.deactivate();
+      }
+    }
     if (_previousId != loginId) {
       currentSport = null;
       currentLocation = null;
+      _plannerLocationSelections.clear();
       _locations.clear();
       _seeded.clear();
       _previousId = loginId;
@@ -68,6 +93,7 @@ class AppState extends ChangeNotifier {
   void dispose() {
     members.removeListener(_memberChanged);
     members.dispose();
+    notifications.dispose();
     aiGateway.close();
     weatherService.close();
     _auth.dispose();
@@ -94,9 +120,14 @@ class AppState extends ChangeNotifier {
         favorites: p.favorites.intersection(sports.toSet()),
       ),
     );
-    if (saved && !sports.contains(currentSport)) {
-      currentSport = null;
-      currentLocation = null;
+    if (saved) {
+      _plannerLocationSelections.removeWhere(
+        (sport, _) => !sports.contains(sport),
+      );
+      if (!sports.contains(currentSport)) {
+        currentSport = null;
+        currentLocation = null;
+      }
       notifyListeners();
     }
     return saved;
@@ -143,7 +174,21 @@ class AppState extends ChangeNotifier {
     if (common == null || !_seeded.add(sport)) return;
     final place = (common['place'] ?? '').trim();
     final region = (common['region'] ?? '').trim();
-    final seed = place.isNotEmpty ? place : region;
+    var seed = place.isNotEmpty ? place : region;
+
+    // 내장 데모 계정은 소개용 일반 장소명(예: '학교 야외 코트', '석촌호수')을
+    // 사용하므로 좌표 기반 실제 예보를 조회할 수 없다. 데모 계정에 한해
+    // 운동 종목별로 지도에 등록된 대표 장소를 기본값으로 제공한다.
+    // 실제 사용자는 저장된 장소를 그대로 사용하며, 임의 좌표를 만들지 않는다.
+    if (members.profile?.isDemo == true &&
+        (seed.isEmpty || weatherPlaceForLocation(seed) == null)) {
+      const demoWeatherLocations = <String, String>{
+        '농구': '보라매공원',
+        '런닝': '올림픽공원',
+        '축구': '서울월드컵경기장 주변',
+      };
+      seed = demoWeatherLocations[sport] ?? '';
+    }
     if (seed.isEmpty) return;
     final list = _locations.putIfAbsent(sport, () => []);
     if (!list.contains(seed)) list.add(seed);
@@ -151,7 +196,7 @@ class AppState extends ChangeNotifier {
 
   List<String> locationsOf(String sport) {
     final saved = members.profile?.savedLocations[sport];
-    if (saved != null) return List.unmodifiable(saved);
+    if (saved != null && saved.isNotEmpty) return List.unmodifiable(saved);
     _seedLocations(sport);
     return List.unmodifiable(_locations[sport] ?? const []);
   }
@@ -183,8 +228,13 @@ class AppState extends ChangeNotifier {
         },
       ),
     );
-    if (ok && currentSport == sport && currentLocation == location) {
-      currentLocation = null;
+    if (ok) {
+      if (_plannerLocationSelections[sport] == location) {
+        _plannerLocationSelections.remove(sport);
+      }
+      if (currentSport == sport && currentLocation == location) {
+        currentLocation = null;
+      }
       notifyListeners();
     }
     return ok;
@@ -197,46 +247,154 @@ class AppState extends ChangeNotifier {
   void selectTarget(String sport, String location) {
     currentSport = sport;
     currentLocation = location;
+    if (locationsOf(sport).contains(location)) {
+      _plannerLocationSelections[sport] = location;
+    }
     notifyListeners();
   }
 
-  // ───────────────────────── 날씨 & 운동지수 (더미) ─────────────────────────
+  /// 주간 계획에서 종목별로 선택한 장소. 분석 화면과 공유한다.
+  final Map<String, String> _plannerLocationSelections = {};
 
-  /// (위치, 요일)마다 항상 같은 값이 나오는 가짜 날씨.
-  /// TODO: 날씨 API 연결 시 이 함수만 교체하면 된다.
-  Weather weatherFor(String location, int dayIndex) {
-    final rnd = Random('$location-$dayIndex'.hashCode);
-    return Weather(
-      temp: 5 + rnd.nextDouble() * 25, // 5~30℃
-      humidity: 30 + rnd.nextDouble() * 60, // 30~90%
-      wind: rnd.nextDouble() * 12, // 0~12 m/s
-      rain: rnd.nextInt(4) == 0 ? rnd.nextDouble() * 10 : 0, // 25% 확률로 비
-      dust: 10 + rnd.nextDouble() * 90, // 10~100
-    );
+  String? plannerLocationOf(String sport) {
+    final options = locationsOf(sport);
+    final selected = _plannerLocationSelections[sport];
+    if (selected != null && options.contains(selected)) return selected;
+    return preferredLocationOf(sport);
   }
 
-  /// 날씨 → 0~100점 운동지수. 매우 단순한 규칙 기반 공식.
-  static int scoreFor(String sport, Weather w) {
-    double s = 100;
-    s -= (w.temp - 20).abs() * 2; // 20℃에서 멀어질수록 감점
-    s -= (w.humidity - 50).abs() * 0.3;
-    s -= w.rain * 5; // 비는 크게 감점
-    s -= w.dust * 0.3;
-    if (sport == '요트') {
-      s -= (w.wind - 8).abs() * 3; // 요트는 적당한 바람(8m/s 근처)이 좋음
-    } else {
-      s -= w.wind * 2;
+  void selectPlannerLocation(String sport, String location) {
+    if (!locationsOf(sport).contains(location)) return;
+    _plannerLocationSelections[sport] = location;
+    if (currentSport == sport) currentLocation = location;
+    notifyListeners();
+  }
+
+  /// 분석·주간 계획·개인 플래너가 공통으로 사용할 장소를 반환한다.
+  /// 현재 분석 화면에서 선택한 장소가 해당 운동에 저장되어 있으면 우선한다.
+  String? preferredLocationOf(String sport) {
+    final saved = locationsOf(sport);
+    if (currentSport == sport &&
+        currentLocation != null &&
+        saved.contains(currentLocation)) {
+      return currentLocation;
     }
-    if (sport == '농구') s += 10; // 실내 코트 대안이 있어 조금 가산
-    return s.clamp(0, 100).round();
+    return saved.isEmpty ? null : saved.first;
   }
 
-  /// 해당 운동의 요일별 점수 (저장된 첫 번째 위치 기준). 위치가 없으면 null.
-  List<int>? weeklyScores(String sport, {String? location}) {
-    final loc =
-        location ??
-        (locationsOf(sport).isEmpty ? null : locationsOf(sport).first);
-    if (loc == null) return null;
-    return List.generate(7, (day) => scoreFor(sport, weatherFor(loc, day)));
+  /// 분석 화면에서 선택한 기준 시각(KST)을 주간 계획 표에도 적용한다.
+  int weatherEvaluationHour = 18;
+
+  void selectWeatherEvaluationHour(int hour) {
+    if (![9, 12, 15, 18, 21].contains(hour) || weatherEvaluationHour == hour) {
+      return;
+    }
+    weatherEvaluationHour = hour;
+    notifyListeners();
+  }
+
+  // ───────────────────────── 공유 실시간 날씨 / 운동지수 ─────────────────────────
+  // 지도 장소, 분석 화면, 주간 계획이 같은 좌표의 같은 예보 응답을 사용한다.
+  // API 조회 실패나 좌표가 없는 장소는 점수를 만들지 않고 명시적으로 실패 처리한다.
+  final Map<String, WeatherForecast> _weatherCache = {};
+  final Map<String, Future<WeatherForecast>> _weatherRequests = {};
+  static const Duration _weatherCacheTtl = Duration(minutes: 15);
+
+  WeatherPlace? weatherPlaceForLocation(String location) {
+    final name = location.trim();
+    if (name.isEmpty) return null;
+    final sportPlace = SportPlaces.byName(name);
+    if (sportPlace != null) return sportPlace.toWeatherPlace();
+    for (final choice in WeatherPlace.choices) {
+      if (choice.name == name) return choice;
+    }
+    // 앱 내에서 널리 사용되는 표기 차이만 제한적으로 별칭 처리한다.
+    const aliases = <String, String>{
+      '중앙대 서울캠퍼스 운동장': '중앙대 서울캠퍼스 주변',
+      '여의도 한강공원': '여의도 한강공원 주변',
+      '잠실종합운동장': '잠실종합운동장 주변',
+      '부산 시민공원': '부산 시민공원 주변',
+    };
+    final alias = aliases[name];
+    if (alias != null) {
+      for (final choice in WeatherPlace.choices) {
+        if (choice.name == alias) return choice;
+      }
+    }
+    return null;
+  }
+
+  String _weatherKey(WeatherPlace place) =>
+      '${place.latitude.toStringAsFixed(5)},${place.longitude.toStringAsFixed(5)}';
+
+  Future<WeatherForecast> forecastForLocation(
+    String location, {
+    bool refresh = false,
+  }) {
+    final place = weatherPlaceForLocation(location);
+    if (place == null) {
+      return Future<WeatherForecast>.error(
+        const WeatherFailure(
+          '등록한 장소의 좌표를 찾지 못했어요. 지도에서 제공하는 장소를 선택해 저장해주세요. 임의 날씨는 생성하지 않습니다.',
+        ),
+      );
+    }
+    return forecastForPlace(place, refresh: refresh);
+  }
+
+  Future<WeatherForecast> forecastForPlace(
+    WeatherPlace place, {
+    bool refresh = false,
+  }) {
+    final key = _weatherKey(place);
+    final cached = _weatherCache[key];
+    if (!refresh &&
+        cached != null &&
+        DateTime.now().toUtc().difference(cached.fetchedAt) <
+            _weatherCacheTtl) {
+      return Future.value(cached);
+    }
+    if (!refresh && _weatherRequests.containsKey(key)) {
+      return _weatherRequests[key]!;
+    }
+    final request = weatherService
+        .fetch(place)
+        .then((forecast) {
+          _weatherCache[key] = forecast;
+          return forecast;
+        })
+        .whenComplete(() {
+          // Do not return the removed Future: it is this request itself.
+          _weatherRequests.remove(key);
+        });
+    _weatherRequests[key] = request;
+    return request;
+  }
+
+  /// 선택한 한국 시간의 예보가 존재할 때만 값을 반환한다. 범위 밖이면 null.
+  WeatherSample? weatherAtKst(
+    WeatherForecast forecast,
+    DateTime date, {
+    required int hour,
+  }) => weatherSampleAtKst(forecast, date, hour: hour);
+
+  int? exerciseScoreAtKst(
+    String sport,
+    WeatherForecast forecast,
+    DateTime date, {
+    required int hour,
+  }) => exerciseScoreFromForecast(sport, forecast, date, hour: hour);
+
+  List<int?> weeklyScoresFromForecast(
+    String sport,
+    WeatherForecast forecast, {
+    DateTime? startDate,
+    int hour = 18,
+  }) {
+    final start = startDate ?? koreaNow();
+    return List<int?>.generate(7, (offset) {
+      final date = DateTime(start.year, start.month, start.day + offset);
+      return exerciseScoreAtKst(sport, forecast, date, hour: hour);
+    });
   }
 }
