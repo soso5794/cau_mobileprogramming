@@ -172,6 +172,9 @@ void main() {
     // 고정 예보(20°C, 바람 2m/s, 비 없음) → 축구/런닝 92점
     expect(find.text('92점 · 좋음'), findsNWidgets(2));
 
+    // 장소 시트가 길어져서(장소 정보·모집글) 저장 칩이 화면 아래에 있을 수 있다 → 먼저 스크롤
+    await tester.ensureVisible(find.byKey(const ValueKey('save-cau-축구')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('save-cau-축구')));
     await tester.pumpAndSettle();
     final chip = tester.widget<FilterChip>(

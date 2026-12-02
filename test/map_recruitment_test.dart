@@ -170,6 +170,11 @@ void main() {
     await tester.ensureVisible(chip);
     await tester.tap(chip);
     await tester.pumpAndSettle();
+    // 같은 자리에 모집글 핀이 겹쳐 있으므로, 모집글 핀을 잠시 끄고 장소 마커를 누른다
+    final posts = find.byKey(const ValueKey('map-posts-toggle'));
+    await tester.ensureVisible(posts);
+    await tester.tap(posts);
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('marker-boramae')));
     await tester.pumpAndSettle();
     final postTile = find.byKey(
