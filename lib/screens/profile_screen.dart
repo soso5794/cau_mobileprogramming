@@ -1,3 +1,4 @@
+import '../members/email_verification_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -108,6 +109,38 @@ class _ProfileScreenState extends State<ProfileScreen> {
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
           children: [
             _header(context, p, vm.isOperator, scheme),
+            if (vm.sharedMode && !p.isDemo && !vm.isOperator)
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        vm.emailVerified ? '이메일 인증 완료' : '이메일 인증이 필요해요',
+                        key: const Key('email-verification-status'),
+                      ),
+                      if (!vm.emailVerified) ...[
+                        const Text(
+                          '기존 계정과 운동 기록은 유지됩니다. 이메일 인증으로 주소 소유를 확인해주세요.',
+                        ),
+                        OutlinedButton(
+                          onPressed: vm.busy
+                              ? null
+                              : () => showEmailVerificationDialog(
+                                  context,
+                                  email: p.email,
+                                  title: '내 이메일 인증',
+                                  description: '가입한 이메일로 받은 인증번호를 입력해주세요.',
+                                  onSubmit: vm.confirmEmailVerification,
+                                ),
+                          child: const Text('내 이메일 인증하기'),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
             const SizedBox(height: 12),
             _stats(p, scheme),
             const SizedBox(height: 14),

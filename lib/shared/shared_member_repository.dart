@@ -1,3 +1,4 @@
+import '../members/email_verification.dart';
 import 'dart:convert';
 import '../group_merge/merge_model.dart';
 import '../members/member_repository.dart';
@@ -43,6 +44,34 @@ class SharedMemberRepository extends MemberRepository {
     return List.unmodifiable(all.values);
   }
   bool _demo = false, _operator = false;
+  bool _emailVerified = false;
+  @override
+  bool get emailVerified => !_demo && _current != null && _emailVerified;
+  @override
+  Future<EmailChallenge> requestEmailVerification(String email) async {
+    final error = MemberValidation.email(email);
+    if (error != null) throw MemberFailure(error);
+    final data = await api.call('email-request', {'email': email});
+    return EmailChallenge(
+      data['challengeId'] as String,
+      data['expiresInSeconds'] as int,
+      data['retryAfterSeconds'] as int,
+    );
+  }
+
+  Map<String, String> _proof(String email, EmailProof? proof) {
+    if (proof == null ||
+        proof.email != MemberValidation.normalizeEmail(email)) {
+      throw const MemberFailure('현재 이메일로 인증번호를 받아 입력해주세요.');
+    }
+    return proof.toJson();
+  }
+
+  @override
+  Future<void> confirmEmailVerification(EmailProof proof) async {
+    await _action('email-confirm', _proof(current?.email ?? '', proof));
+  }
+
   MemberProfile? _current;
   List<MemberProfile> _members = [];
   Map<String, int> _versions = {};
@@ -78,6 +107,7 @@ class SharedMemberRepository extends MemberRepository {
     _matches = (data['matchingProfiles'] as List? ?? [])
         .map((p) => MemberProfile.fromJson(Map<String, dynamic>.from(p as Map)))
         .toList();
+    _emailVerified = data['emailVerified'] == true;
     _current = profile;
     if (data['role'] == 'demo') {
       _selectedDemoPersonaId = MemberRepository.demoProfiles
@@ -133,8 +163,9 @@ class SharedMemberRepository extends MemberRepository {
     String nickname,
     String email,
     String password,
-    bool agreed,
-  ) async {
+    bool agreed, {
+    EmailProof? emailProof,
+  }) async {
     final error =
         MemberValidation.nickname(nickname) ??
         MemberValidation.email(email) ??
@@ -147,13 +178,18 @@ class SharedMemberRepository extends MemberRepository {
         'email': email,
         'password': password,
         'agreed': agreed,
+        ..._proof(email, emailProof),
       }),
       true,
     );
   }
 
   @override
-  Future<void> migrateLocalAccount(String email, String password) async {
+  Future<void> migrateLocalAccount(
+    String email,
+    String password, {
+    EmailProof? emailProof,
+  }) async {
     final id = MemberValidation.normalizeEmail(email);
     if (id == operatorEmail) {
       throw const MemberFailure('운영자는 공용 서버 로그인으로 접속해주세요.');
@@ -181,6 +217,7 @@ class SharedMemberRepository extends MemberRepository {
         'password': password,
         'agreed': true,
         'profile': profile.toJson(),
+        ..._proof(profile.email, emailProof),
       }),
       true,
     );

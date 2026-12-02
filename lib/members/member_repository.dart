@@ -1,4 +1,5 @@
 import '../shared/local_samples.dart';
+import 'email_verification.dart';
 import '../group_merge/merge_model.dart';
 import 'dart:convert';
 import '../admin/admin_gateway.dart';
@@ -53,9 +54,22 @@ class MemberRepository {
   }) : hasher = hasher ?? PasswordHasher(),
        passwordReset = passwordReset ?? HttpPasswordResetService(),
        adminGateway = adminGateway ?? HttpAdminGateway();
+  bool get emailVerified => false;
+  Future<EmailChallenge> requestEmailVerification(String email) async {
+    throw const MemberFailure('공용 서버 모드에서 사용할 수 있어요.');
+  }
+
+  Future<void> confirmEmailVerification(EmailProof proof) async {
+    throw const MemberFailure('공용 서버 모드에서 사용할 수 있어요.');
+  }
+
   bool get sharedMode => false;
   Future<void> refresh() async {}
-  Future<void> migrateLocalAccount(String email, String password) async {
+  Future<void> migrateLocalAccount(
+    String email,
+    String password, {
+    EmailProof? emailProof,
+  }) async {
     throw const MemberFailure('공용 서버 모드에서 사용할 수 있어요.');
   }
 
@@ -543,8 +557,9 @@ class MemberRepository {
     String nickname,
     String email,
     String password,
-    bool agreed,
-  ) async {
+    bool agreed, {
+    EmailProof? emailProof,
+  }) async {
     final normalized = MemberValidation.normalizeEmail(email);
     if (!agreed) {
       throw const MemberFailure('프로토타입 이용 안내를 확인해주세요.', field: 'agreement');

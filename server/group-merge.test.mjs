@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {mkdtempSync, rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {createSharedStore} from './shared-store.mjs';
+import {createSharedStore} from '../test/support/verified-store.mjs';
 import {createAiServer} from './index.mjs';
 import {assessMerge} from './group-merge.mjs';
 
