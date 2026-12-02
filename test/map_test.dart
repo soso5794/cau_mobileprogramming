@@ -1,6 +1,7 @@
 import 'package:exercise_assist/map/map_attribution.dart';
 import 'dart:async';
 import 'package:exercise_assist/map/location_service.dart';
+import 'package:exercise_assist/map/place_sheet.dart';
 import 'package:exercise_assist/map/sport_place.dart';
 import 'package:exercise_assist/recruitment/place_search_service.dart';
 import 'package:exercise_assist/recruitment/recruitment_create_screen.dart';
@@ -47,7 +48,21 @@ class FakeLocationService implements LocationService {
   }
 }
 
-Future<void> openMap(WidgetTester tester, {LocationService? location}) async {
+/// 지도 2줄 '장소' 필터(농구장·축구장·러닝 스팟)를 켜거나 끈다.
+Future<void> showLayer(WidgetTester tester, String sport) async {
+  final chip = find.byKey(ValueKey('map-layer-$sport'));
+  await tester.ensureVisible(chip);
+  await tester.pumpAndSettle();
+  await tester.tap(chip);
+  await tester.pumpAndSettle();
+}
+
+/// 지도 탭을 연다. 기본 화면은 모집글만 보이므로, 장소 테스트용으로 [layers]를 켠다.
+Future<void> openMap(
+  WidgetTester tester, {
+  LocationService? location,
+  List<String> layers = const ['축구'],
+}) async {
   final app = makeApp(
     weatherService: FixtureWeatherService(),
     locationService: location ?? FakeLocationService(SportPlaces.defaultCenter),
@@ -56,6 +71,9 @@ Future<void> openMap(WidgetTester tester, {LocationService? location}) async {
   await demoLogin(tester);
   router.go('/map');
   await tester.pumpAndSettle();
+  for (final sport in layers) {
+    await showLayer(tester, sport);
+  }
 }
 
 void main() {
@@ -69,6 +87,50 @@ void main() {
         expect(p.sports, isNotEmpty);
         expect(p.sports.every(SportPlaces.mapSports.contains), isTrue);
       }
+    });
+
+    test('가져온 장소·러닝 스팟: id·이름이 겹치지 않고 서울 범위, 출처 표시', () {
+      final all = SportPlaces.everything;
+      expect(all.map((p) => p.id).toSet().length, all.length);
+      expect(all.map((p) => p.name).toSet().length, all.length);
+      for (final p in [...SportPlaces.imported, ...SportPlaces.runningSpots]) {
+        expect(p.latitude, inInclusiveRange(37.4, 37.75), reason: p.name);
+        expect(p.longitude, inInclusiveRange(126.7, 127.25), reason: p.name);
+        expect(p.sports.every(SportPlaces.mapSports.contains), isTrue);
+        expect(SportPlaces.byName(p.name), same(p));
+      }
+      for (final p in SportPlaces.imported) {
+        expect(p.source, anyOf('OpenStreetMap', startsWith('공공데이터')));
+        expect(p.sports.single, anyOf('농구', '축구'));
+      }
+      expect(SportPlaces.runningSpots.every((p) => p.supports('런닝')), isTrue);
+      // 공공데이터 시설은 운영시간·이용료 등 상세 정보를 가진다
+      final pub = SportPlaces.imported.where((p) => p.source.startsWith('공공'));
+      expect(pub, isNotEmpty);
+      expect(pub.every((p) => p.address.startsWith('서울')), isTrue);
+    });
+
+    test('장소 필터: 켠 종목의 장소만, 아무것도 안 켜면 없음', () {
+      expect(SportPlaces.forLayers({}), isEmpty);
+      final basket = SportPlaces.forLayers({'농구'});
+      expect(basket, isNotEmpty);
+      expect(basket.every((p) => p.supports('농구')), isTrue);
+      final run = SportPlaces.forLayers({'런닝'});
+      expect(run.map((p) => p.id), contains('run-seokchon'));
+      expect(run.any((p) => p.kind == '실내 체육관'), isFalse);
+    });
+
+    test('가까운 순 카드 목록: 종목 필터·개수 제한', () {
+      const cau = GeoPoint(37.5053, 126.9571);
+      final near = SportPlaces.nearest(cau, sport: '농구', limit: 5);
+      expect(near.length, lessThanOrEqualTo(5));
+      expect(near.every((p) => p.supports('농구')), isTrue);
+      double d(SportPlace p) =>
+          distanceKm(cau, GeoPoint(p.latitude, p.longitude));
+      for (var i = 1; i < near.length; i++) {
+        expect(d(near[i]), greaterThanOrEqualTo(d(near[i - 1])));
+      }
+      expect(SportPlaces.countFor(null), SportPlaces.everything.length);
     });
 
     test('하버사인 거리: 같은 점은 0, 중앙대→잠실은 약 10km', () {
@@ -178,6 +240,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // 기존 운동 장소 마커는 그대로 있다.
+    await showLayer(tester, '축구'); // 장소는 필터를 켜야 보인다
     expect(find.byKey(const ValueKey('marker-cau')), findsOneWidget);
 
     await tester.enterText(
@@ -222,6 +285,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('map-search-button')));
     await tester.pumpAndSettle();
     expect(find.textContaining('장소 검색 서버에 연결할 수 없어요'), findsOneWidget);
+    await showLayer(tester, '축구'); // 장소는 필터를 켜야 보인다
     expect(find.byKey(const ValueKey('marker-cau')), findsOneWidget);
   });
   testWidgets('late search results are discarded after query changes', (
@@ -272,6 +336,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('오래된 검색 결과'), findsNothing);
+    await showLayer(tester, '축구'); // 장소는 필터를 켜야 보인다
     expect(find.byKey(const ValueKey('marker-cau')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -297,9 +362,7 @@ void main() {
     },
   );
 
-  testWidgets('장소 시트의 "이 장소로 모집하기"는 장소·좌표를 채운 작성 화면을 연다', (
-    tester,
-  ) async {
+  testWidgets('장소 시트의 "이 장소로 모집하기"는 장소·좌표를 채운 작성 화면을 연다', (tester) async {
     await openMap(tester);
     await tester.tap(find.byKey(const ValueKey('marker-cau')));
     await tester.pumpAndSettle();
@@ -310,6 +373,70 @@ void main() {
       find.byKey(const Key('recruitment-place')),
     );
     expect(field.controller!.text, '중앙대 서울캠퍼스 운동장');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('기본 화면은 모집글만: 장소는 필터를 켜야 보인다', (tester) async {
+    await openMap(tester, layers: const []);
+    expect(find.byKey(const ValueKey('marker-cau')), findsNothing);
+    expect(find.textContaining('장소는 위 필터로 켜서 보세요'), findsOneWidget);
+    await showLayer(tester, '농구');
+    expect(
+      find.byKey(const ValueKey('marker-cau')),
+      findsNothing,
+    ); // 중앙대는 축구·런닝 장소
+    expect(find.byKey(const ValueKey('marker-boramae')), findsOneWidget);
+    await showLayer(tester, '런닝');
+    expect(find.byKey(const ValueKey('marker-run-gyeongui')), findsOneWidget);
+    await showLayer(tester, '농구'); // 다시 끄기
+    expect(
+      find.byKey(const ValueKey('marker-boramae')),
+      findsOneWidget,
+    ); // 보라매는 러닝 장소이기도 함
+  });
+
+  testWidgets('공공데이터 장소 시트: 운영시간·이용료, 사진 없음, 출처', (tester) async {
+    final app = makeApp(weatherService: FixtureWeatherService());
+    await app.members.initialize();
+    final gym = SportPlaces.byName('강남구민체육관')!;
+    await tester.pumpWidget(
+      ChangeNotifierProvider.value(
+        value: app,
+        child: MaterialApp(
+          home: Scaffold(
+            body: PlaceSheet(place: gym, service: app.weatherService),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(ValueKey('place-details-${gym.id}')), findsOneWidget);
+    expect(find.text(gym.hours), findsOneWidget);
+    expect(find.text(gym.fee), findsOneWidget);
+    expect(find.text('등록된 사진 없음'), findsOneWidget);
+    expect(find.textContaining('공공데이터'), findsWidgets);
+    expect(find.text('이 장소의 모집글 0개'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('직접 고른 장소는 모르는 값을 정보 없음으로 보여준다', (tester) async {
+    final app = makeApp(weatherService: FixtureWeatherService());
+    await app.members.initialize();
+    await tester.pumpWidget(
+      ChangeNotifierProvider.value(
+        value: app,
+        child: MaterialApp(
+          home: Scaffold(
+            body: PlaceSheet(
+              place: SportPlaces.byName('보라매공원')!,
+              service: app.weatherService,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('정보 없음'), findsWidgets);
     expect(tester.takeException(), isNull);
   });
 }

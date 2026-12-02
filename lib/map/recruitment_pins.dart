@@ -84,3 +84,29 @@ int unmappedRecruitmentCount(
           recruitmentPoint(p) == null,
     )
     .length;
+
+/// [place]에서 열리는 (끝나지 않은) 모집글. 지도 장소 시트의 "이 장소의 모집글"용.
+/// 장소 이름이 같거나, 모집글 좌표가 [radiusKm] 안이면 같은 장소로 본다. 가까운 날짜 순.
+List<RecruitmentPreview> postsAtPlace(
+  SportPlace place,
+  Iterable<RecruitmentPreview> posts, {
+  DateTime? now,
+  double radiusKm = 0.15,
+}) {
+  final at = now ?? DateTime.now();
+  final here = GeoPoint(place.latitude, place.longitude);
+  final list = [
+    for (final post in posts)
+      if (isRecruitmentOpen(post, at) &&
+          (post.place.trim() == place.name ||
+              switch (recruitmentPoint(post)) {
+                final p? => distanceKm(here, p) <= radiusKm,
+                null => false,
+              }))
+        post,
+  ];
+  int key(RecruitmentPreview p) =>
+      p.recruitmentInput?.start.millisecondsSinceEpoch ?? 1 << 62;
+  list.sort((a, b) => key(a).compareTo(key(b)));
+  return list;
+}

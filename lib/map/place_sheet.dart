@@ -2,12 +2,15 @@ import '../recruitment/recruitment_location.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 
+import '../community/community_data.dart';
 import '../models/app_state.dart';
 import '../models/sport_icons.dart';
 import '../routing/app_routes.dart';
 import '../weather/weather_forecast.dart';
 import '../weather/weather_service.dart';
+import 'recruitment_pins.dart';
 import 'sport_place.dart';
 
 /// 점수 → 등급 라벨/색. 지도 마커 카드와 시트에서 같이 쓴다.
@@ -47,12 +50,19 @@ class _PlaceSheetState extends State<PlaceSheet> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (!_initialized) {
-      _forecast = context.read<AppState>().forecastForPlace(widget.place.toWeatherPlace());
+      _forecast = context.read<AppState>().forecastForPlace(
+        widget.place.toWeatherPlace(),
+      );
       _initialized = true;
     }
   }
 
-  void _retry() => setState(() => _forecast = context.read<AppState>().forecastForPlace(widget.place.toWeatherPlace(), refresh: true));
+  void _retry() => setState(
+    () => _forecast = context.read<AppState>().forecastForPlace(
+      widget.place.toWeatherPlace(),
+      refresh: true,
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -87,6 +97,18 @@ class _PlaceSheetState extends State<PlaceSheet> {
               Text(place.note, style: const TextStyle(fontSize: 13)),
             ],
             const SizedBox(height: 14),
+
+            // ── 장소 정보 (사진·주소·운영시간·이용료·예약) ──
+            _PlaceDetails(place: place),
+            const SizedBox(height: 18),
+
+            // ── 이 장소에서 열리는 모집글 ──
+            _PostsHere(
+              place: place,
+              sport: widget.sport,
+              posts: app.members.operations.posts,
+            ),
+            const SizedBox(height: 18),
 
             // ── 내 운동 장소로 저장 (종목별 토글) ──
             const Text(
@@ -163,7 +185,11 @@ class _PlaceSheetState extends State<PlaceSheet> {
                     ],
                   );
                 }
-                return _WeatherSummary(forecast: snap.data!, sports: sports, evaluationHour: app.weatherEvaluationHour);
+                return _WeatherSummary(
+                  forecast: snap.data!,
+                  sports: sports,
+                  evaluationHour: app.weatherEvaluationHour,
+                );
               },
             ),
             const SizedBox(height: 18),
@@ -210,7 +236,11 @@ class _PlaceSheetState extends State<PlaceSheet> {
 }
 
 class _WeatherSummary extends StatelessWidget {
-  const _WeatherSummary({required this.forecast, required this.sports, required this.evaluationHour});
+  const _WeatherSummary({
+    required this.forecast,
+    required this.sports,
+    required this.evaluationHour,
+  });
   final WeatherForecast forecast;
   final List<String> sports;
   final int evaluationHour;
@@ -269,7 +299,10 @@ class _WeatherSummary extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 5),
-        Text('예보 조회 시각: ${koreanWeatherTime(forecast.fetchedAt)} KST', style: TextStyle(fontSize: 10, color: scheme.onSurfaceVariant)),
+        Text(
+          '예보 조회 시각: ${koreanWeatherTime(forecast.fetchedAt)} KST',
+          style: TextStyle(fontSize: 10, color: scheme.onSurfaceVariant),
+        ),
         const SizedBox(height: 14),
         for (final sport in sports) ...[
           _SportScoreRow(sport: sport, now: scoreSample, hours: next12),
@@ -296,15 +329,22 @@ class _SportScoreRow extends StatelessWidget {
     if (sample == null) {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 6),
-        child: Text('$sport · 시간별 예보 조회 불가',
-            style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+        child: Text(
+          '$sport · 시간별 예보 조회 불가',
+          style: TextStyle(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
+        ),
       );
     }
     final score = ExerciseConditions.evaluate(sport, sample).score;
     final grade = conditionGrade(score);
     // 앞으로 12시간 중 지수가 가장 높은 시간 (동점이면 더 이른 시간)
     if (hours.isEmpty) {
-      return Text('$sport · 향후 시간별 예보 조회 불가', style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant));
+      return Text(
+        '$sport · 향후 시간별 예보 조회 불가',
+        style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
+      );
     }
     var best = hours.first;
     var bestScore = ExerciseConditions.evaluate(sport, best).score;
@@ -353,12 +393,18 @@ class _SportScoreRow extends StatelessWidget {
           tilePadding: EdgeInsets.zero,
           title: const Text('점수 산정 근거', style: TextStyle(fontSize: 12)),
           children: [
-            for (final reason in ExerciseConditions.evaluate(sport, sample).reasons)
+            for (final reason in ExerciseConditions.evaluate(
+              sport,
+              sample,
+            ).reasons)
               Align(
                 alignment: Alignment.centerLeft,
                 child: Padding(
                   padding: const EdgeInsets.only(bottom: 5),
-                  child: Text('• $reason', style: const TextStyle(fontSize: 11)),
+                  child: Text(
+                    '• $reason',
+                    style: const TextStyle(fontSize: 11),
+                  ),
                 ),
               ),
           ],
@@ -373,6 +419,256 @@ RecruitmentLocation _asLocation(SportPlace place) => RecruitmentLocation(
   name: place.name,
   latitude: place.latitude,
   longitude: place.longitude,
-  // 운동 장소 목록은 "동작구"처럼 구 이름, 검색 결과는 전체 주소가 들어 있다
-  address: place.area.contains(' ') ? place.area : '서울 ${place.area}',
+  // 공공데이터 장소는 도로명 주소, 직접 고른 장소는 "동작구"처럼 구 이름만 있다
+  address: place.address.isNotEmpty
+      ? place.address
+      : place.area.contains(' ')
+      ? place.area
+      : '서울 ${place.area}',
 );
+
+/// 장소 상세 정보. 모르는 값은 '정보 없음'으로 보여주고, 출처를 함께 적는다.
+class _PlaceDetails extends StatelessWidget {
+  const _PlaceDetails({required this.place});
+  final SportPlace place;
+
+  static const _unknown = '정보 없음';
+
+  Future<void> _open(BuildContext context, Uri uri) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      if (await launchUrl(uri)) return;
+    } catch (_) {}
+    messenger.showSnackBar(SnackBar(content: Text('열 수 없어요: $uri')));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    Widget row(
+      IconData icon,
+      String label,
+      String value, {
+      VoidCallback? onTap,
+    }) => Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: InkWell(
+        onTap: value.isEmpty ? null : onTap,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(icon, size: 18, color: scheme.onSurfaceVariant),
+            const SizedBox(width: 8),
+            SizedBox(
+              width: 64,
+              child: Text(
+                label,
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+            ),
+            Expanded(
+              child: Text(
+                value.isEmpty ? _unknown : value,
+                style: TextStyle(
+                  color: value.isEmpty
+                      ? scheme.onSurfaceVariant
+                      : onTap != null
+                      ? scheme.primary
+                      : null,
+                  decoration: value.isNotEmpty && onTap != null
+                      ? TextDecoration.underline
+                      : null,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    return Column(
+      key: ValueKey('place-details-${place.id}'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text('장소 정보', style: TextStyle(fontWeight: FontWeight.w800)),
+        const SizedBox(height: 8),
+        // 사진: 공공데이터가 준 시설 사진만 쓴다 (없으면 '사진 없음', 실패하면 안내)
+        ClipRRect(
+          borderRadius: BorderRadius.circular(12),
+          child: AspectRatio(
+            aspectRatio: 16 / 7,
+            child: place.photoUrl.isEmpty
+                ? _PhotoPlaceholder(
+                    icon: Icons.image_not_supported_outlined,
+                    text: '등록된 사진 없음',
+                  )
+                : GestureDetector(
+                    onTap: () => showDialog<void>(
+                      context: context,
+                      builder: (_) => Dialog(
+                        child: InteractiveViewer(
+                          child: Image.network(
+                            place.photoUrl,
+                            errorBuilder: (_, _, _) => const _PhotoPlaceholder(
+                              icon: Icons.broken_image_outlined,
+                              text: '사진을 불러오지 못했어요',
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    child: Image.network(
+                      place.photoUrl,
+                      key: const ValueKey('place-photo'),
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, _, _) => const _PhotoPlaceholder(
+                        icon: Icons.broken_image_outlined,
+                        text: '사진을 불러오지 못했어요',
+                      ),
+                    ),
+                  ),
+          ),
+        ),
+        if (place.photoUrl.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(
+              '시설 제공 사진 · 눌러서 크게 보기',
+              style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
+            ),
+          ),
+        const SizedBox(height: 10),
+        row(Icons.place_outlined, '주소', place.address),
+        row(
+          Icons.my_location_outlined,
+          '위치',
+          '${place.latitude.toStringAsFixed(5)}, ${place.longitude.toStringAsFixed(5)}',
+        ),
+        row(
+          place.isIndoor ? Icons.roofing_outlined : Icons.park_outlined,
+          '실내외',
+          place.isIndoor
+              ? '실내'
+              : (place.isImported || place.kind.isNotEmpty ? '실외' : ''),
+        ),
+        row(Icons.schedule_outlined, '운영시간', place.hours),
+        row(Icons.payments_outlined, '이용료', place.fee),
+        row(Icons.event_available_outlined, '예약', place.booking),
+        row(
+          Icons.call_outlined,
+          '전화',
+          place.phone,
+          onTap: () => _open(context, Uri(scheme: 'tel', path: place.phone)),
+        ),
+        row(
+          Icons.link_outlined,
+          '홈페이지',
+          place.homepage,
+          onTap: () => _open(context, Uri.parse(place.homepage)),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          '출처: ${place.sourceLabel}\n'
+          '날씨가 좋아도 코트가 비어 있거나 예약 가능하다는 뜻은 아니에요.',
+          style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
+        ),
+      ],
+    );
+  }
+}
+
+class _PhotoPlaceholder extends StatelessWidget {
+  const _PhotoPlaceholder({required this.icon, required this.text});
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return ColoredBox(
+      color: scheme.surfaceContainerHighest,
+      child: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, color: scheme.onSurfaceVariant),
+            const SizedBox(height: 4),
+            Text(
+              text,
+              style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 이 장소에서 열리는 모집글: 날짜·시간 / 제목 / 인원 → 누르면 모집 상세.
+class _PostsHere extends StatelessWidget {
+  const _PostsHere({
+    required this.place,
+    required this.sport,
+    required this.posts,
+  });
+  final SportPlace place;
+  final String? sport;
+  final List<RecruitmentPreview> posts;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final here = [
+      for (final p in postsAtPlace(place, posts))
+        if (sport == null || p.sport == sport) p,
+    ];
+    return Column(
+      key: ValueKey('place-posts-${place.id}'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          '이 장소의 모집글 ${here.length}개',
+          style: const TextStyle(fontWeight: FontWeight.w800),
+        ),
+        const SizedBox(height: 6),
+        if (here.isEmpty)
+          Text(
+            '아직 이 장소에서 열린 모집이 없어요. 아래에서 첫 모집글을 써보세요.',
+            style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant),
+          ),
+        for (final post in here)
+          Card(
+            margin: const EdgeInsets.only(bottom: 6),
+            child: ListTile(
+              key: ValueKey('place-post-${post.id}'),
+              dense: true,
+              leading: Icon(
+                sportIcon(post.sport),
+                color: sportColor(post.sport),
+              ),
+              title: Text(
+                post.title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontWeight: FontWeight.w800),
+              ),
+              subtitle: Text(
+                post.time,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              trailing: Text(
+                post.peopleLabel,
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+              onTap: () {
+                final router = GoRouter.of(context);
+                Navigator.of(context).pop();
+                router.push('/community/posts/${post.id}');
+              },
+            ),
+          ),
+      ],
+    );
+  }
+}

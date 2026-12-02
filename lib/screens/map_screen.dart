@@ -1,10 +1,13 @@
 import '../map/map_attribution.dart';
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart' hide Path;
 import 'package:provider/provider.dart';
 
+import '../community/community_data.dart';
 import '../map/location_service.dart';
 import '../map/resilient_tile_layer.dart';
 import '../map/place_sheet.dart';
@@ -46,6 +49,18 @@ class _MapScreenState extends State<MapScreen> {
   double _zoom = 12; // 확대 정도: 가까이 보면 마커 아래 장소 이름을 보여준다 (네이버지도식)
   String? _selectedId; // 마지막으로 누른 장소 (이름표를 항상 표시)
 
+  // ── 필터 ──
+  // 기본 화면은 "모집글만". 장소(농구장·축구장·러닝 스팟)는 켠 종류만 보인다.
+  final Set<String> _layers = {};
+  _PostPeriod _period = _PostPeriod.all;
+
+  // ── 지도 화면 범위: OSM 코트(수백 곳)는 화면 안 + 확대했을 때만 그린다 ──
+  static const _osmZoom = 13.0;
+  static const _osmMarkerLimit = 150;
+  GeoPoint _center = SportPlaces.defaultCenter;
+  LatLngBounds? _bounds;
+  Timer? _cameraDebounce;
+
   // ── 장소·주소 검색 상태 ──
   final _query = TextEditingController();
   late final PlaceSearchService _search =
@@ -59,6 +74,7 @@ class _MapScreenState extends State<MapScreen> {
 
   @override
   void dispose() {
+    _cameraDebounce?.cancel();
     _map.dispose();
     _query.dispose();
     if (widget.searchService == null) _search.close();
@@ -180,7 +196,8 @@ class _MapScreenState extends State<MapScreen> {
       builder: (_) => PlaceSheet(
         place: place,
         service: app.weatherService,
-        sport: _sport,
+        // 모집글 종목 필터를 골랐으면 그 종목, 아니면 이 장소의 모든 종목
+        sport: _sport != null && place.supports(_sport!) ? _sport : null,
         distanceKm: _distanceTo(place),
       ),
     );
@@ -378,29 +395,109 @@ class _MapScreenState extends State<MapScreen> {
   bool _isSaved(AppState app, SportPlace place) =>
       place.sports.any((s) => app.locationsOf(s).contains(place.name));
 
-  /// 네이버지도식 카테고리 이름 (종목 → 장소 종류)
-  static const _categoryLabel = {'농구': '농구장', '축구': '축구장', '런닝': '러닝코스'};
+  /// 장소 필터 이름 (종목 → 장소 종류)
+  static const _layerLabel = {'농구': '농구장', '축구': '축구장', '런닝': '러닝 스팟'};
 
   void _onCamera(MapCamera camera, bool _) {
     final before = _zoom >= 13.5, after = camera.zoom >= 13.5;
     _zoom = camera.zoom;
     if (before != after && mounted) setState(() {}); // 이름표 표시 여부만 바뀔 때 다시 그림
+    // 끌고 있는 동안 매 프레임 다시 그리지 않도록, 멈춘 뒤 0.2초에 한 번만 범위를 갱신
+    _cameraDebounce?.cancel();
+    _cameraDebounce = Timer(const Duration(milliseconds: 200), () {
+      if (!mounted) return;
+      setState(() {
+        _center = GeoPoint(camera.center.latitude, camera.center.longitude);
+        _bounds = camera.visibleBounds;
+      });
+    });
+  }
+
+  static bool _isOsm(SportPlace p) => p.source == 'OpenStreetMap';
+
+  /// 지도에 그릴 장소 마커.
+  /// 직접 고른 장소·러닝 스팟·공공데이터 시설(수십 곳)은 항상,
+  /// OSM 코트(수백 곳)는 확대했을 때 화면 안에서 가까운 순 [_osmMarkerLimit]곳만.
+  List<SportPlace> _markerPlaces(List<SportPlace> layerPlaces) {
+    final bounds = _bounds;
+    final osm = (_zoom < _osmZoom || bounds == null)
+        ? <SportPlace>[]
+        : [
+            for (final p in layerPlaces)
+              if (_isOsm(p) &&
+                  bounds.contains(_latLng(p.latitude, p.longitude)))
+                p,
+          ];
+    double d(SportPlace p) =>
+        distanceKm(_center, GeoPoint(p.latitude, p.longitude));
+    osm.sort((a, b) => d(a).compareTo(d(b)));
+    return [
+      for (final p in layerPlaces)
+        if (!_isOsm(p)) p,
+      ...osm.take(_osmMarkerLimit),
+    ];
+  }
+
+  /// 마커 아이콘·장소 시트에 쓸 종목: 켜 둔 장소 필터 중 이 장소가 지원하는 첫 종목.
+  String _layerSport(SportPlace place) => place.sports.firstWhere(
+    _layers.contains,
+    orElse: () => place.sports.first,
+  );
+
+  /// 기간 필터. 시작 시간이 없는 글은 '전체'에서만 보인다.
+  bool _inPeriod(RecruitmentPreview post, DateTime now) {
+    if (_period == _PostPeriod.all) return true;
+    final start = post.recruitmentInput?.start;
+    if (start == null) return false;
+    final today = DateTime(now.year, now.month, now.day);
+    final days = _period == _PostPeriod.today ? 1 : 7;
+    return !start.isBefore(today) &&
+        start.isBefore(today.add(Duration(days: days)));
   }
 
   @override
   Widget build(BuildContext context) {
     final app = context.watch<AppState>();
     final scheme = Theme.of(context).colorScheme;
-    final places = SportPlaces.visible(sport: _sport, origin: _me);
-    final allPosts = app.members.operations.posts;
-    final pins = recruitmentPins(allPosts, sport: _sport);
+    final now = DateTime.now();
+    // 장소: 켜 둔 필터(농구장·축구장·러닝 스팟)의 장소만
+    final layerPlaces = SportPlaces.forLayers(_layers);
+    final markerPlaces = _markerPlaces(layerPlaces);
+    final hasOsm = layerPlaces.any(_isOsm);
+    // 아래 카드: 내 위치(없으면 지도 중심)에서 가까운 순 40곳
+    final origin = _me ?? _center;
+    double away(SportPlace p) =>
+        distanceKm(origin, GeoPoint(p.latitude, p.longitude));
+    final places = [...layerPlaces]..sort((a, b) => away(a).compareTo(away(b)));
+    if (places.length > 40) places.removeRange(40, places.length);
+    // 모집글: 종목·기간 필터
+    final allPosts = [
+      for (final post in app.members.operations.posts)
+        if (_inPeriod(post, now)) post,
+    ];
+    final pins = recruitmentPins(allPosts, sport: _sport, now: now);
     final pinPostCount = pins.fold(0, (sum, p) => sum + p.posts.length);
-    final unmapped = unmappedRecruitmentCount(allPosts, sport: _sport);
+    final unmapped = unmappedRecruitmentCount(
+      allPosts,
+      sport: _sport,
+      now: now,
+    );
+    // 모집글 카드: 가까운 날짜 순
+    final postCards =
+        [
+          for (final pin in pins)
+            for (final post in pin.posts) (pin: pin, post: post),
+        ]..sort((a, b) {
+          final x = a.post.recruitmentInput?.start,
+              y = b.post.recruitmentInput?.start;
+          if (x == null || y == null) return x == null ? 1 : -1;
+          return x.compareTo(y);
+        });
     final savedCount = [
       for (final sport in app.selectedSports) ...app.locationsOf(sport),
     ].length;
     // 내 관심 종목을 앞에 두고, 나머지 지도 지원 종목을 뒤에 둔다.
-    final chips = [
+    final chips = <String>[
       ...app.selectedSports.where(SportPlaces.mapSports.contains),
       ...SportPlaces.mapSports.where((s) => !app.selectedSports.contains(s)),
     ];
@@ -408,8 +505,8 @@ class _MapScreenState extends State<MapScreen> {
     // 카탈로그에 없는 "내 장소"(검색해서 저장한 곳)도 ★ 마커로 보여준다.
     final savedExtra = [
       for (final e in app.savedPlacesOnMap)
-        if (SportPlaces.byName(e.place.name) == null &&
-            (_sport == null || e.sports.contains(_sport)))
+        if (!markerPlaces.any((p) => p.name == e.place.name) &&
+            e.sports.any(_layers.contains))
           _savedAsPlace(e.place, e.sports),
     ];
 
@@ -438,7 +535,7 @@ class _MapScreenState extends State<MapScreen> {
               if (MapScreen.showTiles) const ResilientTileLayer(),
               MarkerLayer(
                 markers: [
-                  for (final place in places)
+                  for (final place in markerPlaces)
                     Marker(
                       point: _latLng(place.latitude, place.longitude),
                       width: _PlaceMarker.width,
@@ -447,7 +544,7 @@ class _MapScreenState extends State<MapScreen> {
                       child: _PlaceMarker(
                         key: ValueKey('marker-${place.id}'),
                         name: place.name,
-                        sport: _sport ?? place.sports.first,
+                        sport: _layerSport(place),
                         saved: _isSaved(app, place),
                         selected: place.id == _selectedId,
                         showLabel: showLabels || place.id == _selectedId,
@@ -463,7 +560,7 @@ class _MapScreenState extends State<MapScreen> {
                       child: _PlaceMarker(
                         key: ValueKey('marker-${place.id}'),
                         name: place.name,
-                        sport: _sport ?? place.sports.first,
+                        sport: _layerSport(place),
                         saved: true,
                         selected: place.id == _selectedId,
                         showLabel: showLabels || place.id == _selectedId,
@@ -597,44 +694,71 @@ class _MapScreenState extends State<MapScreen> {
                   ),
                 ),
                 const SizedBox(height: 8),
-                // 카테고리 알약 버튼 (가로 스크롤)
-                SizedBox(
-                  height: 40,
-                  child: ListView(
-                    scrollDirection: Axis.horizontal,
-                    clipBehavior: Clip.none,
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    children: [
+                // 1줄: 모집글 필터 (표시 · 종목 · 기간)
+                _ChipRow(
+                  children: [
+                    _MapChip(
+                      key: const ValueKey('map-posts-toggle'),
+                      icon: Icons.campaign_outlined,
+                      iconColor: scheme.primary,
+                      label: '모집글 $pinPostCount',
+                      selected: _showPosts,
+                      onTap: () => setState(() => _showPosts = !_showPosts),
+                    ),
+                    _MapChip(
+                      key: const ValueKey('map-post-sport-all'),
+                      label: '전체 종목',
+                      selected: _sport == null,
+                      onTap: () => setState(() => _sport = null),
+                    ),
+                    for (final sport in chips)
                       _MapChip(
-                        label: '전체',
-                        selected: _sport == null,
-                        onTap: () => setState(() => _sport = null),
+                        key: ValueKey('map-post-sport-$sport'),
+                        icon: sportIcon(sport),
+                        iconColor: sportColor(sport),
+                        label: sport,
+                        selected: _sport == sport,
+                        onTap: () => setState(() => _sport = sport),
                       ),
-                      for (final sport in chips)
-                        _MapChip(
-                          icon: sportIcon(sport),
-                          iconColor: sportColor(sport),
-                          label: _categoryLabel[sport] ?? sport,
-                          selected: _sport == sport,
-                          onTap: () => setState(() => _sport = sport),
+                    _MapChip(
+                      key: const ValueKey('map-post-period'),
+                      icon: Icons.event_outlined,
+                      iconColor: scheme.primary,
+                      label: _period.label,
+                      selected: _period != _PostPeriod.all,
+                      onTap: () => setState(
+                        () => _period =
+                            _PostPeriod.values[(_period.index + 1) %
+                                _PostPeriod.values.length],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                // 2줄: 장소 필터 (켠 종류만 지도에 보임)
+                _ChipRow(
+                  children: [
+                    for (final sport in SportPlaces.mapSports)
+                      _MapChip(
+                        key: ValueKey('map-layer-$sport'),
+                        icon: sportIcon(sport),
+                        iconColor: sportColor(sport),
+                        label: _layerLabel[sport] ?? sport,
+                        selected: _layers.contains(sport),
+                        onTap: () => setState(
+                          () => _layers.contains(sport)
+                              ? _layers.remove(sport)
+                              : _layers.add(sport),
                         ),
-                      _MapChip(
-                        key: const ValueKey('map-posts-toggle'),
-                        icon: Icons.campaign_outlined,
-                        iconColor: scheme.primary,
-                        label: '모집글 $pinPostCount',
-                        selected: _showPosts,
-                        onTap: () => setState(() => _showPosts = !_showPosts),
                       ),
-                      _MapChip(
-                        icon: Icons.star_rounded,
-                        iconColor: const Color(0xFFFFB800),
-                        label: '내 장소 $savedCount',
-                        selected: false,
-                        onTap: _openSaved,
-                      ),
-                    ],
-                  ),
+                    _MapChip(
+                      icon: Icons.star_rounded,
+                      iconColor: const Color(0xFFFFB800),
+                      label: '내 장소 $savedCount',
+                      selected: false,
+                      onTap: _openSaved,
+                    ),
+                  ],
                 ),
                 if (_searchMessage != null)
                   Padding(
@@ -737,7 +861,11 @@ class _MapScreenState extends State<MapScreen> {
                           ),
                           child: Text(
                             [
-                              '운동 장소 ${places.length}곳',
+                              if (_layers.isEmpty)
+                                '장소는 위 필터로 켜서 보세요'
+                              else
+                                '장소 ${layerPlaces.length}곳',
+                              if (hasOsm && _zoom < _osmZoom) '확대하면 코트가 더 보여요',
                               if (_showPosts) '모집글 $pinPostCount개',
                               if (_showPosts && unmapped > 0)
                                 '위치 없는 글 $unmapped개',
@@ -781,7 +909,31 @@ class _MapScreenState extends State<MapScreen> {
                 height: MediaQuery.textScalerOf(
                   context,
                 ).scale(100).clamp(100, 180),
-                child: places.isEmpty
+                // 장소 필터를 켜면 장소 카드, 아니면 모집글 카드
+                child: _layers.isEmpty
+                    ? (!_showPosts || postCards.isEmpty
+                          ? const SizedBox.shrink()
+                          : ListView.separated(
+                              scrollDirection: Axis.horizontal,
+                              clipBehavior: Clip.none,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                              ),
+                              itemCount: postCards.length,
+                              separatorBuilder: (_, _) =>
+                                  const SizedBox(width: 10),
+                              itemBuilder: (context, i) {
+                                final e = postCards[i];
+                                return _PostCard(
+                                  key: ValueKey('map-post-card-${e.post.id}'),
+                                  post: e.post,
+                                  onTap: () => context.push(
+                                    '/community/posts/${e.post.id}',
+                                  ),
+                                );
+                              },
+                            ))
+                    : places.isEmpty
                     ? const SizedBox.shrink()
                     : ListView.separated(
                         scrollDirection: Axis.horizontal,
@@ -804,6 +956,121 @@ class _MapScreenState extends State<MapScreen> {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// 모집글 기간 필터. 칩을 누를 때마다 전체 → 오늘 → 7일 이내 순으로 바뀐다.
+enum _PostPeriod {
+  all('기간 전체'),
+  today('오늘'),
+  week('7일 이내');
+
+  const _PostPeriod(this.label);
+  final String label;
+}
+
+/// 가로로 스크롤되는 알약 버튼 한 줄
+class _ChipRow extends StatelessWidget {
+  const _ChipRow({required this.children});
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    height: 36,
+    child: ListView(
+      scrollDirection: Axis.horizontal,
+      clipBehavior: Clip.none,
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      children: children,
+    ),
+  );
+}
+
+/// 지도 아래 모집글 카드: 날짜·시간 / 제목·장소 / 인원 (알바몬·플랩식)
+class _PostCard extends StatelessWidget {
+  const _PostCard({super.key, required this.post, required this.onTap});
+  final RecruitmentPreview post;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return SizedBox(
+      width: 230,
+      child: Material(
+        color: scheme.surface,
+        elevation: 3,
+        shadowColor: Colors.black26,
+        borderRadius: BorderRadius.circular(12),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(
+                      sportIcon(post.sport),
+                      size: 16,
+                      color: sportColor(post.sport),
+                    ),
+                    const SizedBox(width: 4),
+                    Expanded(
+                      child: Text(
+                        post.time,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: scheme.primary,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  post.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const Spacer(),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        post.place,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                    Text(
+                      post.peopleLabel,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

@@ -1,4 +1,6 @@
 import '../map/map_attribution.dart';
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
@@ -46,9 +48,41 @@ class _PlacePickerScreenState extends State<PlacePickerScreen> {
       : null;
   String? _message;
   int _searchRevision = 0;
+  // 지도 중심: 가까운 장소부터 보여주기 위해 (움직임이 멈춘 뒤에만 갱신)
+  GeoPoint _center = SportPlaces.defaultCenter;
+  Timer? _cameraDebounce;
+
+  static const _layerLabel = {'농구': '농구장', '축구': '축구장', '런닝': '러닝 스팟'};
+
+  void _onCamera(MapCamera camera, bool _) {
+    _cameraDebounce?.cancel();
+    _cameraDebounce = Timer(const Duration(milliseconds: 200), () {
+      if (mounted) {
+        setState(
+          () => _center = GeoPoint(
+            camera.center.latitude,
+            camera.center.longitude,
+          ),
+        );
+      }
+    });
+  }
+
+  /// 선택한 종목의 장소(농구장·축구장·러닝 스팟, 전체면 모두)를 [origin]에서 가까운 순으로.
+  List<SportPlace> _placesNear(GeoPoint origin) {
+    final list = [
+      for (final place in SportPlaces.everything)
+        if (_sport == null || place.supports(_sport!)) place,
+    ];
+    double d(SportPlace p) =>
+        distanceKm(origin, GeoPoint(p.latitude, p.longitude));
+    list.sort((a, b) => d(a).compareTo(d(b)));
+    return list;
+  }
 
   @override
   void dispose() {
+    _cameraDebounce?.cancel();
     _query.dispose();
     _name.dispose();
     _map.dispose();
@@ -115,11 +149,13 @@ class _PlacePickerScreenState extends State<PlacePickerScreen> {
   }
 
   void _pickSportPlace(SportPlace place) {
-    // The shared catalogue stores approximate coordinates and a district,
-    // not a verified full street address.
+    // 공공데이터 장소는 도로명 주소가 있고, 직접 고른 장소는 대략적인 좌표와 구 이름만 있다.
     _pickResult(
       RecruitmentLocation(
         name: place.name,
+        address: place.address.isNotEmpty
+            ? place.address
+            : '서울 ${place.area} · ${place.kind}',
         latitude: place.latitude,
         longitude: place.longitude,
       ),
@@ -158,7 +194,9 @@ class _PlacePickerScreenState extends State<PlacePickerScreen> {
   @override
   Widget build(BuildContext context) {
     final pin = _pin;
-    final places = SportPlaces.visible(sport: _sport, origin: _me);
+    // 지도 마커: 지도 중심에서 가까운 150곳 / 아래 목록: 내 위치(없으면 지도 중심)에서 가까운 30곳
+    final markerPlaces = _placesNear(_center).take(150).toList();
+    final places = _placesNear(_me ?? _center).take(30).toList();
     return Scaffold(
       appBar: AppBar(title: const Text('운동 장소 선택')),
       body: SafeArea(
@@ -238,7 +276,14 @@ class _PlacePickerScreenState extends State<PlacePickerScreen> {
                               Padding(
                                 padding: const EdgeInsets.only(right: 6),
                                 child: ChoiceChip(
-                                  label: Text(sport ?? '전체'),
+                                  key: ValueKey(
+                                    'picker-layer-${sport ?? 'all'}',
+                                  ),
+                                  label: Text(
+                                    sport == null
+                                        ? '전체'
+                                        : _layerLabel[sport] ?? sport,
+                                  ),
                                   selected: _sport == sport,
                                   avatar: sport == null
                                       ? null
@@ -292,18 +337,20 @@ class _PlacePickerScreenState extends State<PlacePickerScreen> {
                     onMapReady: () {
                       _ready = true;
                     },
+                    onPositionChanged: _onCamera,
                     onTap: (_, point) => _pickPin(point),
                   ),
                   children: [
                     const ResilientTileLayer(), // 지도 탭과 같은 지도 그림
                     MarkerLayer(
                       markers: [
-                        for (final place in places)
+                        for (final place in markerPlaces)
                           Marker(
                             point: LatLng(place.latitude, place.longitude),
                             width: 40,
                             height: 40,
                             child: GestureDetector(
+                              key: ValueKey('picker-marker-${place.id}'),
                               onTap: () => _pickSportPlace(place),
                               child: Container(
                                 decoration: BoxDecoration(
@@ -368,6 +415,7 @@ class _PlacePickerScreenState extends State<PlacePickerScreen> {
                     itemBuilder: (_, i) {
                       final place = places[i];
                       return ListTile(
+                        key: ValueKey('picker-place-${place.id}'),
                         dense: true,
                         leading: Icon(
                           sportIcon(_sport ?? place.sports.first),
@@ -379,7 +427,16 @@ class _PlacePickerScreenState extends State<PlacePickerScreen> {
                           overflow: TextOverflow.ellipsis,
                         ),
                         subtitle: Text(
-                          '${place.area} · ${place.kind}',
+                          [
+                            place.area,
+                            place.kind,
+                            formatDistance(
+                              distanceKm(
+                                _me ?? _center,
+                                GeoPoint(place.latitude, place.longitude),
+                              ),
+                            ),
+                          ].join(' · '),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),

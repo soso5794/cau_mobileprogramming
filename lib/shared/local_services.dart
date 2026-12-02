@@ -219,7 +219,7 @@ List<RecruitmentLocation> localPlaceSearch(String query) {
   final q = query.replaceAll(' ', '').toLowerCase();
   if (q.isEmpty) return const [];
   final all = [
-    for (final p in SportPlaces.all)
+    for (final p in SportPlaces.everything)
       RecruitmentLocation(
         name: p.name,
         address: '서울 ${p.area} · ${p.kind}',
