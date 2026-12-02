@@ -947,6 +947,17 @@ class MemberRepository {
 
   Future<void> saveSportRanking(SportRankingEntry entry) async {
     await _authorizeOperator();
+    final records = _operations.sportRankings;
+    final existing = records.where((e) => e.id == entry.id);
+    final nextOrder =
+        records.fold<int>(0, (max, e) {
+          final order = e.registrationOrder!;
+          return order > max ? order : max;
+        }) +
+        1;
+    entry = entry.withRegistrationOrder(
+      existing.isEmpty ? nextOrder : existing.first.registrationOrder!,
+    );
     final error = entry.validate();
     if (error != null) throw MemberFailure(error);
     final linkedIds = [

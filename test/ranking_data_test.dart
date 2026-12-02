@@ -29,6 +29,7 @@ class RankingTestAdmin implements AdminGateway {
 
 class RankingTestStore extends MemoryMemberStore {
   bool failRead = false, failWrite = false;
+  String? lastAttempt;
   @override
   Future<String?> read() async {
     if (failRead) throw StateError('read failed');
@@ -37,6 +38,7 @@ class RankingTestStore extends MemoryMemberStore {
 
   @override
   Future<void> write(String value) async {
+    lastAttempt = value;
     if (failWrite) throw StateError('write failed');
     return super.write(value);
   }
@@ -69,6 +71,7 @@ SportRankingEntry run(
   String? owner = 'runner',
   RunningDistance distance = RunningDistance.five,
   int day = 20,
+  int? order,
 }) => SportRankingEntry(
   id: id,
   sport: RankingSport.running,
@@ -77,6 +80,7 @@ SportRankingEntry run(
   distance: distance,
   seconds: seconds,
   achievedAt: DateTime(2026, 11, day),
+  registrationOrder: order,
 );
 
 void main() {
@@ -152,12 +156,13 @@ void main() {
     final rows = rankSportEntries([
       team('a', wins: 1, losses: 0), // Below five games.
       team('b', wins: 6, losses: 4),
+      team('bb', wins: 6, losses: 4),
       team('c', wins: 3, losses: 2),
       team('d', wins: 2, losses: 4),
       team('e', wins: 8, losses: 2),
     ], RankingSport.basketball);
-    expect(rows.map((r) => r.entry.id), ['e', 'b', 'c', 'd']);
-    expect(rows.map((r) => r.rank), [1, 2, 2, 4]);
+    expect(rows.map((r) => r.entry.id), ['e', 'b', 'bb', 'c', 'd']);
+    expect(rows.map((r) => r.rank), [1, 2, 2, 4, 5]);
     expect(rows[1].rankLabel, '공동 2위');
     expect(rows[2].entry.winRate, 60);
     expect(
@@ -192,7 +197,7 @@ void main() {
   });
 
   test(
-    'running selects one PB per account and distance, with joint places',
+    'running selects one PB per account and distance, with distinct places',
     () {
       final records = [
         run('slow', 1300),
@@ -203,9 +208,9 @@ void main() {
         run('10k', 2000, distance: RunningDistance.ten),
       ];
       final rows = rankSportEntries(records, RankingSport.running);
-      expect(rows.map((r) => r.entry.id), ['another', 'fast', 'last']);
-      expect(rows.map((r) => r.rank), [1, 1, 3]);
-      expect(rows[1].entry.belongsTo('runner'), isTrue);
+      expect(rows.map((r) => r.entry.id), ['fast', 'another', 'last']);
+      expect(rows.map((r) => r.rank), [1, 2, 3]);
+      expect(rows[0].entry.belongsTo('runner'), isTrue);
       expect(
         rankSportEntries(
           records,
@@ -224,6 +229,179 @@ void main() {
           6,
         );
       }
+    },
+  );
+
+  test(
+    'running compares time, calendar day, then automatic registration order',
+    () {
+      final sameDayLate = SportRankingEntry(
+        id: 'same-day',
+        sport: RankingSport.running,
+        name: '같은 날 러너',
+        distance: RunningDistance.five,
+        seconds: 1000,
+        achievedAt: DateTime(2026, 11, 20, 23),
+        registrationOrder: 2,
+      );
+      final records = [
+        run('later-date', 1000, owner: null, day: 21, order: 1),
+        run('earlier-date', 1000, owner: null, day: 19, order: 5),
+        run('same-day-later-registration', 1000, owner: null, order: 4),
+        sameDayLate,
+        run('faster', 999, owner: null, day: 22, order: 6),
+      ];
+      for (final source in [records, records.reversed]) {
+        final rows = rankSportEntries(source, RankingSport.running);
+        expect(rows.map((r) => r.entry.id), [
+          'faster',
+          'earlier-date',
+          'same-day',
+          'same-day-later-registration',
+          'later-date',
+        ]);
+        expect(rows.map((r) => r.rank), [1, 2, 3, 4, 5]);
+        expect(rows.every((r) => !r.tied), isTrue);
+      }
+      final best = rankSportEntries([
+        run('same-account-newer', 1000, order: 8),
+        run('same-account-older', 1000, order: 3),
+      ], RankingSport.running);
+      expect(best.single.entry.id, 'same-account-older');
+    },
+  );
+
+  test(
+    'basketball compares exact rates before wins even when labels round equally',
+    () {
+      final rows = rankSportEntries([
+        team('fewer', wins: 4999, losses: 5000),
+        team('more', wins: 5000, losses: 5001),
+      ], RankingSport.basketball);
+      expect(rows.map((r) => r.entry.id), ['more', 'fewer']);
+      expect(rows.map((r) => r.entry.valueLabel).toSet().length, 1);
+      expect(rows.map((r) => r.rank), [1, 2]);
+    },
+  );
+
+  test('soccer uses wins last and preserves final shared places and gaps', () {
+    final rows = rankSportEntries([
+      team(
+        'draws',
+        sport: RankingSport.soccer,
+        wins: 2,
+        draws: 4,
+        gf: 8,
+        ga: 4,
+      ),
+      team(
+        'wins-b',
+        sport: RankingSport.soccer,
+        wins: 3,
+        draws: 1,
+        gf: 8,
+        ga: 4,
+      ),
+      team(
+        'wins-a',
+        sport: RankingSport.soccer,
+        wins: 3,
+        draws: 1,
+        gf: 8,
+        ga: 4,
+      ),
+    ], RankingSport.soccer);
+    expect(rows.map((r) => r.entry.id), ['wins-a', 'wins-b', 'draws']);
+    expect(rows.map((r) => r.rank), [1, 1, 3]);
+    expect(rows.first.rankLabel, '공동 1위');
+  });
+
+  test(
+    'legacy list order is frozen and duplicate imported orders become unique',
+    () {
+      final operations = OperationsData(
+        sportRankings: [
+          run('legacy-z', 1000, owner: null),
+          run('legacy-a', 1000, owner: null),
+        ],
+      );
+      expect(operations.sportRankings.map((e) => e.registrationOrder), [1, 2]);
+      final restored = OperationsData.fromJson(
+        jsonDecode(jsonEncode(operations.toJson())) as Map<String, dynamic>,
+      );
+      expect(
+        rankSportEntries(
+          restored.sportRankings.reversed,
+          RankingSport.running,
+        ).map((r) => r.entry.id),
+        ['legacy-z', 'legacy-a'],
+      );
+      final mixed = OperationsData(
+        sportRankings: [
+          run('known', 1000, owner: null, order: 7),
+          run('missing', 1000, owner: null),
+          run('duplicate', 1000, owner: null, order: 7),
+        ],
+      );
+      expect(mixed.sportRankings.map((e) => e.registrationOrder), [7, 8, 9]);
+      expect(run('order', 1000, order: 7).toJson()['registrationOrder'], 7);
+    },
+  );
+
+  test(
+    'local registration order survives edit, failed write, retry and reload',
+    () async {
+      final store = RankingTestStore();
+      final repository = MemberRepository(
+        store: store,
+        hasher: TestHasher(),
+        adminGateway: RankingTestAdmin(),
+      );
+      await repository.useDemo('demo-running');
+      await repository.loginOperator('test');
+      final highest = repository.operations.sportRankings
+          .map((e) => e.registrationOrder!)
+          .reduce((a, b) => a > b ? a : b);
+      await repository.saveSportRanking(
+        run('first', 1000, owner: null, order: 1),
+      );
+      await repository.saveSportRanking(run('second', 1000, owner: null));
+      await repository.saveSportRanking(
+        run('first', 999, owner: null, order: 999),
+      );
+      SportRankingEntry saved(String id) =>
+          repository.operations.sportRankings.singleWhere((e) => e.id == id);
+      expect(saved('first').registrationOrder, highest + 1);
+      expect(saved('second').registrationOrder, highest + 2);
+      final before = store.value;
+      store.failWrite = true;
+      await expectLater(
+        repository.saveSportRanking(run('retry', 1000, owner: null)),
+        throwsStateError,
+      );
+      expect(store.value, before);
+      expect(
+        repository.operations.sportRankings.any((e) => e.id == 'retry'),
+        isFalse,
+      );
+      store.failWrite = false;
+      await repository.saveSportRanking(run('retry', 1000, owner: null));
+      await repository.saveSportRanking(run('retry', 1000, owner: null));
+      expect(saved('retry').registrationOrder, highest + 3);
+      expect(
+        repository.operations.sportRankings
+            .where((e) => e.id == 'retry')
+            .length,
+        1,
+      );
+      await repository.refreshRankings();
+      expect(saved('first').registrationOrder, highest + 1);
+      await repository.saveSportRanking(run('first', 1000, owner: null));
+      final rows = rankSportEntries(
+        repository.operations.sportRankings.where((e) => !e.isDemo),
+        RankingSport.running,
+      );
+      expect(rows.map((r) => r.entry.id), ['first', 'second', 'retry']);
     },
   );
 

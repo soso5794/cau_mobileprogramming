@@ -172,11 +172,17 @@ class RankingPodium extends StatelessWidget {
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
       final compact =
+          rows.length > 3 ||
           constraints.maxWidth < 290 ||
           MediaQuery.textScalerOf(context).scale(14) > 21;
-      final ordered = compact || rows.length < 3
-          ? rows
-          : [rows[1], rows[0], rows[2]];
+      final distinctPodium =
+          rows.length == 3 &&
+          rows[0].rank == 1 &&
+          rows[1].rank == 2 &&
+          rows[2].rank == 3;
+      final ordered = !compact && distinctPodium
+          ? [rows[1], rows[0], rows[2]]
+          : rows;
       if (compact) {
         return Column(
           children: [

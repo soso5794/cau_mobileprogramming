@@ -35,6 +35,7 @@ class SportRankingEntry {
     this.distance,
     this.seconds,
     this.achievedAt,
+    this.registrationOrder,
     this.isDemo = false,
   }) : memberIds = List.unmodifiable(memberIds);
 
@@ -46,6 +47,7 @@ class SportRankingEntry {
   final RunningDistance? distance;
   final int? seconds;
   final DateTime? achievedAt;
+  final int? registrationOrder;
   final bool isDemo;
 
   int get games => wins + draws + losses;
@@ -60,6 +62,10 @@ class SportRankingEntry {
 
   String? validate({DateTime? now}) {
     if (id.trim().isEmpty || id.length > 160) return '기록 ID를 확인해주세요.';
+    if (registrationOrder != null &&
+        (registrationOrder! < 1 || registrationOrder! > 9007199254740991)) {
+      return '기록 등록 순서를 확인해주세요.';
+    }
     if (name.trim().length < 2 || name.trim().length > 30) {
       return '이름은 2~30자로 입력해주세요.';
     }
@@ -140,6 +146,7 @@ class SportRankingEntry {
     'distance': distance?.name,
     'seconds': seconds,
     'achievedAt': achievedAt?.toIso8601String(),
+    'registrationOrder': registrationOrder,
     'isDemo': isDemo,
   };
 
@@ -162,8 +169,47 @@ class SportRankingEntry {
         achievedAt: j['achievedAt'] == null
             ? null
             : DateTime.parse(j['achievedAt'] as String),
+        registrationOrder: j['registrationOrder'] as int?,
         isDemo: j['isDemo'] as bool? ?? false,
       );
+
+  SportRankingEntry withRegistrationOrder(int order) => SportRankingEntry(
+    id: id,
+    sport: sport,
+    name: name,
+    ownerId: ownerId,
+    memberIds: memberIds,
+    wins: wins,
+    draws: draws,
+    losses: losses,
+    goalsFor: goalsFor,
+    goalsAgainst: goalsAgainst,
+    distance: distance,
+    seconds: seconds,
+    achievedAt: achievedAt,
+    registrationOrder: order,
+    isDemo: isDemo,
+  );
+}
+
+/// Older records have no reliable registration history; retain their list order.
+/// Preserve unique stored orders and append missing or duplicate orders after them.
+List<SportRankingEntry> normalizeSportRegistrationOrder(
+  Iterable<SportRankingEntry> source,
+) {
+  final entries = source.toList();
+  var next = entries.fold<int>(0, (max, e) {
+    final order = e.registrationOrder ?? 0;
+    return order > max ? order : max;
+  });
+  final used = <int>{};
+  return [
+    for (final entry in entries)
+      if (entry.registrationOrder != null && used.add(entry.registrationOrder!))
+        entry
+      else
+        entry.withRegistrationOrder(++next),
+  ];
 }
 
 class RankedSportEntry {
@@ -174,24 +220,39 @@ class RankedSportEntry {
   String get rankLabel => '${tied ? '공동 ' : ''}$rank위';
 }
 
-int _compareScore(SportRankingEntry a, SportRankingEntry b) =>
-    switch (a.sport) {
-      RankingSport.basketball => (b.wins * a.games).compareTo(a.wins * b.games),
-      RankingSport.soccer =>
-        b.points.compareTo(a.points) != 0
-            ? b.points.compareTo(a.points)
-            : b.goalDifference.compareTo(a.goalDifference) != 0
-            ? b.goalDifference.compareTo(a.goalDifference)
-            : b.goalsFor.compareTo(a.goalsFor),
-      RankingSport.running => a.seconds!.compareTo(b.seconds!),
-    };
+int _compareScore(SportRankingEntry a, SportRankingEntry b) {
+  switch (a.sport) {
+    case RankingSport.basketball:
+      final rate = (b.wins * a.games).compareTo(a.wins * b.games);
+      return rate != 0 ? rate : b.wins.compareTo(a.wins);
+    case RankingSport.soccer:
+      for (final comparison in [
+        b.points.compareTo(a.points),
+        b.goalDifference.compareTo(a.goalDifference),
+        b.goalsFor.compareTo(a.goalsFor),
+        b.wins.compareTo(a.wins),
+      ]) {
+        if (comparison != 0) return comparison;
+      }
+      return 0;
+    case RankingSport.running:
+      final time = a.seconds!.compareTo(b.seconds!);
+      if (time != 0) return time;
+      final day = formatRankingDate(
+        a.achievedAt!,
+      ).compareTo(formatRankingDate(b.achievedAt!));
+      return day != 0
+          ? day
+          : a.registrationOrder!.compareTo(b.registrationOrder!);
+  }
+}
 
 List<RankedSportEntry> rankSportEntries(
   Iterable<SportRankingEntry> source,
   RankingSport sport, {
   RunningDistance distance = RunningDistance.five,
 }) {
-  var entries = source
+  var entries = normalizeSportRegistrationOrder(source)
       .where(
         (e) =>
             e.sport == sport &&
@@ -211,10 +272,7 @@ List<RankedSportEntry> rankSportEntries(
       final old = best[key];
       if (old == null ||
           (old.isDemo && !e.isDemo) ||
-          (old.isDemo == e.isDemo &&
-              (e.seconds! < old.seconds! ||
-                  (e.seconds == old.seconds &&
-                      e.achievedAt!.isBefore(old.achievedAt!))))) {
+          (old.isDemo == e.isDemo && _compareScore(e, old) < 0)) {
         best[key] = e;
       }
     }
@@ -259,11 +317,11 @@ String formatRankingDate(DateTime date) =>
 
 String rankingRules(RankingSport sport) => switch (sport) {
   RankingSport.basketball =>
-    '전체 기간 · 최소 5경기 이상인 팀을 승률순으로 비교해요. 같은 승률은 공동 순위이며 다음 순위는 건너뜁니다.',
+    '전체 기간 · 최소 5경기 이상인 팀을 승률 → 승수순으로 비교해요. 모두 같으면 공동 순위이며 다음 순위는 건너뜁니다. 3위 이내 팀은 모두 상위 카드에 표시해요.',
   RankingSport.soccer =>
-    '전체 기간 · 승 3점, 무 1점, 패 0점. 승점 → 득실차 → 다득점순으로 비교해요. 모두 같으면 공동 순위이며 다음 순위는 건너뜁니다. 경기 기록이 없는 팀은 집계하지 않아요.',
+    '전체 기간 · 승 3점, 무 1점, 패 0점. 승점 → 득실차 → 다득점 → 승수순으로 비교해요. 모두 같으면 공동 순위이며 다음 순위는 건너뜁니다. 경기 기록이 없는 팀은 집계하지 않아요. 3위 이내 팀은 모두 상위 카드에 표시해요.',
   RankingSport.running =>
-    '전체 기간 · 거리별 개인 최고 완주 시간으로 비교해요. 계정에 연결된 기록 중 가장 빠른 기록 1개를 사용합니다. 운영자 입력 실기록이 있으면 그 계정의 예시는 제외합니다. 동일 시간은 공동 순위이며 다음 순위는 건너뜁니다.',
+    '전체 기간 · 거리별 개인 최고 완주 시간으로 비교해요. 같은 시간이면 달성일이 빠른 기록, 달성일까지 같으면 먼저 등록된 기록을 우선해 순위를 구분합니다. 계정에 연결된 기록 중 최고 기록 1개를 사용합니다. 운영자 입력 실기록이 있으면 그 계정의 예시는 제외합니다. 등록 순서는 자동 저장되며 수정해도 유지됩니다.',
 };
 
 List<SportRankingEntry> demoSportRankings() => [
