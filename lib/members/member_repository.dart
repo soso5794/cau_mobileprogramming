@@ -750,33 +750,35 @@ class MemberRepository {
     }
     final issue = session.validateForIssue();
     if (issue != null) throw MemberFailure(issue);
-    if (owner.verifiedSessionIds.contains(session.id) ||
-        _operations.workoutSessions.any((e) => e.id == session.id)) {
+    if (session.attendeeIds.isNotEmpty) {
+      throw const MemberFailure('새 QR에는 사전 출석자가 없어야 해요. 다시 발급해주세요.');
+    }
+    if (_operations.workoutSessions.any((e) => e.id == session.id)) {
       throw const MemberFailure('이미 사용 중인 운동 인증 ID예요. 다시 발급해주세요.');
     }
 
-    final event = _attendanceEvent(session);
-    final earnedXp = WorkoutTier.xpForSession(session);
-    final updatedOwner = owner.copyWith(
-      events: [...owner.events.where((e) => e.id != event.id), event],
-      verifiedSessionIds: {...owner.verifiedSessionIds, session.id},
-      tierExperiencePoints: owner.tierExperiencePoints + earnedXp,
-    );
+    // QR 발급은 세션 레코드만 생성한다. 이 시점에는 출석/이벤트/XP를
+    // 절대로 저장하지 않는다. 첫 참가자의 서버 검증이 완료될 때 지급한다.
+    final created = session.withAttendees(const []);
     final updatedSessions = [
-      session.withAttendees([owner.id]),
+      created,
       ..._operations.workoutSessions.where((e) => e.id != session.id),
     ];
     await _commit(
-      {..._profiles, owner.id: updatedOwner},
+      _profiles,
       _credentials,
       sessionId,
       _remember,
       operations: _operations.changed(
-        'QR 운동 티어 경험치 획득',
-        '${owner.nickname} · ${session.sport} · +$earnedXp XP',
+        '운동 QR 발급',
+        '${owner.nickname} · ${session.sport} · 참가 인증 대기',
         workoutSessions: updatedSessions,
       ),
     );
+  }
+
+  Future<void> simulateDemoQrAttendance(WorkoutQrSession session) async {
+    throw const MemberFailure('공용 서버 DEMO 계정에서만 사용할 수 있는 시연 기능이에요.');
   }
 
   Future<void> confirmWorkoutQrSession(WorkoutQrSession session) async {
@@ -796,32 +798,55 @@ class MemberRepository {
     final existing = _operations.workoutSessions
         .where((e) => e.id == session.id)
         .firstOrNull;
-    final base = existing ?? session;
+    if (existing == null) {
+      throw const MemberFailure('발급 기록이 없는 QR이에요. 주최자에게 새 QR을 요청해주세요.');
+    }
+    final base = existing;
     if (base.attendeeIds.contains(participant.id)) {
       throw const MemberFailure('이미 출석 처리된 계정이에요.');
     }
+    if (base.hostId != session.hostId &&
+        !session.isHostedBy(base.hostId)) {
+      throw const MemberFailure('QR 주최자 정보가 일치하지 않아요.');
+    }
 
-    final event = _attendanceEvent(session);
-    final earnedXp = WorkoutTier.xpForSession(session);
-    final updatedParticipant = participant.copyWith(
+    final event = _attendanceEvent(base);
+    final earnedXp = WorkoutTier.xpForSession(base);
+    final updatedProfiles = {..._profiles};
+    updatedProfiles[participant.id] = participant.copyWith(
       events: [...participant.events.where((e) => e.id != event.id), event],
-      verifiedSessionIds: {...participant.verifiedSessionIds, session.id},
+      verifiedSessionIds: {...participant.verifiedSessionIds, base.id},
       tierExperiencePoints: participant.tierExperiencePoints + earnedXp,
     );
-    final attendees = [...base.attendeeIds, participant.id];
-    final updatedSessions = [
-      base.withAttendees(attendees),
-      ..._operations.workoutSessions.where((e) => e.id != session.id),
-    ];
 
+    // 첫 참가 인증이 확인되는 순간에만 주최자에게도 1회 XP를 지급한다.
+    // 과거 버전에서 이미 지급된 세션은 verifiedSessionIds로 중복 방지한다.
+    final host = _profiles[base.hostId];
+    final hostAlreadyVerified = host?.verifiedSessionIds.contains(base.id) ?? true;
+    final attendees = <String>{...base.attendeeIds, participant.id};
+    if (host != null && !hostAlreadyVerified) {
+      updatedProfiles[host.id] = host.copyWith(
+        events: [...host.events.where((e) => e.id != event.id), event],
+        verifiedSessionIds: {...host.verifiedSessionIds, base.id},
+        tierExperiencePoints: host.tierExperiencePoints + earnedXp,
+      );
+      attendees.add(host.id);
+    } else if (hostAlreadyVerified) {
+      attendees.add(base.hostId);
+    }
+
+    final updatedSessions = [
+      base.withAttendees(attendees.toList()),
+      ..._operations.workoutSessions.where((e) => e.id != base.id),
+    ];
     await _commit(
-      {..._profiles, participant.id: updatedParticipant},
+      updatedProfiles,
       _credentials,
       sessionId,
       _remember,
       operations: _operations.changed(
-        'QR 운동 티어 경험치 획득',
-        '${participant.nickname} · ${session.sport} · +$earnedXp XP',
+        'QR 참가 인증 및 개인 티어 경험치 획득',
+        '${participant.nickname} · ${base.sport} · 참가자 +$earnedXp XP${host != null && !hostAlreadyVerified ? ' · 주최자 +$earnedXp XP' : ''}',
         workoutSessions: updatedSessions,
       ),
     );

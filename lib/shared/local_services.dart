@@ -116,7 +116,7 @@ class LocalAdminGateway implements AdminGateway {
 
 // ───────────────────────── AI 운동 도우미 ─────────────────────────
 
-/// OpenAI 대신 키워드 규칙으로 답하는 로컬 운동 코치. (서버·API 키 불필요)
+/// 원격 AI 대신 키워드 규칙으로 답하는 로컬 운동 코치. (서버·API 키 불필요)
 class LocalAiGateway implements AiGateway {
   static const notice = '(로컬 시연 모드 · 규칙 기반 답변)';
 

@@ -137,7 +137,9 @@ class WorkoutQrSession {
             ? null
             : RunningDistance.values.byName(json['distance'] as String),
         seconds: json['seconds'] as int?,
-        attendeeIds: [json['host'] as String],
+        // QR을 읽었다는 사실만으로 출석 처리하지 않는다.
+        // 참가자가 확인 버튼을 누르고 서버 검증에 성공한 뒤 참석자가 추가된다.
+        attendeeIds: const [],
       );
       final issue = session.validateForQr(now: now);
       if (issue != null) throw FormatException(issue);

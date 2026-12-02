@@ -22,7 +22,7 @@
 
 `server/`에서 `npm ci`, `npm test`; 루트에서 `flutter pub get`, `flutter analyze`, `flutter test`, `flutter build web --release`.
 
-테스트는 임시 SQLite 및 로컬 HTTP 서버를 사용하며, 실제 팀 DB/SMTP/OpenAI를 호출하지 않는다. `test/shared_repository_test.dart`는 서로 독립된 Flutter 저장소 클라이언트가 HTTP로 참가·조건 수정·최종 승인 및 조회를 수행한다. 실제 키를 사용하는 LLM 응답과 실제 여러 기기의 UI는 별도 확인 대상이다.
+테스트는 임시 SQLite 및 로컬 HTTP 서버를 사용하며, 실제 팀 DB/SMTP/OpenRouter를 호출하지 않는다. `test/shared_repository_test.dart`는 서로 독립된 Flutter 저장소 클라이언트가 HTTP로 참가·조건 수정·최종 승인 및 조회를 수행한다. 실제 키를 사용하는 LLM 응답과 실제 여러 기기의 UI는 별도 확인 대상이다.
 
 실행 시에는 선택한 작업 폴더의 서버와 앱을 함께 사용한다. 기존 서버의 `.env`나 운영 DB를 시험 폴더에 복사하지 않는다. 필요하면 별도 임시 DB와 포트를 지정한다. 외부 공용 서버 배포는 별도 작업이다. GitHub 병합만으로 실행 중인 서버가 갱신되지는 않는다.
 
@@ -34,14 +34,14 @@
 
 
 기준 ZIP: git archive commit `2ee74d6c9a297c8a5f56bbda66dddc9627b0ba10`.
-기존 Flutter/Node.js/OpenAI 모집글 및 지도 기능을 유지한다. main에 직접 적용하지 않는다.
+기존 Flutter/Node.js/OpenRouter AI 모집글 및 지도 기능을 유지한다. main에 직접 적용하지 않는다.
 
 ## 적용 및 실행 (Windows PowerShell)
 
 - `git branch --show-current`가 `feature/group-merge`인지 확인하고 `git status --short`로 미커밋 작업이 없는지 확인한다.
 - 기준 커밋 이후 변경이 있으면 수정 파일을 덮어쓰기 전에 diff를 확인한다.
 - `Expand-Archive -Path "$HOME\Downloads\group_merge_changed_files.zip" -DestinationPath . -Force`
-- 기존 `server/.env`는 건드리지 않는다. 기존 OpenAI 키 사용, 선택적으로 `OPENAI_MERGE_MODEL=gpt-5.4-mini` 지정 (미설정이면 모집글 모델 사용).
+- 기존 `server/.env`는 건드리지 않는다. 기존 서버 AI 키를 `OPENROUTER_API_KEY`로 설정하고, 선택적으로 `OPENROUTER_MERGE_MODEL=baidu/ernie-5.5-flash-preview:free` 지정 (미설정이면 기본 모델 사용).
 - 서버를 재시작: `cd server`, `npm.cmd ci`, `npm.cmd test`, `npm.cmd start`.
 - 별도 터미널에서 프로젝트 루트: `flutter pub get`, `flutter analyze`, `flutter test`, `flutter run -d edge --web-port 7357`.
 - 웹 로컬 저장소는 브라우저와 origin(포트 포함)별로 분리된다. 예시 포트 7357을 시연 내내 유지한다. 기존 브라우저 데이터가 다른 포트에 있다면 그 포트를 사용한다.
@@ -78,7 +78,7 @@
 
 같은 기기의 MemberRepository/OperationsData JSON에 참가 ID와 요청·동의 revision을 추가한다. 예전 저장 자료는 작성자 1명 및 요청 없음으로 읽는다. 새 제안마다 기존 동의 초기화, 승인 직전 모집 조건/참가자 스냅샷 재검증, 최종 승인 후 같은 글의 다른 요청 만료. 별도 기기 간 공유, 실시간 알림, 동시 탭/다중 기기 트랜잭션, 서버 권한 검증은 미구현이다. 실제 서비스 전 백엔드 인증과 데이터베이스 트랜잭션 필요. 캘린더 자동 등록/시설 예약 없음.
 
-Node 테스트 33개 통과(신규 7개 포함). 환경에 실제 nodemailer 패키지가 없어서 SMTP 경로에 사용되지 않는 임시 스텁으로 실행했으며 스텁은 배포하지 않는다. Flutter SDK 미설치로 Dart 테스트 8개 작성했지만 실행/빌드 미검증. 실제 OpenAI 응답 역시 미검증.
+Node 테스트 33개 통과(신규 7개 포함). 환경에 실제 nodemailer 패키지가 없어서 SMTP 경로에 사용되지 않는 임시 스텁으로 실행했으며 스텁은 배포하지 않는다. Flutter SDK 미설치로 Dart 테스트 8개 작성했지만 실행/빌드 미검증. 실제 OpenRouter 응답 역시 미검증.
 
 ## 커밋 전
 

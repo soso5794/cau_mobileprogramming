@@ -55,6 +55,8 @@ class MemberController extends ChangeNotifier {
       _run(() => repository.createWorkoutQrSession(session));
   Future<bool> confirmWorkoutQrSession(WorkoutQrSession session) =>
       _run(() => repository.confirmWorkoutQrSession(session));
+  Future<bool> simulateDemoQrAttendance(WorkoutQrSession session) =>
+      _run(() => repository.simulateDemoQrAttendance(session));
   Future<bool> changeParticipation(String id, bool join) =>
       _run(() => repository.changeParticipation(id, join));
   Future<bool> requestMerge(MergeCandidate candidate, String terms) =>

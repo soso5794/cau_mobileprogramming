@@ -91,16 +91,20 @@ class _AiChatScreenState extends State<AiChatScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Column(
+  Widget build(BuildContext context) {
+    final localAi = context.watch<AppState>().usesLocalAi;
+    return Column(
     children: [
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         child: Row(
           children: [
-            const Expanded(
+            Expanded(
               child: Text(
-                '질문과 최근 대화가 OpenAI로 전송돼요. 프로필·캘린더는 자동 전송하지 않아요.',
-                style: TextStyle(fontSize: 12),
+                localAi
+                    ? '현재는 로컬 규칙 기반 답변이에요. 실제 모델을 사용하려면 공용 서버 모드로 실행해야 해요.'
+                    : '질문과 최근 대화가 AI 서버로 전송돼요. 프로필·캘린더는 자동 전송하지 않아요.',
+                style: const TextStyle(fontSize: 12),
               ),
             ),
             IconButton(
@@ -207,6 +211,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
       ),
     ],
   );
+  }
 }
 
 class _Bubble extends StatelessWidget {

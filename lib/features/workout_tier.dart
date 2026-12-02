@@ -3,84 +3,54 @@ import 'package:flutter/material.dart';
 import '../ranking/ranking_data.dart';
 import 'workout_qr_session.dart';
 
-/// The user's personal progression tier. Only verified QR sessions award XP.
+/// 개인 운동 티어: 5개 메인 티어 × V~I 5개 세부 단계.
+/// XP는 QR 참가 인증이 서버/저장소에서 확인된 뒤에만 지급된다.
 class WorkoutTier {
   const WorkoutTier({
     required this.name,
+    required this.division,
     required this.minimumXp,
     required this.colorValue,
     required this.description,
   });
 
+  /// 메인 티어 이름: 브론즈 / 실버 / 골드 / 마스터 / 챌린저
   final String name;
+  /// 같은 티어 안의 단계. V가 시작 단계, I가 가장 높은 단계다.
+  final String division;
   final int minimumXp;
   final int colorValue;
   final String description;
 
+  String get displayName => '$name $division';
   Color get color => Color(colorValue);
 
-  static const List<WorkoutTier> all = [
-    WorkoutTier(
-      name: '아이언',
-      minimumXp: 0,
-      colorValue: 0xFF87919D,
-      description: '운동 여정을 시작했어요.',
-    ),
-    WorkoutTier(
-      name: '브론즈',
-      minimumXp: 100,
-      colorValue: 0xFFB87950,
-      description: '꾸준히 운동 인증을 쌓고 있어요.',
-    ),
-    WorkoutTier(
-      name: '실버',
-      minimumXp: 250,
-      colorValue: 0xFFB8C4D3,
-      description: '활동 기록이 안정적으로 쌓이고 있어요.',
-    ),
-    WorkoutTier(
-      name: '골드',
-      minimumXp: 450,
-      colorValue: 0xFFE1B84D,
-      description: '꾸준한 활동으로 존재감을 보여주고 있어요.',
-    ),
-    WorkoutTier(
-      name: '플래티넘',
-      minimumXp: 700,
-      colorValue: 0xFF59BDD3,
-      description: '활발하게 운동에 참여하고 있어요.',
-    ),
-    WorkoutTier(
-      name: '에메랄드',
-      minimumXp: 1000,
-      colorValue: 0xFF35B987,
-      description: '높은 활동성을 유지하고 있어요.',
-    ),
-    WorkoutTier(
-      name: '다이아몬드',
-      minimumXp: 1400,
-      colorValue: 0xFF638FE8,
-      description: '상위 활동 단계에 도달했어요.',
-    ),
-    WorkoutTier(
-      name: '마스터',
-      minimumXp: 1900,
-      colorValue: 0xFFB16AE8,
-      description: '오랜 기간 운동을 이어가고 있어요.',
-    ),
-    WorkoutTier(
-      name: '그랜드마스터',
-      minimumXp: 2500,
-      colorValue: 0xFFE06B58,
-      description: '매우 높은 활동 기록을 보유하고 있어요.',
-    ),
-    WorkoutTier(
-      name: '챌린저',
-      minimumXp: 3200,
-      colorValue: 0xFFE9C66B,
-      description: '최고 단계에 도달했어요.',
-    ),
-  ];
+  static final List<WorkoutTier> all = _buildAll();
+
+  static List<WorkoutTier> _buildAll() {
+    const groups = <({String name, int color, String description})>[
+      (name: '브론즈', color: 0xFFB87950, description: '운동 인증을 꾸준히 쌓고 있어요.'),
+      (name: '실버', color: 0xFFB8C4D3, description: '안정적인 운동 습관을 만들고 있어요.'),
+      (name: '골드', color: 0xFFE1B84D, description: '꾸준한 참여로 높은 활동성을 보여줘요.'),
+      (name: '마스터', color: 0xFFB16AE8, description: '꾸준함과 성실한 운동 기록을 갖췄어요.'),
+      (name: '챌린저', color: 0xFFE9C66B, description: '최상위 활동 단계에 도달했어요.'),
+    ];
+    const divisions = ['V', 'IV', 'III', 'II', 'I'];
+    final result = <WorkoutTier>[];
+    for (var groupIndex = 0; groupIndex < groups.length; groupIndex++) {
+      final group = groups[groupIndex];
+      for (var divisionIndex = 0; divisionIndex < divisions.length; divisionIndex++) {
+        result.add(WorkoutTier(
+          name: group.name,
+          division: divisions[divisionIndex],
+          minimumXp: (groupIndex * 5 + divisionIndex) * 100,
+          colorValue: group.color,
+          description: group.description,
+        ));
+      }
+    }
+    return List.unmodifiable(result);
+  }
 
   static WorkoutTier forXp(int xp) {
     final safeXp = xp < 0 ? 0 : xp;
@@ -109,8 +79,7 @@ class WorkoutTier {
     return (next.minimumXp - xp).clamp(0, next.minimumXp).toInt();
   }
 
-  /// Base participation XP is always awarded once per verified session.
-  /// Results and running distance add small bonuses, but never affect public ranks.
+  /// 기본 참여 XP와 결과/거리 보너스. 공개 랭킹 점수에는 반영하지 않는다.
   static int xpForSession(WorkoutQrSession session) {
     var xp = 20;
     if (session.isRunning) {

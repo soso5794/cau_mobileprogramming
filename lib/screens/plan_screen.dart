@@ -7,306 +7,184 @@ import '../features/ai_workout_planner.dart';
 import '../models/sport_icons.dart';
 import '../routing/app_routes.dart';
 import '../theme/app_theme.dart';
+import '../weather/weather_forecast.dart';
 
-/// PDF 5페이지: Week Plan (하단 탭 1번)
-/// ① 운동분석 정보를 바탕으로 캘린더(표) 형식으로 운동 적합 요일 표시 (O △ X)
-/// ② ①번 정보를 바탕으로 요일별 추천 일정
-///
-/// [꾸미기] 표 칸의 O/△/X를 색 동그라미 배지로, 추천 일정은 운동 색 카드로 표시.
-class PlanScreen extends StatelessWidget {
+/// 분석 화면과 같은 AppState 예보 캐시/평가 함수를 사용한다.
+class PlanScreen extends StatefulWidget {
   const PlanScreen({super.key});
+  @override
+  State<PlanScreen> createState() => _PlanScreenState();
+}
 
-  /// 점수 → 배지. 70↑ O(적합), 40↑ △(보통), 그 아래 X(부적합)
-  static Widget _mark(int score) {
+class _PlanScreenState extends State<PlanScreen> {
+  String? _key;
+  Future<Map<String, List<int?>?>>? _scoresFuture;
+  DateTime? _latestForecastFetchedAt;
+
+  void _ensureScores(AppState app) {
+    final key = '${app.weatherEvaluationHour}|' + app.selectedSports.map((sport) => '$sport:${app.plannerLocationOf(sport) ?? '-'}').join('|');
+    if (_key == key && _scoresFuture != null) return;
+    _key = key;
+    _latestForecastFetchedAt = null;
+    _scoresFuture = _loadScores(app);
+  }
+
+  Future<Map<String, List<int?>?>> _loadScores(AppState app) async {
+    final result = <String, List<int?>?>{};
+    for (final sport in app.selectedSports) {
+      final location = app.plannerLocationOf(sport);
+      if (location == null) {
+        result[sport] = null;
+        continue;
+      }
+      try {
+        final forecast = await app.forecastForLocation(location);
+        if (_latestForecastFetchedAt == null || forecast.fetchedAt.isAfter(_latestForecastFetchedAt!)) {
+          _latestForecastFetchedAt = forecast.fetchedAt;
+        }
+        result[sport] = app.weeklyScoresFromForecast(sport, forecast, hour: app.weatherEvaluationHour);
+      } catch (_) {
+        result[sport] = null;
+      }
+    }
+    return result;
+  }
+
+  static Widget _mark(int? score) {
+    if (score == null) return const Center(child: Text('—', style: TextStyle(color: Colors.grey)));
     final color = ScoreColors.of(score);
-    final String symbol = score >= 70 ? 'O' : (score >= 40 ? '△' : 'X');
-    return Center(
-      child: Container(
-        width: 28,
-        height: 28,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: color.withAlpha(45),
-          shape: BoxShape.circle,
-        ),
-        child: Text(symbol,
-            style: TextStyle(color: color, fontSize: 14, fontWeight: FontWeight.w900)),
-      ),
-    );
+    final symbol = score >= 70 ? 'O' : (score >= 40 ? '△' : 'X');
+    return Center(child: Container(
+      width: 28, height: 28, alignment: Alignment.center,
+      decoration: BoxDecoration(color: color.withAlpha(45), shape: BoxShape.circle),
+      child: Text(symbol, style: TextStyle(color: color, fontSize: 14, fontWeight: FontWeight.w900)),
+    ));
   }
 
   @override
   Widget build(BuildContext context) {
     final app = context.watch<AppState>();
-    final text = Theme.of(context).textTheme;
+    _ensureScores(app);
     final scheme = Theme.of(context).colorScheme;
+    final now = koreaNow();
 
-    // 위치가 하나라도 저장된 운동만 표에 넣는다 (점수를 계산할 위치가 필요하므로)
-    final rows = <String, List<int>>{};
-    for (final sport in app.selectedSports) {
-      final scores = app.weeklyScores(sport);
-      if (scores != null) rows[sport] = scores;
-    }
+    return FutureBuilder<Map<String, List<int?>?>>(
+      future: _scoresFuture,
+      builder: (context, snapshot) {
+        final rows = snapshot.data ?? <String, List<int?>?>{};
+        final ready = snapshot.connectionState == ConnectionState.done;
+        final recommend = List<String?>.generate(7, (day) {
+          String? best;
+          var bestScore = 39;
+          var hasAnyForecastScore = false;
+          rows.forEach((sport, values) {
+            if (values == null || values.length <= day) return;
+            final score = values[day];
+            if (score == null) return;
+            hasAnyForecastScore = true;
+            if (score > bestScore) {
+              best = sport;
+              bestScore = score;
+            }
+          });
+          if (!hasAnyForecastScore) return null; // 조회 실패/범위 밖은 휴식으로 위장하지 않는다.
+          return best ?? '휴식'; // 실제 조회 점수가 모두 낮을 때만 휴식을 추천한다.
+        });
 
-    if (rows.isEmpty) {
-      return SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+        return ListView(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
           children: [
             const AiWorkoutPlannerCard(),
-            const SizedBox(height: 8),
-            Padding(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.event_note_outlined, size: 64, color: scheme.outlineVariant),
-                  const SizedBox(height: 12),
-                  Text('요일별 운동 적합도를 보려면 위치를 등록해주세요',
-                      style: text.titleMedium?.copyWith(fontWeight: FontWeight.bold),
-                      textAlign: TextAlign.center),
-                  const SizedBox(height: 4),
-                  Text(
-                    app.selectedSports.isEmpty
-                        ? '내 운동을 추가하면 맞춤 계획을 만들 수 있어요.'
-                        : '운동별 자주 가는 위치를 등록하면 운동 적합도 표도 표시돼요.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: scheme.onSurfaceVariant),
-                  ),
-                  const SizedBox(height: 16),
-                  if (app.selectedSports.isEmpty)
-                    FilledButton.icon(
-                      key: const Key('plan-add-sport'),
-                      onPressed: () => context.push(AppRoutes.editProfile),
-                      icon: const Icon(Icons.add),
-                      label: const Text('운동 추가하러 가기'),
-                    )
-                  else
-                    Wrap(
-                      alignment: WrapAlignment.center,
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        for (final sport in app.selectedSports)
-                          FilledButton.tonalIcon(
-                            key: Key('plan-locations-$sport'),
-                            onPressed: () => context.push(AppRoutes.locationsPath(sport)),
-                            icon: Icon(sportIcon(sport), size: 18),
-                            label: Text('$sport 위치 등록'),
-                          ),
-                      ],
-                    ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-
-    // ② 요일마다 점수가 가장 높은 운동을 추천 (40점 미만이면 휴식)
-    final recommend = List.generate(7, (day) {
-      String best = '휴식';
-      int bestScore = 39;
-      rows.forEach((sport, scores) {
-        if (scores[day] > bestScore) {
-          best = sport;
-          bestScore = scores[day];
-        }
-      });
-      return best;
-    });
-
-    final now = DateTime.now();
-    final today = now.weekday - 1;
-    final lineColor = scheme.outlineVariant.withAlpha(120);
-
-    // 요일 머리글 한 칸 (오늘은 파란 알약으로 강조)
-    Widget dayHeader(int d) => Center(
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-            decoration: BoxDecoration(
-              color: d == today ? scheme.primary : Colors.transparent,
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Text(
-              AppState.weekdays[d],
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
-                color: d == today
-                    ? scheme.onPrimary
-                    : (d >= 5 ? ScoreColors.bad : null), // 토·일은 빨간 글씨
-              ),
-            ),
-          ),
-        );
-
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const AiWorkoutPlannerCard(),
-          const SizedBox(height: 12),
-          // ──────────── ① 운동 × 요일 표 ────────────
-          SectionCard(
-            padding: const EdgeInsets.fromLTRB(12, 14, 12, 10),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const SectionTitle(icon: Icons.grid_view_rounded, text: '요일별 운동 적합도'),
-                const SizedBox(height: 12),
-                Table(
-                  // 가로줄만 연하게 → 깔끔한 표
-                  border: TableBorder(horizontalInside: BorderSide(color: lineColor)),
-                  columnWidths: const {0: FixedColumnWidth(70)}, // 첫 칸(운동 이름)만 고정 폭
-                  defaultVerticalAlignment: TableCellVerticalAlignment.middle,
+            const SizedBox(height: 12),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    TableRow(
-                      children: [
-                        const SizedBox(height: 36),
-                        for (int d = 0; d < 7; d++) dayHeader(d),
-                      ],
-                    ),
-                    for (final entry in rows.entries)
-                      TableRow(
-                        children: [
-                          SizedBox(
-                            height: 46,
-                            child: Row(
-                              children: [
-                                Icon(sportIcon(entry.key),
-                                    size: 16, color: sportColor(entry.key)),
-                                const SizedBox(width: 4),
-                                Flexible(
-                                  child: Text(entry.key,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                          fontWeight: FontWeight.w600, fontSize: 13)),
-                                ),
-                              ],
-                            ),
-                          ),
-                          for (final s in entry.value) _mark(s),
-                        ],
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Text('${now.year}년 ${now.month}월 ${now.day}일 기준 · 운동별 첫 번째 저장 위치',
-                    textAlign: TextAlign.right,
-                    style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant)),
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
-
-          // ──────────── ② 추천 일정 ────────────
-          SectionCard(
-            padding: const EdgeInsets.fromLTRB(12, 14, 12, 14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const SectionTitle(icon: Icons.auto_awesome_rounded, text: '추천 일정'),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    for (int day = 0; day < 7; day++)
-                      Expanded(
-                        child: _RecommendCell(
-                          day: AppState.weekdays[day],
-                          sport: recommend[day],
-                          isToday: day == today,
+                    const SectionTitle(icon: Icons.grid_view_rounded, text: '실제 예보 기반 요일별 운동 적합도'),
+                    const SizedBox(height: 4),
+                    Text('종목별 선택 장소의 Open-Meteo 7일 예보 · 매일 ${app.weatherEvaluationHour.toString().padLeft(2, '0')}:00 KST 기준 · 분석 화면과 같은 장소/점수 계산', style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant)),
+                    if (_latestForecastFetchedAt != null) Text('예보 조회 시각: ${koreanWeatherTime(_latestForecastFetchedAt!)} KST', style: TextStyle(fontSize: 10, color: scheme.onSurfaceVariant)),
+                    const SizedBox(height: 12),
+                    if (!ready)
+                      const Padding(padding: EdgeInsets.all(20), child: Center(child: CircularProgressIndicator()))
+                    else if (app.selectedSports.isEmpty)
+                      const Text('먼저 운동 종목을 등록해주세요.')
+                    else if (rows.isNotEmpty && rows.values.every((v) => v == null))
+                      Column(children: [
+                        const Text('날씨 예보를 불러오지 못했어요. 임의 점수는 표시하지 않습니다.'),
+                        Wrap(spacing: 8, children: [for (final sport in app.selectedSports) OutlinedButton(onPressed: () => context.push(AppRoutes.locationsPath(sport)), child: Text('$sport 장소 확인'))]),
+                      ])
+                    else ...[
+                      SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: DataTable(
+                          columnSpacing: 14,
+                          columns: [
+                            const DataColumn(label: Text('종목 · 선택 장소')),
+                            for (var day = 0; day < 7; day++)
+                              DataColumn(label: Text(_dayLabel(now.add(Duration(days: day))))),
+                          ],
+                          rows: [
+                            for (final sport in rows.keys)
+                              DataRow(cells: [
+                                DataCell(Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(mainAxisSize: MainAxisSize.min, children: [Icon(sportIcon(sport), size: 16), const SizedBox(width: 5), Text(sport)]),
+                                    Text(app.plannerLocationOf(sport) ?? '장소 미설정', style: TextStyle(fontSize: 10, color: scheme.onSurfaceVariant)),
+                                  ],
+                                )),
+                                for (var day = 0; day < 7; day++) DataCell(_mark(rows[sport] != null && rows[sport]!.length > day ? rows[sport]![day] : null)),
+                              ]),
+                          ],
                         ),
                       ),
+                      const SizedBox(height: 8),
+                      Wrap(spacing: 12, children: const [Text('O 좋음'), Text('△ 보통'), Text('X 주의'), Text('— 조회 불가')]),
+                      const SizedBox(height: 14),
+                      const SectionTitle(icon: Icons.recommend_outlined, text: '날짜별 추천 운동'),
+                      const SizedBox(height: 8),
+                      Row(children: [for (var day = 0; day < 7; day++) Expanded(child: _RecommendCell(day: _dayLabel(now.add(Duration(days: day))), sport: recommend[day], isToday: day == 0))]),
+                    ],
                   ],
                 ),
-              ],
+              ),
             ),
-          ),
-          const SizedBox(height: 12),
-
-          // 위치 관리 (운동선택 탭이 없으므로 여기서 바로 위치를 추가·삭제한다)
-          Wrap(
-            alignment: WrapAlignment.center,
-            spacing: 8,
-            runSpacing: 4,
-            children: [
-              for (final sport in app.selectedSports)
-                ActionChip(
-                  key: Key('plan-locations-$sport'),
-                  avatar: Icon(Icons.place_outlined,
-                      size: 16, color: sportColor(sport)),
-                  label: Text(rows.containsKey(sport)
-                      ? '$sport 위치 관리'
-                      : '$sport 위치 등록'),
-                  onPressed: () => context.push(AppRoutes.locationsPath(sport)),
-                ),
-            ],
-          ),
-          const SizedBox(height: 12),
-
-          // 범례
-          Wrap(
-            alignment: WrapAlignment.center,
-            spacing: 14,
-            children: [
-              for (final s in [80, 50, 10])
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    _mark(s),
-                    const SizedBox(width: 4),
-                    Text(s >= 70 ? '적합' : (s >= 40 ? '보통' : '부적합'),
-                        style: text.bodySmall),
-                  ],
-                ),
-            ],
-          ),
-        ],
-      ),
+            if (!ready) const SizedBox.shrink(),
+          ],
+        );
+      },
     );
   }
+
+  String _dayLabel(DateTime date) => '${date.month}/${date.day}\n${const ['월', '화', '수', '목', '금', '토', '일'][date.weekday - 1]}';
 }
 
-/// 추천 일정 한 칸: 요일 + 운동 아이콘 + 운동 이름 (운동 색 배경)
 class _RecommendCell extends StatelessWidget {
-  final String day;
-  final String sport; // '휴식'일 수도 있음
-  final bool isToday;
-
   const _RecommendCell({required this.day, required this.sport, required this.isToday});
-
+  final String day;
+  final String? sport;
+  final bool isToday;
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final unavailable = sport == null;
     final rest = sport == '휴식';
-    final color = rest ? scheme.outline : sportColor(sport);
-
+    final color = unavailable || rest ? scheme.outline : sportColor(sport!);
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 2),
       padding: const EdgeInsets.symmetric(vertical: 10),
-      decoration: BoxDecoration(
-        color: color.withAlpha(rest ? 20 : 35),
-        borderRadius: BorderRadius.circular(14),
-        border: isToday ? Border.all(color: scheme.primary, width: 2) : null,
-      ),
-      child: Column(
-        children: [
-          Text(day, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-          const SizedBox(height: 6),
-          Icon(rest ? Icons.hotel_rounded : sportIcon(sport), size: 22, color: color),
-          const SizedBox(height: 4),
-          FittedBox(
-            // 칸이 좁으면 글자를 자동으로 줄여서 넘치지 않게
-            fit: BoxFit.scaleDown,
-            child: Text(sport,
-                style: TextStyle(
-                    fontSize: 12, color: color, fontWeight: FontWeight.bold)),
-          ),
-        ],
-      ),
+      decoration: BoxDecoration(color: color.withAlpha(rest ? 20 : 35), borderRadius: BorderRadius.circular(12), border: isToday ? Border.all(color: scheme.primary, width: 2) : null),
+      child: Column(children: [
+        Text(day, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11)),
+        const SizedBox(height: 6),
+        Icon(unavailable ? Icons.cloud_off_outlined : rest ? Icons.hotel_rounded : sportIcon(sport!), size: 20, color: color),
+        const SizedBox(height: 4),
+        FittedBox(fit: BoxFit.scaleDown, child: Text(unavailable ? '조회 불가' : sport!, style: TextStyle(fontSize: 11, color: color, fontWeight: FontWeight.bold))),
+      ]),
     );
   }
 }

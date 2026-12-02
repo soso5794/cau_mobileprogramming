@@ -6,5 +6,5 @@
 ///
 /// 팀이 만든 공용 서버(server/ 폴더) 코드는 그대로 남겨 두었다. 다시 쓰려면
 ///   flutter run --dart-define=USE_SERVER=true
-/// 로 실행하면 이전처럼 공용 서버 계정·DB·OpenAI·Geoapify를 사용한다.
+/// 로 실행하면 이전처럼 공용 서버 계정·DB·OpenRouter AI·Geoapify를 사용한다.
 const bool useServer = bool.fromEnvironment('USE_SERVER');

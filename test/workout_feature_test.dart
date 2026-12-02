@@ -1,4 +1,5 @@
 import 'package:exercise_assist/calendar/workout_event.dart';
+import 'package:exercise_assist/models/app_state.dart';
 import 'package:exercise_assist/features/ai_workout_planner.dart';
 import 'package:exercise_assist/features/workout_tier.dart';
 import 'package:exercise_assist/features/workout_qr_session.dart';
@@ -46,7 +47,7 @@ void main() {
   });
 
   test(
-    'QR issue records host attendance and awards personal tier XP without changing ranking',
+    'QR issue only creates a pending QR and does not award host XP',
     () async {
       final vm = MemberController(
         MemberRepository(store: MemoryMemberStore(), hasher: TestHasher()),
@@ -68,24 +69,19 @@ void main() {
         issuedAt: now,
         teamScore: 21,
         opponentScore: 17,
-        attendeeIds: [vm.profile!.id],
+        attendeeIds: const [],
       );
 
       expect(await vm.createWorkoutQrSession(session), isTrue);
-      expect(vm.profile!.verifiedSessionIds, contains(session.id));
-      expect(vm.profile!.events.single.completed, isTrue);
-      expect(
-        vm.profile!.tierExperiencePoints,
-        initialXp + WorkoutTier.xpForSession(session),
-      );
+      expect(vm.profile!.verifiedSessionIds, isNot(contains(session.id)));
+      expect(vm.profile!.events, isEmpty);
+      expect(vm.profile!.tierExperiencePoints, initialXp);
       expect(
         vm.operations.sportRankings.map((entry) => entry.toJson()).toList(),
         originalRankings.map((entry) => entry.toJson()).toList(),
         reason: 'QR 인증은 공개 팀 랭킹을 바꾸지 않아요.',
       );
-      expect(vm.operations.workoutSessions.single.attendeeIds, [
-        vm.profile!.id,
-      ]);
+      expect(vm.operations.workoutSessions.single.attendeeIds, isEmpty);
     },
   );
 
@@ -101,6 +97,7 @@ void main() {
       await vm.useDemo('demo-basketball');
       final now = DateTime.now();
       final hostId = vm.profile!.id;
+      final hostInitialXp = vm.profile!.tierExperiencePoints;
       final originalRankings = vm.operations.sportRankings;
       final session = WorkoutQrSession(
         id: 'match-checkin-001',
@@ -119,7 +116,7 @@ void main() {
 
       await vm.useDemo('demo-running');
       final guestXp = vm.profile!.tierExperiencePoints;
-      expect(WorkoutTier.forXp(guestXp).name, '아이언');
+      expect(WorkoutTier.forXp(guestXp).name, '브론즈');
       expect(await vm.confirmWorkoutQrSession(qr), isTrue);
       expect(vm.profile!.verifiedSessionIds, contains(session.id));
       expect(vm.profile!.events.single.completed, isTrue);
@@ -132,6 +129,12 @@ void main() {
         guestXp + WorkoutTier.xpForSession(session),
       );
       expect(WorkoutTier.forXp(vm.profile!.tierExperiencePoints).name, '브론즈');
+      final guestAwardedXp = vm.profile!.tierExperiencePoints;
+      await vm.useDemo('demo-basketball');
+      expect(vm.profile!.id, hostId);
+      expect(vm.profile!.tierExperiencePoints, hostInitialXp + WorkoutTier.xpForSession(session));
+      await vm.useDemo('demo-running');
+      expect(vm.profile!.tierExperiencePoints, guestAwardedXp);
       expect(
         vm.operations.sportRankings.map((entry) => entry.toJson()).toList(),
         originalRankings.map((entry) => entry.toJson()).toList(),
@@ -178,8 +181,7 @@ void main() {
       final qr = WorkoutQrSession.fromQrPayload(session.toQrPayload());
 
       final hostXp = vm.profile!.tierExperiencePoints;
-      expect(hostXp, hostInitialXp + WorkoutTier.xpForSession(session));
-      expect(WorkoutTier.forXp(hostXp).name, '브론즈');
+      expect(hostXp, hostInitialXp, reason: 'QR 발급만으로 XP를 받지 않아요.');
       await vm.useDemo('demo-basketball');
       final guestId = vm.profile!.id;
       final guestXp = vm.profile!.tierExperiencePoints;
@@ -188,6 +190,9 @@ void main() {
         vm.profile!.tierExperiencePoints,
         guestXp + WorkoutTier.xpForSession(session),
       );
+      await vm.useDemo('demo-running');
+      expect(vm.profile!.tierExperiencePoints, hostInitialXp + WorkoutTier.xpForSession(session));
+      await vm.useDemo('demo-basketball');
       expect(
         vm.operations.sportRankings.map((entry) => entry.toJson()).toList(),
         initialRankings.map((entry) => entry.toJson()).toList(),
@@ -199,24 +204,20 @@ void main() {
     },
   );
 
-  test('tier ladder follows the supplied ten-stage progression', () {
-    expect(WorkoutTier.all.map((tier) => tier.name).toList(), [
-      '아이언',
-      '브론즈',
-      '실버',
-      '골드',
-      '플래티넘',
-      '에메랄드',
-      '다이아몬드',
-      '마스터',
-      '그랜드마스터',
-      '챌린저',
+  test('tier ladder has five main tiers and five divisions each', () {
+    expect(WorkoutTier.all, hasLength(25));
+    expect(WorkoutTier.all.map((tier) => tier.name).toSet(), {
+      '브론즈', '실버', '골드', '마스터', '챌린저',
+    });
+    expect(WorkoutTier.all.take(5).map((tier) => tier.division), [
+      'V', 'IV', 'III', 'II', 'I',
     ]);
-    expect(WorkoutTier.forXp(0).name, '아이언');
-    expect(WorkoutTier.forXp(100).name, '브론즈');
-    expect(WorkoutTier.forXp(3200).name, '챌린저');
+    expect(WorkoutTier.forXp(0).displayName, '브론즈 V');
+    expect(WorkoutTier.forXp(400).displayName, '브론즈 I');
+    expect(WorkoutTier.forXp(500).displayName, '실버 V');
+    expect(WorkoutTier.forXp(2400).displayName, '챌린저 I');
     expect(WorkoutTier.xpToNext(99), 1);
-    expect(WorkoutTier.nextForXp(3200), isNull);
+    expect(WorkoutTier.nextForXp(2400), isNull);
   });
 
   test(
@@ -237,9 +238,66 @@ void main() {
       expect(plans.length, lessThanOrEqualTo(4));
       for (final plan in plans) {
         expect(existing.events.any(plan.event.overlaps), isFalse);
+        expect(
+          [80, 75], contains(plan.score),
+          reason: '계획 카드에 표시하는 점수는 날씨 점수여야 하고 요일 보너스를 포함하지 않아요.',
+        );
       }
     },
   );
+
+  test('weekly plan round-robins selected sports and uses each sport location', () {
+    final profile = MemberRepository.demoProfiles.first;
+    final plans = AiWorkoutPlanner.generate(
+      profile: profile,
+      now: DateTime(2026, 11, 30, 8),
+      weeklyScores: {
+        '농구': List.filled(7, 82),
+        '런닝': List.filled(7, 76),
+      },
+      locations: {
+        '농구': '보라매공원',
+        '런닝': '올림픽공원',
+      },
+    );
+
+    expect(plans, hasLength(4));
+    expect(plans.where((plan) => plan.event.sport == '농구'), hasLength(2));
+    expect(plans.where((plan) => plan.event.sport == '런닝'), hasLength(2));
+    expect(
+      plans.where((plan) => plan.event.sport == '농구').every(
+        (plan) => plan.event.place == '보라매공원',
+      ),
+      isTrue,
+    );
+    expect(
+      plans.where((plan) => plan.event.sport == '런닝').every(
+        (plan) => plan.event.place == '올림픽공원',
+      ),
+      isTrue,
+    );
+    expect(plans.map((plan) => '${plan.event.start.year}-${plan.event.start.month}-${plan.event.start.day}').toSet(), hasLength(4));
+  });
+
+  test('built-in demo account receives valid default weather locations per sport', () async {
+    final controller = MemberController(
+      MemberRepository(store: MemoryMemberStore(), hasher: TestHasher()),
+    );
+    await controller.initialize();
+    await controller.useDemo('demo-basketball');
+    final app = AppState(members: controller);
+    addTearDown(app.dispose);
+
+    expect(app.locationsOf('농구'), contains('보라매공원'));
+    expect(app.locationsOf('런닝'), contains('올림픽공원'));
+    expect(app.weatherPlaceForLocation(app.plannerLocationOf('농구')!), isNotNull);
+    expect(app.weatherPlaceForLocation(app.plannerLocationOf('런닝')!), isNotNull);
+
+    app.selectPlannerLocation('농구', '보라매공원');
+    app.selectPlannerLocation('런닝', '올림픽공원');
+    expect(app.plannerLocationOf('농구'), '보라매공원');
+    expect(app.plannerLocationOf('런닝'), '올림픽공원');
+  });
 }
 
 abstract final class WorkoutEventForTest {

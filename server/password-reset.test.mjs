@@ -54,7 +54,7 @@ test('aggregate send limit applies across different mailboxes', async () => {
   for (let i = 0; i < 30; i++) await f.service.request({email: `m${i}@example.com`});
   await assert.rejects(f.service.request({email}), errorCode('RESET_RATE_LIMITED'));
 });
-test('HTTP request/verify work without OpenAI key, enforce CORS and hide codes', async t => {
+test('HTTP request/verify work without OpenRouter key, enforce CORS and hide codes', async t => {
   const f = fixture();
   const server = createAiServer({apiKey: '', passwordReset: f.service});
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));

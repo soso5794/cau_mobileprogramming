@@ -15,7 +15,7 @@ class RecruitmentAi {
   final Uri baseUrl;
   final bool _local;
   Future<RecruitmentDraft> generate(RecruitmentInput input) async {
-    // 로컬 모드: OpenAI 대신 입력값으로 초안을 만든다. (서버·API 키 불필요)
+    // 로컬 모드: 원격 AI 호출 대신 입력값으로 초안을 만든다. (서버·API 키 불필요)
     if (_local) return localRecruitmentDraft(input);
     try {
       final response = await _client
@@ -33,6 +33,7 @@ class RecruitmentAi {
         throw RecruitmentAiFailure(switch (response.statusCode) {
           401 => '공용 계정으로 로그인한 후 다시 시도해주세요.',
           503 => 'AI 서버 API 키 또는 모델 설정을 확인해주세요.',
+          402 => 'OpenRouter 크레딧 또는 모델 접근 설정을 확인해주세요.',
           429 => '요청 한도에 도달했어요. 잠시 후 다시 시도해주세요.',
           504 => 'AI 응답 시간이 초과됐어요.',
           400 || 413 => '입력 조건을 확인해주세요.',

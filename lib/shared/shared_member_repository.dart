@@ -22,10 +22,26 @@ class SharedMemberRepository extends MemberRepository {
   final MemberStore sessionStore;
   final SharedApi api;
   String? _token;
+  String? _selectedDemoPersonaId;
   List<MemberProfile> _matches = [];
   @override
-  List<MemberProfile> get matchingProfiles =>
-      _demo ? super.matchingProfiles : List.unmodifiable(_matches);
+  List<MemberProfile> get matchingProfiles {
+    // The shared DEMO workspace uses real server-issued sessions, while the
+    // built-in sample profiles remain public matching candidates for both
+    // real members and DEMO visitors.
+    final all = <String, MemberProfile>{
+      for (final p in MemberRepository.demoProfiles) p.id: p,
+      for (final p in _matches) p.id: p,
+      if (_demo) for (final p in super.matchingProfiles) p.id: p,
+    };
+    all.remove(_current?.id);
+    if (_current?.isDemo == true) {
+      all.remove(_selectedDemoPersonaId);
+      all.removeWhere((_, profile) =>
+          profile.isDemo && profile.nickname == _current?.nickname);
+    }
+    return List.unmodifiable(all.values);
+  }
   bool _demo = false, _operator = false;
   MemberProfile? _current;
   List<MemberProfile> _members = [];
@@ -63,6 +79,14 @@ class SharedMemberRepository extends MemberRepository {
         .map((p) => MemberProfile.fromJson(Map<String, dynamic>.from(p as Map)))
         .toList();
     _current = profile;
+    if (data['role'] == 'demo') {
+      _selectedDemoPersonaId = MemberRepository.demoProfiles
+          .where((p) => p.nickname == profile.nickname)
+          .firstOrNull
+          ?.id;
+    } else {
+      _selectedDemoPersonaId = null;
+    }
     _members = members;
     _versions = versions;
     _sharedOperations = ops;
@@ -195,12 +219,19 @@ class SharedMemberRepository extends MemberRepository {
       login(operatorEmail, password, false);
   @override
   Future<void> useDemo(String id) async {
+    final persona = MemberRepository.demoProfiles
+        .where((p) => p.id == id)
+        .firstOrNull;
+    if (persona == null) throw const MemberFailure('데모 계정을 선택해주세요.');
+    _selectedDemoPersonaId = id;
     if (_token != null) await logout();
-    await super.restore();
-    await super.useDemo(id);
-    _demo = true;
-    _token = null;
-    ApiSession.token = null;
+    // A shared DEMO visit gets its own server account, token, operations
+    // workspace and seeded example groups. No password or personal email is
+    // required; the server forces the DEMO role and permissions.
+    await _accept(
+      await api.call('demo-start', {'profile': persona.toJson()}),
+      true,
+    );
   }
 
   Future<void> _write(Map<String, dynamic> data) async {
@@ -340,6 +371,17 @@ class SharedMemberRepository extends MemberRepository {
   }
 
   @override
+  Future<void> simulateDemoQrAttendance(WorkoutQrSession session) async {
+    if (_token == null || current?.isDemo != true || _current?.isDemo != true) {
+      throw const MemberFailure('공용 서버 DEMO 계정에서만 사용할 수 있어요.');
+    }
+    if (session.hostId != current?.id) {
+      throw const MemberFailure('본인 명의로 발급한 DEMO QR만 시뮬레이션할 수 있어요.');
+    }
+    await _action('qr-demo-confirm', {'session': session.toJson()});
+  }
+
+  @override
   Future<void> confirmWorkoutQrSession(WorkoutQrSession session) async {
     if (_demo) {
       await super.confirmWorkoutQrSession(session);
@@ -371,6 +413,7 @@ class SharedMemberRepository extends MemberRepository {
     _token = null;
     ApiSession.token = null;
     _current = null;
+    _selectedDemoPersonaId = null;
     sessionId = null;
     _operator = false;
     _members = [];
@@ -393,6 +436,7 @@ class SharedMemberRepository extends MemberRepository {
     _token = null;
     ApiSession.token = null;
     _current = null;
+    _selectedDemoPersonaId = null;
     sessionId = null;
     _operator = false;
     _members = [];

@@ -92,7 +92,7 @@ class RecruitmentDetailScreen extends StatelessWidget {
         child: Text('종료되거나 삭제된 모집글입니다. 커뮤니티에서 최신 모집글을 확인해주세요.'),
       );
     }
-    final shared = vm.sharedMode && vm.profile?.isDemo != true;
+    final shared = vm.sharedMode;
     return MemberPage(
       title: '모집글 상세',
       onBack: () =>
@@ -150,7 +150,9 @@ class RecruitmentDetailScreen extends StatelessWidget {
                 ? '화면 확인용 모집글입니다. 일정·장소는 실제 모임이나 예약을 의미하지 않으며, 참가 신청은 아직 지원하지 않아요.'
                 : post.isMemberPost
                 ? (shared
-                      ? '참가 및 병합 요청은 공용 서버에 저장됩니다. 시설 예약을 의미하지는 않아요.'
+                      ? (vm.profile?.isDemo == true
+                            ? 'DEMO 개인 작업 공간의 서버에 참가 및 병합 요청이 저장됩니다.'
+                            : '참가 및 병합 요청은 공용 서버에 저장됩니다. 시설 예약을 의미하지는 않아요.')
                       : '이 기기에 저장된 회원 모집글입니다. 참가 및 병합 요청은 다른 기기와 공유되지 않아요.')
                 : '운영자가 등록한 모집글입니다. 앱 내 참가 신청·시설 예약은 아직 지원하지 않아요.',
           ),
