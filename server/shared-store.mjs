@@ -1,5 +1,5 @@
 import {applyGroupAction, expireMergeRequests, postFingerprint} from './group-merge.mjs';
-import {sportRankingValid,recruitmentValid,makeRecruitment,qrValid,qrXp,qrEvent,publicProfile,fingerprint} from './team-data.mjs';
+import {sportRankingValid,normalizeSportRegistrationOrder,recruitmentValid,makeRecruitment,qrValid,qrXp,qrEvent,publicProfile,fingerprint} from './team-data.mjs';
 import {DatabaseSync} from 'node:sqlite';
 import {mkdirSync, chmodSync} from 'node:fs';
 import {dirname} from 'node:path';
@@ -93,6 +93,7 @@ export function createSharedStore({path = process.env.DATABASE_PATH || new URL('
     const ops=db.prepare('SELECT * FROM operations WHERE id=1').get();
     const rows=account.role==='operator'?db.prepare('SELECT id,profile,version FROM accounts').all():[account];
     const operations={sportRankings:[],workoutSessions:[],processedMatchIds:[],mergeRequests:[],...JSON.parse(ops.data)};
+    operations.sportRankings=normalizeSportRegistrationOrder(operations.sportRankings);
     expireMergeRequests(operations, now());
     operations.posts = operations.posts.map(p => ({...p, mergeFingerprint: postFingerprint(p)}));
     if(account.role!=='operator') {
@@ -239,6 +240,7 @@ export function createSharedStore({path = process.env.DATABASE_PATH || new URL('
           const old=db.prepare('SELECT * FROM operations WHERE id=1').get();
           if(data.version!==old.version)fail('CONFLICT',409);
           const ops={sportRankings:[],workoutSessions:[],processedMatchIds:[],mergeRequests:[],...JSON.parse(old.data)};
+          ops.sportRankings=normalizeSportRegistrationOrder(ops.sportRankings);
           if(data.kind==='import-operations') {
             if(['rankings','posts','homeContent','sportRankings'].some(k=>ops[k].length))fail('IMPORT_NOT_EMPTY',409);
             if(!obj(data.operations))fail();
@@ -248,6 +250,7 @@ export function createSharedStore({path = process.env.DATABASE_PATH || new URL('
               ops[k]=items.map(e=>validateItem(k,e));
               if(new Set(items.map(e=>e.id)).size!==items.length)fail();
             }
+            ops.sportRankings=normalizeSportRegistrationOrder(ops.sportRankings);
             ops.logs=[{action:'기존 운영 데이터 가져오기',target:account.id,at:new Date(now()).toISOString()}];
             db.prepare('UPDATE operations SET data=?,version=version+1 WHERE id=1').run(JSON.stringify(ops));
             return snapshot(rowFor(account.id));
@@ -256,7 +259,13 @@ export function createSharedStore({path = process.env.DATABASE_PATH || new URL('
           if(data.remove===true) {
             if(!identifier(data.id))fail(); ops[data.kind]=ops[data.kind].filter(e=>e.id!==data.id);
           } else {
-            const item=validateItem(data.kind,data.item);
+            let input=data.item;
+            if(data.kind==='sportRankings'&&obj(input)) {
+              const existing=ops.sportRankings.find(e=>e.id===input.id);
+              const next=ops.sportRankings.reduce((max,e)=>Math.max(max,e.registrationOrder),0)+1;
+              input={...input,registrationOrder:existing?.registrationOrder??next};
+            }
+            const item=validateItem(data.kind,input);
             if(data.kind==='posts'&&(item.authorId||ops.posts.find(e=>e.id===item.id)?.authorId))fail('FORBIDDEN',403);
             if(data.kind==='sportRankings'&&[...(item.memberIds??[]),...(item.ownerId?[item.ownerId]:[])].some(id=>!rowFor(id)||id==='__operator__'))fail();
             ops[data.kind]=[...ops[data.kind].filter(e=>e.id!==item.id),item];

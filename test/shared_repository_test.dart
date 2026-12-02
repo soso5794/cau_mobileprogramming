@@ -13,6 +13,7 @@ import 'package:exercise_assist/members/member_store.dart';
 import 'package:exercise_assist/members/member_models.dart';
 import 'package:exercise_assist/admin/operations_data.dart';
 import 'package:exercise_assist/calendar/workout_event.dart';
+import 'package:exercise_assist/ranking/ranking_data.dart';
 
 void main() {
   late Process server;
@@ -45,6 +46,41 @@ void main() {
   }
 
   const password = 'FixturePass123!';
+  test(
+    'shared running order is assigned by server and survives another client and edit',
+    () async {
+      final op = repo(), other = repo();
+      await op.loginOperator(password);
+      await other.loginOperator(password);
+      SportRankingEntry entry(String id, {int? order}) => SportRankingEntry(
+        id: id,
+        sport: RankingSport.running,
+        name: '공용 러너 $id',
+        distance: RunningDistance.five,
+        seconds: 1000,
+        achievedAt: DateTime(2026, 11, 20),
+        registrationOrder: order,
+      );
+      await op.saveSportRanking(entry('order-z', order: 999));
+      final firstOrder = op.operations.sportRankings.single.registrationOrder!;
+      expect(firstOrder, isNot(999));
+      await other.refreshRankings();
+      await other.saveSportRanking(entry('order-a', order: 1));
+      await op.refreshRankings();
+      await op.saveSportRanking(entry('order-z', order: 999));
+      await other.refreshRankings();
+      final rows = rankSportEntries(
+        other.operations.sportRankings,
+        RankingSport.running,
+      );
+      expect(rows.map((r) => r.entry.id), ['order-z', 'order-a']);
+      expect(rows.map((r) => r.rank), [1, 2]);
+      expect(rows.first.entry.registrationOrder, firstOrder);
+      expect(rows.last.entry.registrationOrder, firstOrder + 1);
+      await op.deleteSportRanking('order-z');
+      await op.deleteSportRanking('order-a');
+    },
+  );
   test(
     'two devices share profile and calendar; operator edits are visible after refresh',
     () async {

@@ -215,6 +215,8 @@ class SportRankingEditor extends StatefulWidget {
 
 class _SportRankingEditorState extends State<SportRankingEditor> {
   final form = GlobalKey<FormState>();
+  late final String _recordId =
+      widget.entry?.id ?? 'sport-rank-${DateTime.now().microsecondsSinceEpoch}';
   late final name = TextEditingController(text: widget.entry?.name ?? '');
   late final fields = <String, TextEditingController>{
     'wins': TextEditingController(text: '${widget.entry?.wins ?? 0}'),
@@ -258,9 +260,7 @@ class _SportRankingEditorState extends State<SportRankingEditor> {
   }
 
   SportRankingEntry _entry() => SportRankingEntry(
-    id:
-        widget.entry?.id ??
-        'sport-rank-${DateTime.now().microsecondsSinceEpoch}',
+    id: _recordId,
     sport: sport,
     name: name.text.trim(),
     isDemo: isDemo,

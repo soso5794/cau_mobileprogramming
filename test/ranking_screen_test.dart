@@ -944,7 +944,7 @@ void main() {
   );
 
   testWidgets(
-    'one to three entries hide remainder; joint places stay unchanged',
+    'all top three places include every tied team and hide empty remainder',
     (tester) async {
       final store = RankingTestStore(), app = makeApp(store: store);
       await app.members.initialize();
@@ -969,21 +969,164 @@ void main() {
           await keyTap(tester, 'ranking-refresh');
         }
         expect(find.text('나머지 순위'), findsNothing);
-        expect(
-          find.text('팀 · 승·패 · 승률'),
-          count > 3 ? findsOneWidget : findsNothing,
-        );
+        expect(find.text('팀 · 승·패 · 승률'), findsNothing);
         expect(find.byKey(const Key('ranking-podium-joint-0')), findsOneWidget);
         expect(find.text('내 팀'), findsOneWidget);
         expect(find.byKey(const Key('ranking-row-joint-0')), findsNothing);
+        if (count == 3) {
+          final positions = [
+            for (var i = 0; i < 3; i++)
+              tester.getTopLeft(find.byKey(Key('ranking-podium-joint-$i'))).dx,
+          ];
+          expect(positions[0], lessThan(positions[1]));
+          expect(positions[1], lessThan(positions[2]));
+        }
         if (count == 4) {
-          await keyTap(tester, 'ranking-row-joint-3');
-          expect(find.text('공동 1위 · 공동 팀 3'), findsOneWidget);
+          await tester.ensureVisible(
+            find.byKey(const Key('ranking-podium-joint-3')),
+          );
+          await tester.pumpAndSettle();
+          expect(
+            find.byKey(const Key('ranking-podium-joint-3')),
+            findsOneWidget,
+          );
+          expect(find.byKey(const Key('ranking-row-joint-3')), findsNothing);
+          expect(
+            tester
+                .getTopLeft(find.byKey(const Key('ranking-podium-joint-3')))
+                .dy,
+            greaterThan(
+              tester
+                  .getTopLeft(find.byKey(const Key('ranking-podium-joint-0')))
+                  .dy,
+            ),
+          );
         }
       }
       expect(tester.takeException(), isNull);
     },
   );
+  testWidgets(
+    'running ties resolve consistently in podium, remainder and personal summary',
+    (tester) async {
+      final store = RankingTestStore(), app = makeApp(store: store);
+      await app.members.initialize();
+      await app.members.useDemo('demo-running');
+      await replaceRecords(store, [
+        for (var i = 0; i < 4; i++)
+          SportRankingEntry(
+            id: 'tie-run-$i',
+            sport: RankingSport.running,
+            name: '동률 러너 $i',
+            ownerId: i == 0 ? 'demo-running' : null,
+            distance: RunningDistance.five,
+            seconds: 1000,
+            achievedAt: DateTime(2026, 11, i == 3 ? 19 : 20),
+            registrationOrder: 4 - i,
+          ),
+      ]);
+      await openApp(tester, app, location: '/ranking');
+      for (var i = 1; i < 4; i++) {
+        expect(find.byKey(Key('ranking-podium-tie-run-$i')), findsOneWidget);
+        expect(find.byKey(Key('ranking-row-tie-run-$i')), findsNothing);
+      }
+      expect(
+        tester
+            .widget<Text>(find.byKey(const Key('ranking-mine-tie-run-0')))
+            .data,
+        '4위 · 동률 러너 0',
+      );
+      await tester.ensureVisible(
+        find.byKey(const Key('ranking-row-tie-run-0')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('ranking-podium-tie-run-0')), findsNothing);
+      expect(find.text('4위 · 동률 러너 0'), findsWidgets);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  for (final sport in [RankingSport.basketball, RankingSport.soccer]) {
+    testWidgets(
+      '${sport.name} includes joint third places on narrow screens and rotation',
+      (tester) async {
+        final store = RankingTestStore(), app = makeApp(store: store);
+        await app.members.initialize();
+        await app.members.useDemo('demo-basketball');
+        final records = [
+          for (var i = 0; i < 6; i++)
+            SportRankingEntry(
+              id: 'boundary-$i',
+              sport: sport,
+              name: '${'긴팀이름' * 6} $i',
+              wins: i < 2
+                  ? 9 - i
+                  : i < 5
+                  ? 7
+                  : 6,
+              losses: i < 2
+                  ? 1 + i
+                  : i < 5
+                  ? 3
+                  : 4,
+            ),
+        ];
+        await replaceRecords(store, records);
+        await openApp(
+          tester,
+          app,
+          location: '/ranking',
+          size: const Size(320, 640),
+          scale: 2,
+        );
+        if (sport == RankingSport.soccer) {
+          await keyTap(tester, 'ranking-sport-soccer');
+        }
+        for (final size in [const Size(320, 640), const Size(640, 320)]) {
+          tester.view.physicalSize = size;
+          await tester.pumpAndSettle();
+          await rankingTop(tester);
+          for (var i = 0; i < 5; i++) {
+            final card = find.byKey(Key('ranking-podium-boundary-$i'));
+            if (card.evaluate().isEmpty) {
+              await tester.scrollUntilVisible(
+                card,
+                150,
+                scrollable: rankingScroll,
+              );
+            }
+            await tester.ensureVisible(card);
+            await tester.pumpAndSettle();
+            expect(card, findsOneWidget);
+            expect(find.byKey(Key('ranking-row-boundary-$i')), findsNothing);
+            if (i >= 2) {
+              expect(
+                find.descendant(of: card, matching: find.text('공동 3위')),
+                findsOneWidget,
+              );
+            }
+          }
+          final remainder = find.byKey(const Key('ranking-row-boundary-5'));
+          if (remainder.evaluate().isEmpty) {
+            await tester.scrollUntilVisible(
+              remainder,
+              150,
+              scrollable: rankingScroll,
+            );
+          }
+          await tester.ensureVisible(remainder);
+          await tester.pumpAndSettle();
+          expect(remainder, findsOneWidget);
+          expect(
+            find.byKey(const Key('ranking-podium-boundary-5')),
+            findsNothing,
+          );
+          expect(tester.takeException(), isNull);
+        }
+      },
+    );
+  }
+
   testWidgets(
     'operator team totals, account link, edit and confirmed deletion',
     (tester) async {
@@ -1069,7 +1212,7 @@ void main() {
       expectRankingPage(tester, 0);
       expect(find.byKey(const Key('ranking-distance-five')), findsNothing);
       await keyTap(tester, 'ranking-rules');
-      expect(find.textContaining('같은 승률은 공동 순위'), findsOneWidget);
+      expect(find.textContaining('승률 → 승수순'), findsOneWidget);
       await tap(tester, find.text('확인'));
       await rankingTop(tester);
       await keyTap(tester, 'ranking-mine-basketball-example-4');
@@ -1352,6 +1495,11 @@ void main() {
       store.failWrite = true;
       await keyTap(tester, 'sport-rank-save');
       expect(find.byKey(const Key('sport-rank-save-error')), findsOneWidget);
+      final attempted =
+          (jsonDecode(store.lastAttempt!) as Map)['operations']['sportRankings']
+              as List;
+      final failedId =
+          (attempted.singleWhere((e) => e['name'] == '검증러너') as Map)['id'];
       expect(
         app.members.operations.sportRankings.any((e) => e.name == '검증러너'),
         isFalse,
@@ -1361,6 +1509,8 @@ void main() {
       final saved = app.members.operations.sportRankings.singleWhere(
         (e) => e.name == '검증러너',
       );
+      expect(saved.id, failedId);
+      expect(saved.registrationOrder, isPositive);
       expect(saved.ownerId, 'demo-running');
       expect(saved.seconds, 1050);
       await tap(tester, find.byType(CloseButton).last);

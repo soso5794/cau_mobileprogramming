@@ -422,13 +422,13 @@ class _RankingPanel extends StatelessWidget {
                       ),
                     if (rows.isNotEmpty)
                       RankingPodium(
-                        rows: rows.take(3).toList(),
+                        rows: rows.where((row) => row.rank <= 3).toList(),
                         accountId: profile?.id,
                       ),
                   ],
                 ),
               ),
-              if (rows.length > 3) ...[
+              if (rows.any((row) => row.rank > 3)) ...[
                 const SizedBox(height: 16),
                 SectionCard(
                   child: Column(
@@ -446,7 +446,7 @@ class _RankingPanel extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 12),
-                      for (final row in rows.skip(3))
+                      for (final row in rows.where((row) => row.rank > 3))
                         SportRankingRow(
                           row: row,
                           mine: row.entry.belongsTo(profile?.id),

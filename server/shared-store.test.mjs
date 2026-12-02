@@ -7,6 +7,7 @@ import {createSharedStore} from './shared-store.mjs';
 import {hashOperatorPassword,operatorEmail} from './admin-auth.mjs';
 import {createPasswordReset} from './password-reset.mjs';
 import {createAiServer} from './index.mjs';
+import {DatabaseSync} from 'node:sqlite';
 const pass='TestPassword123!';
 const signup=(email='one@example.test',nickname='회원하나')=>({email,nickname,password:pass,agreed:true});
 const event={id:'event1',title:'농구 연습',sport:'농구',start:'2026-12-01T18:00:00',minutes:60,place:'학교 코트',notes:'',completed:false};
@@ -15,6 +16,67 @@ const setup=async t=>{
   t.after(()=>store.close());return store;
 };
 const rejection=code=>e=>e.message===code;
+
+const runningItem=id=>({id,sport:'running',name:`러너 ${id}`,memberIds:[],ownerId:null,
+  distance:'five',seconds:1000,achievedAt:'2026-11-20T00:00:00',isDemo:false});
+
+test('running registration order is server assigned, immutable on edit and atomic on retries',async t=>{
+  const s=await setup(t),op=await s.handle('login',{email:operatorEmail,password:pass});
+  let state=op;
+  const write=async item=>state=await s.handle('write',{
+    kind:'sportRankings',version:state.operationsVersion,item},op.token);
+  await write({...runningItem('first'),registrationOrder:999});
+  assert.equal(state.operations.sportRankings[0].registrationOrder,1);
+  const stale=state.operationsVersion;
+  await write({...runningItem('second'),registrationOrder:1});
+  await assert.rejects(s.handle('write',{kind:'sportRankings',version:stale,item:runningItem('third')},op.token),rejection('CONFLICT'));
+  await assert.rejects(write({...runningItem('third'),seconds:0}),rejection('INVALID_DATA'));
+  assert.equal((await s.handle('state',{},op.token)).operations.sportRankings.length,2);
+  await write({...runningItem('first'),registrationOrder:10000});
+  await write(runningItem('third'));
+  await write(runningItem('third')); // An acknowledged retry updates the same ID.
+  const orders=Object.fromEntries(state.operations.sportRankings.map(e=>[e.id,e.registrationOrder]));
+  assert.deepEqual(orders,{second:2,first:1,third:3});
+  const another=await s.handle('login',{email:operatorEmail,password:pass});
+  assert.deepEqual(another.operations.sportRankings,state.operations.sportRankings);
+  const member=await s.handle('signup',signup());
+  await assert.rejects(s.handle('write',{kind:'sportRankings',version:state.operationsVersion,item:runningItem('forbidden')},member.token),rejection('FORBIDDEN'));
+});
+
+test('import preserves valid orders and assigns unique orders to duplicate or missing metadata',async t=>{
+  const s=await setup(t),op=await s.handle('login',{email:operatorEmail,password:pass});
+  const result=await s.handle('write',{kind:'import-operations',version:op.operationsVersion,operations:{
+    sportRankings:[{...runningItem('known'),registrationOrder:8},
+      {...runningItem('duplicate'),registrationOrder:8},runningItem('missing')],
+  }},op.token);
+  assert.deepEqual(result.operations.sportRankings.map(e=>e.registrationOrder),[8,9,10]);
+  const saved=await s.handle('write',{kind:'sportRankings',version:result.operationsVersion,item:runningItem('new')},op.token);
+  assert.equal(saved.operations.sportRankings.at(-1).registrationOrder,11);
+});
+
+test('legacy stored list order remains fixed through edit and server restart',async t=>{
+  const dir=mkdtempSync(join(tmpdir(),'assist-ranking-order-'));
+  const path=join(dir,'team.sqlite'),operator=await hashOperatorPassword(pass);
+  let s=createSharedStore({path,operator});
+  t.after(()=>{s.close();rmSync(dir,{recursive:true,force:true});});
+  const op=await s.handle('login',{email:operatorEmail,password:pass});
+  const imported=await s.handle('write',{kind:'import-operations',version:op.operationsVersion,
+    operations:{sportRankings:[runningItem('legacy-z'),runningItem('legacy-a')]}},op.token);
+  s.close();
+  const db=new DatabaseSync(path);
+  const ops=JSON.parse(db.prepare('SELECT data FROM operations WHERE id=1').get().data);
+  for(const e of ops.sportRankings)delete e.registrationOrder;
+  db.prepare('UPDATE operations SET data=? WHERE id=1').run(JSON.stringify(ops));
+  db.close();
+  s=createSharedStore({path,operator});
+  const before=await s.handle('state',{},op.token);
+  assert.deepEqual(before.operations.sportRankings.map(e=>e.registrationOrder),[1,2]);
+  await s.handle('write',{kind:'sportRankings',version:imported.operationsVersion,item:runningItem('legacy-z')},op.token);
+  s.close();
+  s=createSharedStore({path,operator});
+  const after=await s.handle('state',{},op.token);
+  assert.deepEqual(after.operations.sportRankings.map(e=>[e.id,e.registrationOrder]),[['legacy-a',2],['legacy-z',1]]);
+});
 test('separate clients share accounts, profiles, events and operator data; ordinary members see no other profiles',async t=>{
   const s=await setup(t);const one=await s.handle('signup',signup());
   const two=await s.handle('signup',signup('two@example.test','회원둘'));
@@ -41,10 +103,11 @@ test('conflicting writes are rejected and original edits survive; invalid payloa
   assert.equal(result.role,'member');assert.equal(result.profile.role,undefined);assert.equal(result.profile.events.length,1);
 });
 test('database and remembered sessions survive server recreation; hashes and secrets never enter snapshots',async t=>{
-  const dir=mkdtempSync(join(tmpdir(),'assist-db-'));t.after(()=>rmSync(dir,{recursive:true,force:true}));const path=join(dir,'team.sqlite');
+  const dir=mkdtempSync(join(tmpdir(),'assist-db-'));const path=join(dir,'team.sqlite');
   let s=createSharedStore({path,operator:null});const a=await s.handle('signup',signup());
+  t.after(()=>{s.close();rmSync(dir,{recursive:true,force:true});});
   await s.handle('write',{kind:'event',owner:a.profile.id,version:1,item:event},a.token);s.close();
-  s=createSharedStore({path,operator:null});t.after(()=>s.close());
+  s=createSharedStore({path,operator:null});
   const result=await s.handle('state',{},a.token);assert.equal(result.profile.events.length,1);
   const json=JSON.stringify(result);assert.ok(!json.includes('password'));assert.ok(!json.includes('hash'));assert.ok(!json.includes(pass));
   await s.handle('logout',{},a.token);await assert.rejects(s.handle('state',{},a.token),rejection('SESSION_EXPIRED'));
@@ -97,10 +160,11 @@ test('operator import is atomic, refuses populated lists and never imports membe
   await assert.rejects(s.handle('write',{kind:'import-operations',version:2,operations},op.token),rejection('IMPORT_NOT_EMPTY'));
 });
 test('session expiry and existing operator password survive a changed bootstrap on restart',async t=>{
-  const dir=mkdtempSync(join(tmpdir(),'assist-admin-'));t.after(()=>rmSync(dir,{recursive:true,force:true}));const path=join(dir,'team.sqlite');let clock=100000;
+  const dir=mkdtempSync(join(tmpdir(),'assist-admin-'));const path=join(dir,'team.sqlite');let clock=100000;
   let s=createSharedStore({path,operator:await hashOperatorPassword(pass),now:()=>clock});
+  t.after(()=>{s.close();rmSync(dir,{recursive:true,force:true});});
   const op=await s.handle('login',{email:operatorEmail,password:pass});s.close();
-  s=createSharedStore({path,operator:await hashOperatorPassword('DifferentPassword123!'),now:()=>clock});t.after(()=>s.close());
+  s=createSharedStore({path,operator:await hashOperatorPassword('DifferentPassword123!'),now:()=>clock});
   assert.equal((await s.handle('state',{},op.token)).role,'operator');
   await assert.rejects(s.handle('login',{email:operatorEmail,password:'DifferentPassword123!'}),rejection('INVALID_CREDENTIALS'));
   clock+=8*3600000;await assert.rejects(s.handle('state',{},op.token),rejection('SESSION_EXPIRED'));

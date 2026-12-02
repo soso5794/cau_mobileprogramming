@@ -74,7 +74,9 @@ class OperationsData {
                ),
              ],
        ),
-       sportRankings = List.unmodifiable(sportRankings ?? demoSportRankings()),
+       sportRankings = List.unmodifiable(
+         normalizeSportRegistrationOrder(sportRankings ?? demoSportRankings()),
+       ),
        posts = List.unmodifiable(posts ?? demoRecruitments),
        logs = List.unmodifiable(logs),
        workoutSessions = List.unmodifiable(workoutSessions),
