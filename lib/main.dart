@@ -29,7 +29,12 @@ Future<void> main() async {
           passwordReset: LocalPasswordResetService(),
           adminGateway: LocalAdminGateway(),
         );
-  final app = AppState(members: MemberController(repository), notifications: NotificationCenter(store: PreferencesMemberStore(storageKey: 'exercise_assist_inbox_v1')));
+  final app = AppState(
+    members: MemberController(repository),
+    notifications: NotificationCenter(
+      store: PreferencesMemberStore(storageKey: 'exercise_assist_inbox_v1'),
+    ),
+  );
   await app.notifications.restore();
   await app.members.initialize();
   if (!useServer) {

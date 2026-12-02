@@ -96,7 +96,7 @@ class MatchScreen extends StatelessWidget {
                       children: [
                         Icon(Icons.call_merge),
                         SizedBox(width: 8),
-                        Text('모임 병합 추천'),
+                        Expanded(child: Text('모임 병합 추천')),
                       ],
                     ),
                     const SizedBox(height: 6),
@@ -104,11 +104,14 @@ class MatchScreen extends StatelessWidget {
                       myPosts.isEmpty
                           ? '내 모집글을 먼저 작성하면 다른 모집글과 병합할 수 있어요.'
                           : '내 모집글에 병합 허용을 켜고 지도 위치를 지정해주세요. 모집 인원이 최소 인원보다 적을 때 추천할 수 있어요.',
-                      style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
                     ),
                     if (myPosts.isEmpty)
                       TextButton.icon(
-                        onPressed: () => context.push(AppRoutes.recruitmentCreate(sport)),
+                        onPressed: () =>
+                            context.push(AppRoutes.recruitmentCreate(sport)),
                         icon: const Icon(Icons.add),
                         label: const Text('병합 가능한 모집글 작성'),
                       ),
@@ -134,8 +137,8 @@ class MatchScreen extends StatelessWidget {
           Text(
             vm.sharedMode
                 ? (vm.profile?.isDemo == true
-                    ? 'DEMO 모집글과 참가·병합 요청은 개인별 공용 서버 체험 공간에 저장됩니다.'
-                    : '회원 모집글 및 참가·병합 요청은 공용 서버에 저장됩니다. 새로고침하면 최신 상태를 확인할 수 있어요.')
+                      ? 'DEMO 모집글과 참가·병합 요청은 개인별 공용 서버 체험 공간에 저장됩니다.'
+                      : '회원 모집글 및 참가·병합 요청은 공용 서버에 저장됩니다. 새로고침하면 최신 상태를 확인할 수 있어요.')
                 : '로컬 DEMO 모집글 및 참가·병합 요청은 이 기기에 저장됩니다.',
           ),
         ],

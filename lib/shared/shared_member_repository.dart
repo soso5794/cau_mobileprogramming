@@ -31,18 +31,23 @@ class SharedMemberRepository extends MemberRepository {
     // built-in sample profiles remain public matching candidates for both
     // real members and DEMO visitors.
     final all = <String, MemberProfile>{
-      for (final p in MemberRepository.demoProfiles) p.id: p,
+      for (final p in MemberRepository.demoProfiles)
+        p.id: MemberProfile.fromJson({...p.toJson(), 'email': ''}),
       for (final p in _matches) p.id: p,
-      if (_demo) for (final p in super.matchingProfiles) p.id: p,
+      if (_demo)
+        for (final p in super.matchingProfiles) p.id: p,
     };
     all.remove(_current?.id);
     if (_current?.isDemo == true) {
       all.remove(_selectedDemoPersonaId);
-      all.removeWhere((_, profile) =>
-          profile.isDemo && profile.nickname == _current?.nickname);
+      all.removeWhere(
+        (_, profile) =>
+            profile.isDemo && profile.nickname == _current?.nickname,
+      );
     }
     return List.unmodifiable(all.values);
   }
+
   bool _demo = false, _operator = false;
   bool _emailVerified = false;
   @override

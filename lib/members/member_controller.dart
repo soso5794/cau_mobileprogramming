@@ -183,6 +183,9 @@ class MemberController extends ChangeNotifier {
         if (p == null || p.id != ownerId) {
           throw const MemberFailure('계정이 바뀌었어요. 캘린더를 다시 열어주세요.');
         }
+        if (p.events.any((e) => e.id == id && e.isRecruitment)) {
+          throw const MemberFailure('모집에 연결된 일정은 모집 상세에서 참가 취소·삭제해주세요.');
+        }
         await repository.save(
           p.copyWith(events: p.events.where((e) => e.id != id).toList()),
         );

@@ -43,7 +43,7 @@ npm start
 다른 터미널, 저장소 루트:
 
 ```sh
-bash tool/run_web.sh
+bash tool/run_web.sh --dart-define=USE_SERVER=true
 # 일반 Chrome의 원래 프로필에서 http://localhost:7363
 ```
 
@@ -51,6 +51,7 @@ bash tool/run_web.sh
 
 ```sh
 flutter run -d web-server --web-hostname localhost --web-port 7363 \
+  --dart-define=USE_SERVER=true \
   --dart-define=ACCOUNT_BASE_URL=https://팀서버주소
 ```
 

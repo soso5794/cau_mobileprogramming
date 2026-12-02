@@ -1,3 +1,4 @@
+import '../calendar/recruitment_calendar.dart';
 import '../shared/local_samples.dart';
 import 'email_verification.dart';
 import '../group_merge/merge_model.dart';
@@ -512,6 +513,14 @@ class MemberRepository {
             Map<String, dynamic>.from(j['operations'] as Map),
           )
         : OperationsData();
+    _profiles = _profiles.map(
+      (id, p) => MapEntry(
+        id,
+        p.copyWith(
+          events: recruitmentCalendar(id, p.events, _operations.posts),
+        ),
+      ),
+    );
     // Operator sessions are issued by the server and never restored from local data.
     sessionId = session == operatorId ? null : session;
     _remember = sessionId != null;
@@ -525,6 +534,15 @@ class MemberRepository {
     bool remember, {
     OperationsData? operations,
   }) async {
+    final nextOperations = operations ?? _operations;
+    profiles = profiles.map(
+      (id, p) => MapEntry(
+        id,
+        p.copyWith(
+          events: recruitmentCalendar(id, p.events, nextOperations.posts),
+        ),
+      ),
+    );
     await store.write(
       jsonEncode({
         'version': 1,
@@ -820,8 +838,7 @@ class MemberRepository {
     if (base.attendeeIds.contains(participant.id)) {
       throw const MemberFailure('이미 출석 처리된 계정이에요.');
     }
-    if (base.hostId != session.hostId &&
-        !session.isHostedBy(base.hostId)) {
+    if (base.hostId != session.hostId && !session.isHostedBy(base.hostId)) {
       throw const MemberFailure('QR 주최자 정보가 일치하지 않아요.');
     }
 
@@ -837,7 +854,8 @@ class MemberRepository {
     // 첫 참가 인증이 확인되는 순간에만 주최자에게도 1회 XP를 지급한다.
     // 과거 버전에서 이미 지급된 세션은 verifiedSessionIds로 중복 방지한다.
     final host = _profiles[base.hostId];
-    final hostAlreadyVerified = host?.verifiedSessionIds.contains(base.id) ?? true;
+    final hostAlreadyVerified =
+        host?.verifiedSessionIds.contains(base.id) ?? true;
     final attendees = <String>{...base.attendeeIds, participant.id};
     if (host != null && !hostAlreadyVerified) {
       updatedProfiles[host.id] = host.copyWith(
@@ -1072,8 +1090,11 @@ class MemberRepository {
   Future<void> deleteOwnRecruitment(String postId) async {
     final id = _mergeMember();
     final post = _operations.posts.where((p) => p.id == postId).firstOrNull;
-    if (post == null || post.isDemo || post.recruitmentInput == null ||
-        post.authorId != id || post.merged) {
+    if (post == null ||
+        post.isDemo ||
+        post.recruitmentInput == null ||
+        post.authorId != id ||
+        post.merged) {
       throw const MemberFailure('본인이 작성한 병합 미확정 모집글만 삭제할 수 있어요.');
     }
     await _commit(
@@ -1085,9 +1106,13 @@ class MemberRepository {
         '회원 모집글 삭제',
         post.title,
         posts: _operations.posts.where((p) => p.id != postId).toList(),
-        mergeRequests: _operations.mergeRequests.map((r) =>
-          r.state == 'pending' && r.postIds.contains(postId)
-              ? r.update(state: 'expired') : r).toList(),
+        mergeRequests: _operations.mergeRequests
+            .map(
+              (r) => r.state == 'pending' && r.postIds.contains(postId)
+                  ? r.update(state: 'expired')
+                  : r,
+            )
+            .toList(),
       ),
     );
   }

@@ -84,6 +84,7 @@ class HomeAppBar extends StatelessWidget implements PreferredSizeWidget {
   Widget build(BuildContext context) {
     final app = context.watch<AppState>();
 
+    final isDark = app.themeMode == ThemeMode.dark;
     return AppBar(
       title: Text(
         HomeShell._titles[index],
@@ -93,7 +94,8 @@ class HomeAppBar extends StatelessWidget implements PreferredSizeWidget {
       backgroundColor: Colors.transparent,
       scrolledUnderElevation: 0,
       actions: [
-        if (app.members.profile != null && !app.members.isOperator) const NotificationBell(),
+        if (app.members.profile != null && !app.members.isOperator)
+          const NotificationBell(),
         if (index != 3 && app.members.sharedMode)
           IconButton(
             tooltip: '공용 데이터 새로고침',

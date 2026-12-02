@@ -219,7 +219,9 @@ class _IssueQrTabState extends State<_IssueQrTab> {
                       width: double.infinity,
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: scheme.secondaryContainer.withValues(alpha: 0.45),
+                        color: scheme.secondaryContainer.withValues(
+                          alpha: 0.45,
+                        ),
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: const Text(
@@ -234,20 +236,27 @@ class _IssueQrTabState extends State<_IssueQrTab> {
                           : () async {
                               setState(() => _creating = true);
                               final members = context.read<AppState>().members;
-                              final success = await members.simulateDemoQrAttendance(session);
-                              if (!mounted) return;
-                              final refreshed = members.operations.workoutSessions
+                              final success = await members
+                                  .simulateDemoQrAttendance(session);
+                              if (!mounted || !context.mounted) return;
+                              final refreshed = members
+                                  .operations
+                                  .workoutSessions
                                   .where((q) => q.id == session.id)
                                   .firstOrNull;
                               setState(() {
                                 _creating = false;
-                                if (success && refreshed != null) _issued = refreshed;
+                                if (success && refreshed != null) {
+                                  _issued = refreshed;
+                                }
                               });
                               ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(
-                                  content: Text(success
-                                      ? 'DEMO 가상 참가 인증 완료 · 경험치가 1회 반영됐어요.'
-                                      : members.error ?? '시뮬레이션에 실패했어요.'),
+                                  content: Text(
+                                    success
+                                        ? 'DEMO 가상 참가 인증 완료 · 경험치가 1회 반영됐어요.'
+                                        : members.error ?? '시뮬레이션에 실패했어요.',
+                                  ),
                                 ),
                               );
                             },
@@ -258,7 +267,9 @@ class _IssueQrTabState extends State<_IssueQrTab> {
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
                           : const Icon(Icons.science_outlined),
-                      label: Text(_creating ? '시뮬레이션 중...' : 'DEMO 가상 참가 인증 시뮬레이션'),
+                      label: Text(
+                        _creating ? '시뮬레이션 중...' : 'DEMO 가상 참가 인증 시뮬레이션',
+                      ),
                     ),
                   ],
                 ],

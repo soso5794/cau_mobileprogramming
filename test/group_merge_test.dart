@@ -153,6 +153,10 @@ void main() {
         ownerId: 'demo-basketball',
       );
       final a = repo.operations.posts.first;
+      expect(
+        repo.current!.events.where((e) => e.isRecruitment).single.recruitmentId,
+        a.id,
+      );
       await repo.useDemo('demo-running');
       await repo.changeParticipation(a.id, true);
       await repo.useDemo('demo-soccer');
@@ -181,6 +185,10 @@ void main() {
       );
       await repo.respondMerge(r.id, 2, 'accept');
       expect(repo.operations.mergeRequests.first.state, 'pending');
+      expect(
+        repo.current!.events.where((e) => e.isRecruitment).single.recruitmentId,
+        a.id,
+      );
       await repo.useDemo('demo-running');
       await repo.respondMerge(r.id, 2, 'accept');
       expect(repo.operations.mergeRequests.first.state, 'completed');
@@ -195,6 +203,16 @@ void main() {
       await restored.restore();
       expect(restored.operations.mergeRequests.first.state, 'completed');
       expect(restored.operations.posts.first.merged, isTrue);
+      for (final owner in ['demo-basketball', 'demo-running', 'demo-soccer']) {
+        await restored.useDemo(owner);
+        expect(
+          restored.current!.events
+              .where((e) => e.isRecruitment)
+              .single
+              .recruitmentId,
+          restored.operations.posts.first.id,
+        );
+      }
     },
   );
   test('participation change expires pending merge', () async {

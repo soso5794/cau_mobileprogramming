@@ -93,24 +93,37 @@ class RecruitmentDetailScreen extends StatelessWidget {
           '\n참가한 회원이 있다면 참가도 취소됩니다.',
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('취소')),
-          TextButton(onPressed: () => Navigator.pop(dialogContext, true),
-            style: TextButton.styleFrom(foregroundColor: Theme.of(dialogContext).colorScheme.error),
-            child: const Text('삭제')),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('취소'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            style: TextButton.styleFrom(
+              foregroundColor: Theme.of(dialogContext).colorScheme.error,
+            ),
+            child: const Text('삭제'),
+          ),
         ],
       ),
     );
-    if (!context.mounted || confirmed != true || owner != vm.profile?.id) return;
+    if (!context.mounted || confirmed != true || owner != vm.profile?.id) {
+      return;
+    }
     final router = GoRouter.of(context);
     final messenger = ScaffoldMessenger.of(context);
     final path = router.routeInformationProvider.value.uri.path;
     final ok = await vm.deleteOwnRecruitment(target.id);
-    if (owner != vm.profile?.id || !messenger.mounted ||
-        router.routeInformationProvider.value.uri.path != path) return;
-    messenger.showSnackBar(SnackBar(
-      content: Text(ok ? '모집글을 삭제했어요.' : vm.error ?? '삭제하지 못했어요. 다시 시도해주세요.'),
-    ));
+    if (owner != vm.profile?.id ||
+        !messenger.mounted ||
+        router.routeInformationProvider.value.uri.path != path) {
+      return;
+    }
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(ok ? '모집글을 삭제했어요.' : vm.error ?? '삭제하지 못했어요. 다시 시도해주세요.'),
+      ),
+    );
     if (ok) router.go('/community/${AppRoutes.sportId(target.sport)}');
   }
 
@@ -130,9 +143,12 @@ class RecruitmentDetailScreen extends StatelessWidget {
     return MemberPage(
       title: '모집글 상세',
       actions: [
-        if (!vm.isOperator && vm.profile != null &&
-            post.authorId == vm.profile?.id && !post.isDemo &&
-            !post.merged && post.recruitmentInput != null)
+        if (!vm.isOperator &&
+            vm.profile != null &&
+            post.authorId == vm.profile?.id &&
+            !post.isDemo &&
+            !post.merged &&
+            post.recruitmentInput != null)
           IconButton(
             key: const Key('delete-own-recruitment'),
             tooltip: '모집글 삭제',
@@ -170,6 +186,17 @@ class RecruitmentDetailScreen extends StatelessWidget {
             '일시  ${post.time}\n장소  ${post.place}\n모집 조건  ${post.condition}',
             style: const TextStyle(height: 1.8),
           ),
+          if (post.attendees.contains(vm.profile?.id) &&
+              !post.isDemo &&
+              post.recruitmentInput != null) ...[
+            const SizedBox(height: 12),
+            const Text('내 운동 캘린더에 자동으로 등록됩니다. 참가 취소·모집 삭제 시 연결된 일정도 제거됩니다.'),
+            TextButton.icon(
+              onPressed: () => context.go(AppRoutes.me),
+              icon: const Icon(Icons.calendar_month),
+              label: const Text('내 캘린더 보기'),
+            ),
+          ],
           const Divider(height: 32),
           Text(post.description, style: const TextStyle(height: 1.7)),
           const SizedBox(height: 24),

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createSharedStore} from './shared-store.mjs';
+import {createSharedStore} from '../test/support/verified-store.mjs';
 const now = Date.parse('2030-06-01T00:00:00Z');
 const input = {sport:'농구', place:'학교 코트', start:'2030-06-02T09:00:00Z', end:'2030-06-02T11:00:00Z', minPeople:3, maxPeople:6, intensity:'보통', fields:{'경기 방식':'3대3'}, details:'', allowMerge:true, location:{name:'학교 코트',latitude:37.5,longitude:127}};
 const rejects = code => e => e.message === code;

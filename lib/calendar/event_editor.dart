@@ -115,110 +115,129 @@ class _EventEditorState extends State<EventEditor> {
   }
 
   @override
-  Widget build(BuildContext context) => PopScope(
-    canPop: !saving,
-    child: AlertDialog(
-      title: Text(widget.event == null ? '운동 일정 추가' : '운동 일정 수정'),
-      content: SizedBox(
-        width: 460,
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                key: const Key('event-title'),
-                controller: title,
-                maxLength: 60,
-                enabled: !saving,
-                decoration: memberInput('일정 제목'),
-              ),
-              DropdownButtonFormField<String>(
-                initialValue: sport,
-                isExpanded: true,
-                decoration: memberInput('운동'),
-                items: {...AppState.allSports, sport}
-                    .map((s) => DropdownMenuItem(value: s, child: Text(s)))
-                    .toList(),
-                onChanged: saving ? null : (v) => setState(() => sport = v!),
-              ),
-              Wrap(
-                spacing: 8,
-                children: [
-                  TextButton.icon(
-                    icon: const Icon(Icons.calendar_month),
-                    label: Text('${date.year}.${date.month}.${date.day}'),
-                    onPressed: saving
-                        ? null
-                        : () async {
-                            final next = await showDatePicker(
-                              context: context,
-                              initialDate: date,
-                              firstDate: DateTime(2000),
-                              lastDate: DateTime(2100, 12, 31),
-                            );
-                            if (mounted && next != null) {
-                              setState(() => date = next);
-                            }
-                          },
-                  ),
-                  TextButton.icon(
-                    icon: const Icon(Icons.schedule),
-                    label: Text(time.format(context)),
-                    onPressed: saving
-                        ? null
-                        : () async {
-                            final next = await showTimePicker(
-                              context: context,
-                              initialTime: time,
-                            );
-                            if (mounted && next != null) {
-                              setState(() => time = next);
-                            }
-                          },
-                  ),
-                ],
-              ),
-              TextField(
-                key: const Key('event-duration'),
-                controller: duration,
-                enabled: !saving,
-                keyboardType: TextInputType.number,
-                decoration: memberInput('운동 시간 · 분'),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: place,
-                enabled: !saving,
-                maxLength: 100,
-                decoration: memberInput('장소 (선택)'),
-              ),
-              TextField(
-                controller: notes,
-                enabled: !saving,
-                maxLength: 500,
-                maxLines: 3,
-                decoration: memberInput('메모 (선택)'),
-              ),
-              if (error != null)
-                Text(
-                  error!,
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+  Widget build(BuildContext context) => widget.event?.isRecruitment == true
+      ? AlertDialog(
+          title: const Text('모집 연동 일정'),
+          content: const Text(
+            '이 일정의 시간·장소·참가는 모집 상세에서 관리합니다. 개인 캘린더에서 따로 수정하거나 삭제하지 않습니다.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('확인'),
+            ),
+          ],
+        )
+      : PopScope(
+          canPop: !saving,
+          child: AlertDialog(
+            title: Text(widget.event == null ? '운동 일정 추가' : '운동 일정 수정'),
+            content: SizedBox(
+              width: 460,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    TextField(
+                      key: const Key('event-title'),
+                      controller: title,
+                      maxLength: 60,
+                      enabled: !saving,
+                      decoration: memberInput('일정 제목'),
+                    ),
+                    DropdownButtonFormField<String>(
+                      initialValue: sport,
+                      isExpanded: true,
+                      decoration: memberInput('운동'),
+                      items: {...AppState.allSports, sport}
+                          .map(
+                            (s) => DropdownMenuItem(value: s, child: Text(s)),
+                          )
+                          .toList(),
+                      onChanged: saving
+                          ? null
+                          : (v) => setState(() => sport = v!),
+                    ),
+                    Wrap(
+                      spacing: 8,
+                      children: [
+                        TextButton.icon(
+                          icon: const Icon(Icons.calendar_month),
+                          label: Text('${date.year}.${date.month}.${date.day}'),
+                          onPressed: saving
+                              ? null
+                              : () async {
+                                  final next = await showDatePicker(
+                                    context: context,
+                                    initialDate: date,
+                                    firstDate: DateTime(2000),
+                                    lastDate: DateTime(2100, 12, 31),
+                                  );
+                                  if (mounted && next != null) {
+                                    setState(() => date = next);
+                                  }
+                                },
+                        ),
+                        TextButton.icon(
+                          icon: const Icon(Icons.schedule),
+                          label: Text(time.format(context)),
+                          onPressed: saving
+                              ? null
+                              : () async {
+                                  final next = await showTimePicker(
+                                    context: context,
+                                    initialTime: time,
+                                  );
+                                  if (mounted && next != null) {
+                                    setState(() => time = next);
+                                  }
+                                },
+                        ),
+                      ],
+                    ),
+                    TextField(
+                      key: const Key('event-duration'),
+                      controller: duration,
+                      enabled: !saving,
+                      keyboardType: TextInputType.number,
+                      decoration: memberInput('운동 시간 · 분'),
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: place,
+                      enabled: !saving,
+                      maxLength: 100,
+                      decoration: memberInput('장소 (선택)'),
+                    ),
+                    TextField(
+                      controller: notes,
+                      enabled: !saving,
+                      maxLength: 500,
+                      maxLines: 3,
+                      decoration: memberInput('메모 (선택)'),
+                    ),
+                    if (error != null)
+                      Text(
+                        error!,
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.error,
+                        ),
+                      ),
+                  ],
                 ),
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: saving ? null : () => Navigator.pop(context),
+                child: const Text('취소'),
+              ),
+              FilledButton(
+                key: const Key('event-save'),
+                onPressed: saving ? null : save,
+                child: Text(saving ? '저장 중…' : '일정 저장'),
+              ),
             ],
           ),
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: saving ? null : () => Navigator.pop(context),
-          child: const Text('취소'),
-        ),
-        FilledButton(
-          key: const Key('event-save'),
-          onPressed: saving ? null : save,
-          child: Text(saving ? '저장 중…' : '일정 저장'),
-        ),
-      ],
-    ),
-  );
+        );
 }

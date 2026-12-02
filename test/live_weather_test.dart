@@ -60,6 +60,35 @@ Future<void> showWeather(
 }
 
 void main() {
+  test(
+    'shared weather request completes, deduplicates, caches and retries after failure',
+    () async {
+      final service = ControlledWeatherService();
+      final app = AppState(weatherService: service);
+      addTearDown(app.dispose);
+      final place = WeatherPlace.choices.first;
+      final first = app.forecastForPlace(place);
+      expect(identical(first, app.forecastForPlace(place)), isTrue);
+      final forecast = WeatherForecast.fromJson(
+        weatherFixture(),
+        place: place,
+        fetchedAt: DateTime.now().toUtc(),
+      );
+      service.requests.single.$2.complete(forecast);
+      expect(await first.timeout(const Duration(seconds: 2)), same(forecast));
+      expect(await app.forecastForPlace(place), same(forecast));
+      expect(service.requests.length, 1);
+      final failed = app.forecastForPlace(place, refresh: true);
+      final expectation = expectLater(failed, throwsA(isA<WeatherFailure>()));
+      service.requests.last.$2.completeError(const WeatherFailure('offline'));
+      await expectation;
+      final retry = app.forecastForPlace(place, refresh: true);
+      service.requests.last.$2.complete(forecast);
+      expect(await retry.timeout(const Duration(seconds: 2)), same(forecast));
+      expect(service.requests.length, 3);
+    },
+  );
+
   WidgetController.hitTestWarningShouldBeFatal = true;
   testWidgets(
     'loading, error, retry, success, refresh and no duplicate request on sport change',

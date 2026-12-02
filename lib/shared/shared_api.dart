@@ -62,7 +62,8 @@ class SharedApi {
           'MERGE_STALE' => '모집 인원·조건이 변경되었거나 요청이 종료됐어요. 새로고침 후 다시 확인해주세요.',
           'MERGE_DUPLICATE' => '같은 모임에 진행 중인 병합 요청이 있어요.',
           'POST_UNAVAILABLE' => '참가 가능한 모집글이 아니거나 운동 시간이 지났어요.',
-          'POST_DELETE_UNAVAILABLE' => '이미 삭제되었거나 병합 확정된 모집글이에요. 새로고침 후 확인해주세요.',
+          'POST_DELETE_UNAVAILABLE' =>
+            '이미 삭제되었거나 병합 확정된 모집글이에요. 새로고침 후 확인해주세요.',
           'POST_FULL' => '모집 인원이 가득 찼어요.',
           'INVALID_MERGE' => '병합 조건과 제안 내용을 확인해주세요.',
           'INVALID_QR' =>
@@ -72,6 +73,7 @@ class SharedApi {
             '서버에 운영 데이터가 이미 있어요. 덮어쓰지 않았습니다. 필요한 항목만 운영 관리에서 추가해주세요.',
           'ACCOUNT_EXISTS' => '이미 공용 서버에 가입된 이메일입니다. 로그인 또는 비밀번호 재설정을 이용해주세요.',
           'NICKNAME_TAKEN' => '이미 사용 중인 닉네임입니다.',
+          'LINKED_EVENT_READ_ONLY' => '모집에 연결된 일정은 모집 상세에서 관리해주세요.',
           'CONFLICT' => '다른 기기에서 변경됐어요. 편집창을 닫고 공용 데이터 새로고침 후 다시 수정해주세요.',
           'FORBIDDEN' => '이 작업에 필요한 권한이 없어요.',
           'MAIL_NOT_CONFIGURED' => '서버의 인증메일 발송 설정이 필요해요.',

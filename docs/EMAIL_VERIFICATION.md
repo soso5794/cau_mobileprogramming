@@ -2,6 +2,8 @@
 
 2026-11-30 · `feature/signup-email-verification_sangmin` · main `40504a3` 기반. 이 기능의 main 병합·외부 배포는 별도입니다.
 
+2026-12-02 통합: `feature/calendar-team-integration_sangmin`에도 포함했습니다. **이 문서의 실제 이메일 인증은 `USE_SERVER=true` 공용 서버 모드에 해당합니다.** 기본 로컬 모드는 SMTP 인증 없이 기기 저장을 체험합니다. 최신 통합 상태는 [통합 보고서](TEAM_CALENDAR_INTEGRATION.md)를 참고하세요.
+
 ## 사용 흐름
 
 - **새 회원:** 회원가입에서 이메일 입력 → 인증번호 받기 → 메일의 6자리 번호 입력 → 닉네임·비밀번호·안내 확인 → 인증하고 계정 만들기 → 운동 설문.
@@ -29,7 +31,7 @@ SMTP_FROM=<발신 계정 이메일>
 
 1. 기존 SQLite를 백업하고 `DATABASE_PATH`가 기존 공용 DB를 가리키는지 확인합니다. 다른 빈 DB를 사용하면 기존 회원이 보이지 않습니다.
 2. 이 브랜치의 서버 코드를 반영하고 기존 서버 프로세스를 정상 종료한 뒤 재시작합니다. `server/`에서 `npm ci` 및 `npm start`로 실행할 수 있습니다.
-3. 웹도 `flutter build web --release`로 갱신하고 서버의 `WEB_ROOT`가 새 `build/web`을 가리키게 합니다. 네이티브 앱은 기존 공용 `ACCOUNT_BASE_URL`을 유지해 다시 빌드합니다.
+3. 웹도 `flutter build web --release --dart-define=USE_SERVER=true`로 갱신하고 서버의 `WEB_ROOT`가 새 `build/web`을 가리키게 합니다. 네이티브 앱은 `USE_SERVER=true`와 기존 공용 `ACCOUNT_BASE_URL`을 유지해 다시 빌드합니다.
 4. `/health`의 `sharedDatabase`와 `emailVerificationConfigured`를 확인합니다. 설정 존재 확인이며 실제 메일 수신 성공을 보장하는 값은 아닙니다.
 5. 본인 수신 이메일로 가입 및 내정보 인증을 시험합니다. 받은편지함·스팸함, 오답/만료/재전송, 재로그인 후 인증 상태를 확인합니다.
 
@@ -55,9 +57,9 @@ SMTP_FROM=<발신 계정 이메일>
 | `POST /api/shared/email-confirm` | 기존 회원 Bearer 세션과 `challengeId`, `code`로 로그인 계정의 이메일 인증. 요청 본문의 다른 이메일로 대상을 바꿀 수 없음 |
 | 로그인·상태 응답 | 최상위 `emailVerified`는 로그인한 본인의 서버 인증 상태 |
 
-## 검증
+## 최초 이메일 인증 브랜치 검증 기록 (11/30)
 
-최종 확인: Dart 정적 분석 문제 없음 · Flutter 테스트 183개 통과 · 서버 테스트 63개 통과 · 웹 release 빌드 성공. 이번 변경의 Android/iOS 빌드·실기기 조작은 별도로 실행하지 않았습니다.
+당시 확인: Dart 정적 분석 문제 없음 · Flutter 테스트 183개 통과 · 서버 테스트 63개 통과 · 웹 release 빌드 성공. 이번 변경의 Android/iOS 빌드·실기기 조작은 별도로 실행하지 않았습니다.
 
 - 서버 테스트: 미인증/위조/다른 이메일/재설정 코드 거부, 만료·재전송·오입력·사용 제한, 동시 가입, 닉네임 충돌 후 재시도, 로컬 이전, 기존 스키마 자동 변경, 계정·세션·프로필 유지, 재시작 후 인증 상태 유지, HTTP/CORS 확인.
 - Flutter: 인증 전 가입 제한, 오답 후 재입력, 인증 성공 후 설문 이동, 이메일 변경/늦은 응답 무효화, SMTP 미설정 안내, 좁은 화면, 기존 회원 내정보 인증, 실제 로컬 HTTP→SQLite를 통한 가입·이전·기기 간 공유.

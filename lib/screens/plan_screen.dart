@@ -22,7 +22,8 @@ class _PlanScreenState extends State<PlanScreen> {
   DateTime? _latestForecastFetchedAt;
 
   void _ensureScores(AppState app) {
-    final key = '${app.weatherEvaluationHour}|' + app.selectedSports.map((sport) => '$sport:${app.plannerLocationOf(sport) ?? '-'}').join('|');
+    final key =
+        '${app.weatherEvaluationHour}|${app.selectedSports.map((sport) => '$sport:${app.plannerLocationOf(sport) ?? '-'}').join('|')}';
     if (_key == key && _scoresFuture != null) return;
     _key = key;
     _latestForecastFetchedAt = null;
@@ -39,10 +40,15 @@ class _PlanScreenState extends State<PlanScreen> {
       }
       try {
         final forecast = await app.forecastForLocation(location);
-        if (_latestForecastFetchedAt == null || forecast.fetchedAt.isAfter(_latestForecastFetchedAt!)) {
+        if (_latestForecastFetchedAt == null ||
+            forecast.fetchedAt.isAfter(_latestForecastFetchedAt!)) {
           _latestForecastFetchedAt = forecast.fetchedAt;
         }
-        result[sport] = app.weeklyScoresFromForecast(sport, forecast, hour: app.weatherEvaluationHour);
+        result[sport] = app.weeklyScoresFromForecast(
+          sport,
+          forecast,
+          hour: app.weatherEvaluationHour,
+        );
       } catch (_) {
         result[sport] = null;
       }
@@ -51,14 +57,32 @@ class _PlanScreenState extends State<PlanScreen> {
   }
 
   static Widget _mark(int? score) {
-    if (score == null) return const Center(child: Text('—', style: TextStyle(color: Colors.grey)));
+    if (score == null) {
+      return const Center(
+        child: Text('—', style: TextStyle(color: Colors.grey)),
+      );
+    }
     final color = ScoreColors.of(score);
     final symbol = score >= 70 ? 'O' : (score >= 40 ? '△' : 'X');
-    return Center(child: Container(
-      width: 28, height: 28, alignment: Alignment.center,
-      decoration: BoxDecoration(color: color.withAlpha(45), shape: BoxShape.circle),
-      child: Text(symbol, style: TextStyle(color: color, fontSize: 14, fontWeight: FontWeight.w900)),
-    ));
+    return Center(
+      child: Container(
+        width: 28,
+        height: 28,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: color.withAlpha(45),
+          shape: BoxShape.circle,
+        ),
+        child: Text(
+          symbol,
+          style: TextStyle(
+            color: color,
+            fontSize: 14,
+            fontWeight: FontWeight.w900,
+          ),
+        ),
+      ),
+    );
   }
 
   @override
@@ -102,20 +126,53 @@ class _PlanScreenState extends State<PlanScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const SectionTitle(icon: Icons.grid_view_rounded, text: '실제 예보 기반 요일별 운동 적합도'),
+                    const SectionTitle(
+                      icon: Icons.grid_view_rounded,
+                      text: '실제 예보 기반 요일별 운동 적합도',
+                    ),
                     const SizedBox(height: 4),
-                    Text('종목별 선택 장소의 Open-Meteo 7일 예보 · 매일 ${app.weatherEvaluationHour.toString().padLeft(2, '0')}:00 KST 기준 · 분석 화면과 같은 장소/점수 계산', style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant)),
-                    if (_latestForecastFetchedAt != null) Text('예보 조회 시각: ${koreanWeatherTime(_latestForecastFetchedAt!)} KST', style: TextStyle(fontSize: 10, color: scheme.onSurfaceVariant)),
+                    Text(
+                      '종목별 선택 장소의 Open-Meteo 7일 예보 · 매일 ${app.weatherEvaluationHour.toString().padLeft(2, '0')}:00 KST 기준 · 분석 화면과 같은 장소/점수 계산',
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                    if (_latestForecastFetchedAt != null)
+                      Text(
+                        '예보 조회 시각: ${koreanWeatherTime(_latestForecastFetchedAt!)} KST',
+                        style: TextStyle(
+                          fontSize: 10,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
                     const SizedBox(height: 12),
                     if (!ready)
-                      const Padding(padding: EdgeInsets.all(20), child: Center(child: CircularProgressIndicator()))
+                      const Padding(
+                        padding: EdgeInsets.all(20),
+                        child: Center(child: CircularProgressIndicator()),
+                      )
                     else if (app.selectedSports.isEmpty)
                       const Text('먼저 운동 종목을 등록해주세요.')
-                    else if (rows.isNotEmpty && rows.values.every((v) => v == null))
-                      Column(children: [
-                        const Text('날씨 예보를 불러오지 못했어요. 임의 점수는 표시하지 않습니다.'),
-                        Wrap(spacing: 8, children: [for (final sport in app.selectedSports) OutlinedButton(onPressed: () => context.push(AppRoutes.locationsPath(sport)), child: Text('$sport 장소 확인'))]),
-                      ])
+                    else if (rows.isNotEmpty &&
+                        rows.values.every((v) => v == null))
+                      Column(
+                        children: [
+                          const Text('날씨 예보를 불러오지 못했어요. 임의 점수는 표시하지 않습니다.'),
+                          Wrap(
+                            spacing: 8,
+                            children: [
+                              for (final sport in app.selectedSports)
+                                OutlinedButton(
+                                  onPressed: () => context.push(
+                                    AppRoutes.locationsPath(sport),
+                                  ),
+                                  child: Text('$sport 장소 확인'),
+                                ),
+                            ],
+                          ),
+                        ],
+                      )
                     else ...[
                       SingleChildScrollView(
                         scrollDirection: Axis.horizontal,
@@ -124,30 +181,83 @@ class _PlanScreenState extends State<PlanScreen> {
                           columns: [
                             const DataColumn(label: Text('종목 · 선택 장소')),
                             for (var day = 0; day < 7; day++)
-                              DataColumn(label: Text(_dayLabel(now.add(Duration(days: day))))),
+                              DataColumn(
+                                label: Text(
+                                  _dayLabel(now.add(Duration(days: day))),
+                                ),
+                              ),
                           ],
                           rows: [
                             for (final sport in rows.keys)
-                              DataRow(cells: [
-                                DataCell(Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Row(mainAxisSize: MainAxisSize.min, children: [Icon(sportIcon(sport), size: 16), const SizedBox(width: 5), Text(sport)]),
-                                    Text(app.plannerLocationOf(sport) ?? '장소 미설정', style: TextStyle(fontSize: 10, color: scheme.onSurfaceVariant)),
-                                  ],
-                                )),
-                                for (var day = 0; day < 7; day++) DataCell(_mark(rows[sport] != null && rows[sport]!.length > day ? rows[sport]![day] : null)),
-                              ]),
+                              DataRow(
+                                cells: [
+                                  DataCell(
+                                    Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Icon(sportIcon(sport), size: 16),
+                                            const SizedBox(width: 5),
+                                            Text(sport),
+                                          ],
+                                        ),
+                                        Text(
+                                          app.plannerLocationOf(sport) ??
+                                              '장소 미설정',
+                                          style: TextStyle(
+                                            fontSize: 10,
+                                            color: scheme.onSurfaceVariant,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  for (var day = 0; day < 7; day++)
+                                    DataCell(
+                                      _mark(
+                                        rows[sport] != null &&
+                                                rows[sport]!.length > day
+                                            ? rows[sport]![day]
+                                            : null,
+                                      ),
+                                    ),
+                                ],
+                              ),
                           ],
                         ),
                       ),
                       const SizedBox(height: 8),
-                      Wrap(spacing: 12, children: const [Text('O 좋음'), Text('△ 보통'), Text('X 주의'), Text('— 조회 불가')]),
+                      const Wrap(
+                        spacing: 12,
+                        children: [
+                          Text('O 좋음'),
+                          Text('△ 보통'),
+                          Text('X 주의'),
+                          Text('— 조회 불가'),
+                        ],
+                      ),
                       const SizedBox(height: 14),
-                      const SectionTitle(icon: Icons.recommend_outlined, text: '날짜별 추천 운동'),
+                      const SectionTitle(
+                        icon: Icons.recommend_outlined,
+                        text: '날짜별 추천 운동',
+                      ),
                       const SizedBox(height: 8),
-                      Row(children: [for (var day = 0; day < 7; day++) Expanded(child: _RecommendCell(day: _dayLabel(now.add(Duration(days: day))), sport: recommend[day], isToday: day == 0))]),
+                      Row(
+                        children: [
+                          for (var day = 0; day < 7; day++)
+                            Expanded(
+                              child: _RecommendCell(
+                                day: _dayLabel(now.add(Duration(days: day))),
+                                sport: recommend[day],
+                                isToday: day == 0,
+                              ),
+                            ),
+                        ],
+                      ),
                     ],
                   ],
                 ),
@@ -160,11 +270,16 @@ class _PlanScreenState extends State<PlanScreen> {
     );
   }
 
-  String _dayLabel(DateTime date) => '${date.month}/${date.day}\n${const ['월', '화', '수', '목', '금', '토', '일'][date.weekday - 1]}';
+  String _dayLabel(DateTime date) =>
+      '${date.month}/${date.day}\n${const ['월', '화', '수', '목', '금', '토', '일'][date.weekday - 1]}';
 }
 
 class _RecommendCell extends StatelessWidget {
-  const _RecommendCell({required this.day, required this.sport, required this.isToday});
+  const _RecommendCell({
+    required this.day,
+    required this.sport,
+    required this.isToday,
+  });
   final String day;
   final String? sport;
   final bool isToday;
@@ -177,14 +292,42 @@ class _RecommendCell extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 2),
       padding: const EdgeInsets.symmetric(vertical: 10),
-      decoration: BoxDecoration(color: color.withAlpha(rest ? 20 : 35), borderRadius: BorderRadius.circular(12), border: isToday ? Border.all(color: scheme.primary, width: 2) : null),
-      child: Column(children: [
-        Text(day, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11)),
-        const SizedBox(height: 6),
-        Icon(unavailable ? Icons.cloud_off_outlined : rest ? Icons.hotel_rounded : sportIcon(sport!), size: 20, color: color),
-        const SizedBox(height: 4),
-        FittedBox(fit: BoxFit.scaleDown, child: Text(unavailable ? '조회 불가' : sport!, style: TextStyle(fontSize: 11, color: color, fontWeight: FontWeight.bold))),
-      ]),
+      decoration: BoxDecoration(
+        color: color.withAlpha(rest ? 20 : 35),
+        borderRadius: BorderRadius.circular(12),
+        border: isToday ? Border.all(color: scheme.primary, width: 2) : null,
+      ),
+      child: Column(
+        children: [
+          Text(
+            day,
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11),
+          ),
+          const SizedBox(height: 6),
+          Icon(
+            unavailable
+                ? Icons.cloud_off_outlined
+                : rest
+                ? Icons.hotel_rounded
+                : sportIcon(sport!),
+            size: 20,
+            color: color,
+          ),
+          const SizedBox(height: 4),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              unavailable ? '조회 불가' : sport!,
+              style: TextStyle(
+                fontSize: 11,
+                color: color,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

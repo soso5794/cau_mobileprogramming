@@ -1,5 +1,13 @@
-Map<String, dynamic> weatherFixture() {
-  final time = DateTime.utc(2026, 11, 20, 3).millisecondsSinceEpoch ~/ 1000;
+Map<String, dynamic> weatherFixture({DateTime? at}) {
+  final base = at ?? DateTime.utc(2026, 11, 20, 3);
+  final time =
+      DateTime.utc(
+        base.year,
+        base.month,
+        base.day,
+        base.hour,
+      ).millisecondsSinceEpoch ~/
+      1000;
   const units = {
     'time': 'unixtime',
     'temperature_2m': '°C',

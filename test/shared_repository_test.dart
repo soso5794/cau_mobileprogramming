@@ -185,15 +185,22 @@ void main() {
       expect(local.value, original);
     },
   );
-  test('demo edits remain local and do not become shared members', () async {
-    final demo = repo();
+  test('shared DEMO edits persist in an isolated server workspace', () async {
+    final session = MemoryMemberStore();
+    final demo = repo(session: session);
     await demo.useDemo('demo-running');
     await demo.save(demo.current!.copyWith(nickname: '시연전용'));
-    expect(demo.current!.isDemo, isTrue);
-    expect(demo.isOperator, isFalse);
-    final op = repo();
-    await op.loginOperator(password);
-    expect(op.managedMembers.any((p) => p.nickname == '시연전용'), isFalse);
+    final restored = repo(session: session);
+    await restored.restore();
+    expect(restored.current!.id, demo.current!.id);
+    expect(restored.current!.nickname, '시연전용');
+    expect(restored.current!.isDemo, isTrue);
+    expect(restored.isOperator, isFalse);
+    final other = repo();
+    await other.useDemo('demo-running');
+    expect(other.current!.id, isNot(demo.current!.id));
+    expect(other.current!.nickname, isNot('시연전용'));
+    expect(other.matchingProfiles.any((p) => p.nickname == '시연전용'), isFalse);
   });
   test(
     'remote mapped recruitment and QR work between two clients without exposing member email',
@@ -280,7 +287,15 @@ void main() {
       await device.login('qrhost@example.test', password, true);
       expect(device.current!.savedLocations['농구'], ['학교 코트']);
       expect(device.current!.tierExperiencePoints, 25);
-      expect(device.operations.workoutSessions.single.attendeeIds.length, 2);
+      expect(device.operations.workoutSessions.single.attendeeIds.length, 1);
+      expect(
+        device.current!.events
+            .where((e) => e.id.startsWith('qr-host-event-'))
+            .single
+            .completed,
+        isTrue,
+      );
+      expect(device.current!.events.where((e) => e.isRecruitment).length, 1);
     },
   );
   test(
@@ -328,8 +343,19 @@ void main() {
         ownerId: a.current!.id,
       );
       final first = a.operations.posts.first.id;
+      expect(
+        a.current!.events.where((e) => e.isRecruitment).single.recruitmentId,
+        first,
+      );
       await guest.refresh();
       await guest.changeParticipation(first, true);
+      expect(
+        guest.current!.events
+            .where((e) => e.isRecruitment)
+            .single
+            .recruitmentId,
+        first,
+      );
       await b.publishRecruitment(
         input,
         const RecruitmentDraft('B 모집', '함께 운동'),
@@ -343,6 +369,10 @@ void main() {
       ])!;
       await a.requestMerge(candidate, '물 지참, 2분 휴식');
       final request = a.operations.mergeRequests.first;
+      expect(
+        a.current!.events.where((e) => e.isRecruitment).single.recruitmentId,
+        first,
+      );
       await b.refresh();
       final bRequest = b.operations.mergeRequests.first;
       expect(bRequest.currentCandidate(b.operations.posts), isNotNull);
@@ -380,9 +410,26 @@ void main() {
         isFalse,
       );
       expect(b.operations.mergeRequests.first.state, 'completed');
+      for (final participant in [a, b, guest]) {
+        await participant.refresh();
+        final event = participant.current!.events
+            .where((e) => e.isRecruitment)
+            .single;
+        expect(event.recruitmentId, merged.id);
+        expect(event.start, merged.recruitmentInput!.start);
+      }
+      await observer.refresh();
+      expect(observer.current!.events.where((e) => e.isRecruitment), isEmpty);
       final otherDevice = repo();
       await otherDevice.login('merge-a@example.test', password, true);
       expect(otherDevice.operations.mergeRequests.first.state, 'completed');
+      expect(
+        otherDevice.current!.events
+            .where((e) => e.isRecruitment)
+            .single
+            .recruitmentId,
+        merged.id,
+      );
       expect(
         otherDevice.operations.posts.any((p) => p.id == merged.id),
         isTrue,

@@ -1,3 +1,4 @@
+import {isRecruitmentEvent, recruitmentCalendar, preserveRecruitmentEvents} from './recruitment-calendar.mjs';
 import {createEmailVerification} from './email-verification.mjs';
 import {applyGroupAction, expireMergeRequests, postFingerprint} from './group-merge.mjs';
 import {sportRankingValid,recruitmentValid,makeRecruitment,qrValid,qrXp,qrEvent,publicProfile,fingerprint} from './team-data.mjs';
@@ -33,7 +34,7 @@ async function passwordHash(password) {
   return {salt, hash: (await derive(password,salt,64)).toString('hex')};
 }
 function eventOk(e) {
-  return obj(e) && str(e.id,1,150) && str(e.title,1,60) && str(e.sport,1,30) && date(e.start) && int(e.minutes,10,720) && str(e.place,0,100) && str(e.notes,0,500) && typeof e.completed === 'boolean';
+  return obj(e) && str(e.id,1,150) && str(e.title,1,60) && str(e.sport,1,30) && date(e.start) && int(e.minutes,e.recruitmentId?1:10,e.recruitmentId?1440:720) && str(e.place,0,e.recruitmentId?120:100) && (e.recruitmentId==null || (identifier(e.recruitmentId) && e.id===`recruitment-${e.recruitmentId}`)) && str(e.notes,0,500) && typeof e.completed === 'boolean';
 }
 export function validateProfile(p) {
   p={...p,savedLocations:p?.savedLocations??{},verifiedSessionIds:p?.verifiedSessionIds??[],tierExperiencePoints:p?.tierExperiencePoints??0};
@@ -131,7 +132,7 @@ export function createSharedStore({path = process.env.DATABASE_PATH || fileURLTo
   function limit() {if(now()-authWindow>=60000){authWindow=now();authCount=0;} if(++authCount>60)fail('RATE_LIMITED',429);}
   function saveProfile(old,p) {
     const original=JSON.parse(old.profile);
-    const valid=validateProfile({...p,verifiedSessionIds:original.verifiedSessionIds??[],tierExperiencePoints:original.tierExperiencePoints??0});
+    const valid=validateProfile({...p,events:preserveRecruitmentEvents(original.events, p.events ?? []),verifiedSessionIds:original.verifiedSessionIds??[],tierExperiencePoints:original.tierExperiencePoints??0});
     if(valid.id!==old.id||valid.email!==old.email||valid.isDemo!==(old.role==='demo'))fail('FORBIDDEN',403);
     const duplicate=db.prepare('SELECT id FROM accounts WHERE nickname=? AND id<>?').get(valid.nickname.trim().toLowerCase(),old.id);
     if(duplicate)fail('NICKNAME_TAKEN',409);
@@ -213,6 +214,18 @@ export function createSharedStore({path = process.env.DATABASE_PATH || fileURLTo
       sportRankings,posts,homeContent:[],logs:[],workoutSessions:[],processedMatchIds:[],mergeRequests:[],
     };
   }
+  function syncRecruitmentCalendars(account, ops) {
+    const rows = account.role === 'demo'
+      ? [rowFor(account.id)] : db.prepare("SELECT * FROM accounts WHERE role='member'").all();
+    for (const row of rows) {
+      if (!row) continue;
+      const profile = JSON.parse(row.profile);
+      const events = recruitmentCalendar(profile, ops.posts ?? []);
+      if (JSON.stringify(profile.events) === JSON.stringify(events)) continue;
+      const updated = validateProfile({...profile, events});
+      db.prepare('UPDATE accounts SET profile=?,version=version+1 WHERE id=?').run(JSON.stringify(updated), row.id);
+    }
+  }
   function persistOperations(account, ops) {
     const encoded = JSON.stringify(ops);
     if (account.role === 'demo') {
@@ -220,7 +233,15 @@ export function createSharedStore({path = process.env.DATABASE_PATH || fileURLTo
     } else {
       db.prepare('UPDATE operations SET data=?,version=version+1 WHERE id=1').run(encoded);
     }
+    syncRecruitmentCalendars(account, ops);
   }
+  // Backfill existing memberships once at startup, including isolated DEMO workspaces.
+  transaction(()=>{
+    syncRecruitmentCalendars({role:'member'}, JSON.parse(db.prepare('SELECT data FROM operations WHERE id=1').get().data));
+    for (const row of db.prepare('SELECT account_id,data FROM demo_workspaces').all()) {
+      syncRecruitmentCalendars({role:'demo',id:row.account_id}, JSON.parse(row.data));
+    }
+  });
 
   return {
     get emailVerificationConfigured(){return emailVerification.configured;},
@@ -240,13 +261,15 @@ export function createSharedStore({path = process.env.DATABASE_PATH || fileURLTo
         const profile = validateProfile({
           ...incoming, id, email, nickname, isDemo:true, onboarding:'complete',
           verifiedSessionIds:[], tierExperiencePoints:incoming.tierExperiencePoints??0,
-          events:Array.isArray(incoming.events)?incoming.events:[],
+          events:Array.isArray(incoming.events)?incoming.events.filter(e=>!isRecruitmentEvent(e)):[],
         });
         return transaction(()=>{
           db.prepare('INSERT INTO accounts(id,email,nickname,password,profile,role) VALUES(?,?,?,?,?,?)')
             .run(id,email,accountNickname,JSON.stringify({salt:'',hash:''}),JSON.stringify(profile),'demo');
+          const operations = createDemoOperations(id,profile);
           db.prepare('INSERT INTO demo_workspaces(account_id,data,version) VALUES(?,?,1)')
-            .run(id,JSON.stringify(createDemoOperations(id,profile)));
+            .run(id,JSON.stringify(operations));
+          syncRecruitmentCalendars(rowFor(id), operations);
           return issue(rowFor(id),true);
         });
       }
@@ -259,7 +282,7 @@ export function createSharedStore({path = process.env.DATABASE_PATH || fileURLTo
         limit(); const email=emailOf(data.email);
         if(email===operatorEmail||email.endsWith('@demo.invalid'))fail('RESERVED_EMAIL');
         if(!passwordOk(data.password)||data.agreed!==true||!str(data.nickname,2,16))fail();
-        const p=data.profile ? validateProfile({...data.profile,id:email,email,isDemo:false,verifiedSessionIds:[],tierExperiencePoints:0}) : emptyProfile(email,email,data.nickname.trim());
+        const p=data.profile ? validateProfile({...data.profile,events:Array.isArray(data.profile.events)?data.profile.events.filter(e=>!isRecruitmentEvent(e)):[],id:email,email,isDemo:false,verifiedSessionIds:[],tierExperiencePoints:0}) : emptyProfile(email,email,data.nickname.trim());
         const hashed=await passwordHash(data.password);
         return transaction(()=>{
           if(db.prepare('SELECT id FROM accounts WHERE email=?').get(email))fail('ACCOUNT_EXISTS',409);
@@ -404,8 +427,9 @@ export function createSharedStore({path = process.env.DATABASE_PATH || fileURLTo
             if(data.preserveEvents===true)p.events=JSON.parse(old.profile).events;
           } else if(data.kind==='event') {
             if(!eventOk(data.item))fail();
+            if(isRecruitmentEvent(data.item)||p.events.some(e=>e.id===data.item.id&&isRecruitmentEvent(e)))fail('LINKED_EVENT_READ_ONLY',409);
             p.events=[...p.events.filter(e=>e.id!==data.item.id),data.item];
-          } else {if(!str(data.id,1,150))fail();p.events=p.events.filter(e=>e.id!==data.id);}
+          } else {if(!str(data.id,1,150))fail();if(p.events.some(e=>e.id===data.id&&isRecruitmentEvent(e)))fail('LINKED_EVENT_READ_ONLY',409);p.events=p.events.filter(e=>e.id!==data.id);}
           saveProfile(old,p);
         } else {
           if(account.role!=='operator')fail('FORBIDDEN',403);
@@ -422,7 +446,7 @@ export function createSharedStore({path = process.env.DATABASE_PATH || fileURLTo
               if(new Set(items.map(e=>e.id)).size!==items.length)fail();
             }
             ops.logs=[{action:'기존 운영 데이터 가져오기',target:account.id,at:new Date(now()).toISOString()}];
-            db.prepare('UPDATE operations SET data=?,version=version+1 WHERE id=1').run(JSON.stringify(ops));
+            persistOperations(account,ops);
             return snapshot(rowFor(account.id));
           }
           if(!['rankings','posts','homeContent','sportRankings'].includes(data.kind))fail();
@@ -436,7 +460,7 @@ export function createSharedStore({path = process.env.DATABASE_PATH || fileURLTo
             if(ops[data.kind].length>1000)fail('LIMIT_REACHED');
           }
           ops.logs=[{action:`${data.kind} ${data.remove?'삭제':'저장'}`,target:data.id||data.item.id,at:new Date(now()).toISOString()},...ops.logs].slice(0,100);
-          db.prepare('UPDATE operations SET data=?,version=version+1 WHERE id=1').run(JSON.stringify(ops));
+          persistOperations(account,ops);
         }
         return snapshot(rowFor(account.id));
       });

@@ -1,3 +1,4 @@
+import 'package:go_router/go_router.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../models/app_state.dart';
@@ -78,7 +79,13 @@ class _WorkoutCalendarState extends State<WorkoutCalendar> {
             '내 운동 캘린더',
             style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
           ),
-          const Text('개인 일정 · 이 기기에 저장'),
+          Text(
+            vm.sharedMode
+                ? (p.isDemo
+                      ? '개인·모집 일정 · DEMO 서버 작업 공간'
+                      : '개인·모집 일정 · 공용 서버에 저장')
+                : '개인·모집 일정 · 이 기기에 저장',
+          ),
           Row(
             children: [
               IconButton(
@@ -204,7 +211,24 @@ class _WorkoutCalendarState extends State<WorkoutCalendar> {
                     Text(
                       '${clock(e.start)} · ${e.minutes}분 · ${e.sport}${e.place.isEmpty ? '' : ' · ${e.place}'}',
                     ),
+                    if (e.isRecruitment)
+                      const Text(
+                        '모집 연동 일정',
+                        style: TextStyle(fontWeight: FontWeight.bold),
+                      ),
                     if (e.notes.isNotEmpty) Text(e.notes),
+                    if (p.events.any(e.overlaps))
+                      Text(
+                        '같은 시간에 겹치는 일정이 있어요. 참가할 모임을 확인해주세요.',
+                        style: TextStyle(color: scheme.error),
+                      ),
+                    if (!DateUtils.isSameDay(
+                      e.start,
+                      e.end.subtract(const Duration(microseconds: 1)),
+                    ))
+                      Text(
+                        '${e.start.month}/${e.start.day} ${clock(e.start)} ~ ${e.end.month}/${e.end.day} ${clock(e.end)}',
+                      ),
                     Wrap(
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
@@ -218,16 +242,27 @@ class _WorkoutCalendarState extends State<WorkoutCalendar> {
                                   ownerId: p.id,
                                 ),
                         ),
-                        IconButton(
-                          tooltip: '일정 수정',
-                          onPressed: vm.busy ? null : () => edit(e),
-                          icon: const Icon(Icons.edit_outlined),
-                        ),
-                        IconButton(
-                          tooltip: '일정 삭제',
-                          onPressed: vm.busy ? null : () => remove(e),
-                          icon: const Icon(Icons.delete_outline),
-                        ),
+                        if (e.recruitmentId != null)
+                          TextButton.icon(
+                            key: Key('calendar-post-${e.recruitmentId}'),
+                            onPressed: () => context.push(
+                              '/community/posts/${Uri.encodeComponent(e.recruitmentId!)}',
+                            ),
+                            icon: const Icon(Icons.groups_outlined),
+                            label: const Text('모집 상세'),
+                          ),
+                        if (!e.isRecruitment)
+                          IconButton(
+                            tooltip: '일정 수정',
+                            onPressed: vm.busy ? null : () => edit(e),
+                            icon: const Icon(Icons.edit_outlined),
+                          ),
+                        if (!e.isRecruitment)
+                          IconButton(
+                            tooltip: '일정 삭제',
+                            onPressed: vm.busy ? null : () => remove(e),
+                            icon: const Icon(Icons.delete_outline),
+                          ),
                       ],
                     ),
                   ],

@@ -37,7 +37,8 @@ class AppState extends ChangeNotifier {
     WeatherService? weatherService,
     LocationService? locationService,
   }) : notifications = notifications ?? NotificationCenter(),
-       aiGateway = aiGateway ?? (useServer ? HttpAiGateway() : LocalAiGateway()),
+       aiGateway =
+           aiGateway ?? (useServer ? HttpAiGateway() : LocalAiGateway()),
        weatherService = weatherService ?? OpenMeteoWeatherService(),
        locationService = locationService ?? const GeolocatorLocationService(),
        members =
@@ -120,7 +121,9 @@ class AppState extends ChangeNotifier {
       ),
     );
     if (saved) {
-      _plannerLocationSelections.removeWhere((sport, _) => !sports.contains(sport));
+      _plannerLocationSelections.removeWhere(
+        (sport, _) => !sports.contains(sport),
+      );
       if (!sports.contains(currentSport)) {
         currentSport = null;
         currentLocation = null;
@@ -345,17 +348,25 @@ class AppState extends ChangeNotifier {
   }) {
     final key = _weatherKey(place);
     final cached = _weatherCache[key];
-    if (!refresh && cached != null &&
-        DateTime.now().toUtc().difference(cached.fetchedAt) < _weatherCacheTtl) {
+    if (!refresh &&
+        cached != null &&
+        DateTime.now().toUtc().difference(cached.fetchedAt) <
+            _weatherCacheTtl) {
       return Future.value(cached);
     }
     if (!refresh && _weatherRequests.containsKey(key)) {
       return _weatherRequests[key]!;
     }
-    final request = weatherService.fetch(place).then((forecast) {
-      _weatherCache[key] = forecast;
-      return forecast;
-    }).whenComplete(() => _weatherRequests.remove(key));
+    final request = weatherService
+        .fetch(place)
+        .then((forecast) {
+          _weatherCache[key] = forecast;
+          return forecast;
+        })
+        .whenComplete(() {
+          // Do not return the removed Future: it is this request itself.
+          _weatherRequests.remove(key);
+        });
     _weatherRequests[key] = request;
     return request;
   }
@@ -386,5 +397,4 @@ class AppState extends ChangeNotifier {
       return exerciseScoreAtKst(sport, forecast, date, hour: hour);
     });
   }
-
 }

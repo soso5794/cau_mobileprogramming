@@ -25,7 +25,8 @@ class NotificationCenter extends ChangeNotifier {
 
   String? get accountKey => _accountKey;
   _AccountInbox? get _current => _accounts[_accountKey];
-  List<AppNotice> get items => List<AppNotice>.unmodifiable(_current?.items ?? const <AppNotice>[]);
+  List<AppNotice> get items =>
+      List<AppNotice>.unmodifiable(_current?.items ?? const <AppNotice>[]);
   int get unreadCount => items.where((n) => !n.isRead).length;
 
   /// Called once before member initialization in production.
@@ -33,11 +34,17 @@ class NotificationCenter extends ChangeNotifier {
     try {
       final raw = await _store.read();
       if (raw != null) {
-        final json = Map<String, dynamic>.from(jsonDecode(raw) as Map<dynamic, dynamic>);
-        final restored = json.map((k, v) => MapEntry(
-          k,
-          _AccountInbox.fromJson(Map<String, dynamic>.from(v as Map<dynamic, dynamic>)),
-        ));
+        final json = Map<String, dynamic>.from(
+          jsonDecode(raw) as Map<dynamic, dynamic>,
+        );
+        final restored = json.map(
+          (k, v) => MapEntry(
+            k,
+            _AccountInbox.fromJson(
+              Map<String, dynamic>.from(v as Map<dynamic, dynamic>),
+            ),
+          ),
+        );
         _accounts
           ..clear()
           ..addAll(restored);
@@ -60,7 +67,11 @@ class NotificationCenter extends ChangeNotifier {
     if (_disposed) return;
     final key = profile == null || isOperator
         ? null
-        : '${profile.isDemo ? 'demo' : sharedMode ? 'shared' : 'local'}:${profile.id}';
+        : '${profile.isDemo
+              ? 'demo'
+              : sharedMode
+              ? 'shared'
+              : 'local'}:${profile.id}';
     final changedAccount = key != _accountKey;
     _accountKey = key;
     if (key == null || profile == null) {
@@ -81,26 +92,39 @@ class NotificationCenter extends ChangeNotifier {
       required String title,
       required String message,
     }) {
-      inbox.items.insert(0, AppNotice(
-        id: id,
-        targetId: targetId,
-        kind: kind,
-        title: title,
-        message: message,
-        observedAt: now,
-      ));
+      inbox.items.insert(
+        0,
+        AppNotice(
+          id: id,
+          targetId: targetId,
+          kind: kind,
+          title: title,
+          message: message,
+          observedAt: now,
+        ),
+      );
       // Keep a bounded history; deduplication keys remain separate.
       if (inbox.items.length > 200) inbox.items.removeLast();
       changed = true;
     }
 
-    void mergeNotice(String event, String targetId, String kind,
-        String title, String message) {
+    void mergeNotice(
+      String event,
+      String targetId,
+      String kind,
+      String title,
+      String message,
+    ) {
       if (!inbox.seenMerge.add(event)) return;
       changed = true; // also remember intentionally suppressed events
       if (enabled('merge')) {
-        add(id: event, targetId: targetId, kind: kind,
-            title: title, message: message);
+        add(
+          id: event,
+          targetId: targetId,
+          kind: kind,
+          title: title,
+          message: message,
+        );
       }
     }
 
@@ -112,10 +136,13 @@ class NotificationCenter extends ChangeNotifier {
       final approved = r.approvedIds.contains(profile.id);
       if (r.state == 'pending') {
         if (!approved) {
-          mergeNotice('$base:proposal', r.id,
-              r.revision == 1 ? 'merge_request' : 'merge_change',
-              r.revision == 1 ? '모임 병합 요청' : '병합 조건 변경',
-              '${r.postIds.length}개 모임 · 제안 ${r.revision}차 조건을 확인해주세요.');
+          mergeNotice(
+            '$base:proposal',
+            r.id,
+            r.revision == 1 ? 'merge_request' : 'merge_change',
+            r.revision == 1 ? '모임 병합 요청' : '병합 조건 변경',
+            '${r.postIds.length}개 모임 · 제안 ${r.revision}차 조건을 확인해주세요.',
+          );
         } else {
           // A proposal you submitted/accepted is not an incoming notification.
           if (inbox.seenMerge.add('$base:proposal')) changed = true;
@@ -123,8 +150,13 @@ class NotificationCenter extends ChangeNotifier {
           progress[base] = count;
           final before = inbox.approvalCounts[base];
           if (before != null && count > before) {
-            mergeNotice('$base:approved:$count', r.id, 'merge_approval',
-                '병합 동의 현황 변경', '현재 $count/${r.requiredIds.length}명이 동의했어요.');
+            mergeNotice(
+              '$base:approved:$count',
+              r.id,
+              'merge_approval',
+              '병합 동의 현황 변경',
+              '현재 $count/${r.requiredIds.length}명이 동의했어요.',
+            );
           }
         }
       } else {
@@ -140,7 +172,13 @@ class NotificationCenter extends ChangeNotifier {
           'rejected' => '병합 요청이 거절되었어요. 다른 모임을 찾아볼 수 있어요.',
           _ => '인원·조건 변경 또는 시간 경과로 요청이 종료되었어요.',
         };
-        mergeNotice('$base:${r.state}', r.id, 'merge_${r.state}', title, message);
+        mergeNotice(
+          '$base:${r.state}',
+          r.id,
+          'merge_${r.state}',
+          title,
+          message,
+        );
       }
     }
     if (!mapEquals(inbox.approvalCounts, progress)) {
@@ -152,18 +190,28 @@ class NotificationCenter extends ChangeNotifier {
     // A completed merge replaces its sources; that is not a cancellation.
     final joinedPosts = <String, String>{
       for (final p in operations.posts)
-        if (!p.isDemo && !p.merged && p.recruitmentInput != null &&
-            p.authorId != profile.id && p.attendees.contains(profile.id))
+        if (!p.isDemo &&
+            !p.merged &&
+            p.recruitmentInput != null &&
+            p.authorId != profile.id &&
+            p.attendees.contains(profile.id))
           p.id: p.title,
     };
     for (final previous in inbox.joinedPosts.entries) {
       if (operations.posts.any((p) => p.id == previous.key) ||
-          operations.mergeRequests.any((r) => r.state == 'completed' &&
-              r.postIds.contains(previous.key))) continue;
+          operations.mergeRequests.any(
+            (r) => r.state == 'completed' && r.postIds.contains(previous.key),
+          )) {
+        continue;
+      }
       if (enabled('recruitment')) {
-        add(id: 'participation:${++inbox.sequence}', targetId: previous.key,
-            kind: 'post_removed', title: '참가 모집 종료',
-            message: '${previous.value} · 더 이상 확인할 수 없는 모집글이에요.');
+        add(
+          id: 'participation:${++inbox.sequence}',
+          targetId: previous.key,
+          kind: 'post_removed',
+          title: '참가 모집 종료',
+          message: '${previous.value} · 더 이상 확인할 수 없는 모집글이에요.',
+        );
       }
     }
     if (!mapEquals(inbox.joinedPosts, joinedPosts)) {
@@ -175,7 +223,9 @@ class NotificationCenter extends ChangeNotifier {
     // snapshot is a baseline; it cannot tell when a historical join occurred.
     final posts = <String, Set<String>>{};
     for (final p in operations.posts) {
-      if (p.isDemo || p.merged || p.authorId != profile.id ||
+      if (p.isDemo ||
+          p.merged ||
+          p.authorId != profile.id ||
           p.recruitmentInput == null) {
         continue;
       }
@@ -186,18 +236,28 @@ class NotificationCenter extends ChangeNotifier {
       final joined = members.difference(before).length;
       final left = before.difference(members).length;
       if (joined > 0) {
-        add(id: 'participation:${++inbox.sequence}', targetId: p.id,
-            kind: 'join', title: '모집 참가',
-            message: '${p.title} · $joined명이 새로 참가했어요.');
+        add(
+          id: 'participation:${++inbox.sequence}',
+          targetId: p.id,
+          kind: 'join',
+          title: '모집 참가',
+          message: '${p.title} · $joined명이 새로 참가했어요.',
+        );
       }
       if (left > 0) {
-        add(id: 'participation:${++inbox.sequence}', targetId: p.id,
-            kind: 'leave', title: '모집 참가 취소',
-            message: '${p.title} · $left명이 참가를 취소했어요.');
+        add(
+          id: 'participation:${++inbox.sequence}',
+          targetId: p.id,
+          kind: 'leave',
+          title: '모집 참가 취소',
+          message: '${p.title} · $left명이 참가를 취소했어요.',
+        );
       }
     }
-    if (posts.length != inbox.participants.length || posts.entries.any(
-        (e) => !setEquals(e.value, inbox.participants[e.key]))) {
+    if (posts.length != inbox.participants.length ||
+        posts.entries.any(
+          (e) => !setEquals(e.value, inbox.participants[e.key]),
+        )) {
       inbox.participants = posts;
       changed = true;
     }
@@ -224,7 +284,10 @@ class NotificationCenter extends ChangeNotifier {
 
   void markAllRead({required String ownerKey}) {
     final inbox = _current;
-    if (ownerKey != _accountKey || inbox == null || _disposed || unreadCount == 0) {
+    if (ownerKey != _accountKey ||
+        inbox == null ||
+        _disposed ||
+        unreadCount == 0) {
       return;
     }
     inbox.items = inbox.items.map((n) => n.isRead ? n : n.read()).toList();
@@ -270,12 +333,20 @@ class _AccountInbox {
 
   _AccountInbox();
   _AccountInbox.fromJson(Map<String, dynamic> json)
-    : items = (json['items'] as List<dynamic>).map((v) =>
-          AppNotice.fromJson(Map<String, dynamic>.from(v as Map<dynamic, dynamic>))).toList(),
+    : items = (json['items'] as List<dynamic>)
+          .map(
+            (v) => AppNotice.fromJson(
+              Map<String, dynamic>.from(v as Map<dynamic, dynamic>),
+            ),
+          )
+          .toList(),
       seenMerge = Set<String>.from(json['seenMerge'] as List<dynamic>),
-      participants = Map<String, dynamic>.from(json['participants'] as Map<dynamic, dynamic>).map(
-          (k, v) => MapEntry(k, Set<String>.from(v as List<dynamic>))),
-      approvalCounts = Map<String, int>.from(json['approvalCounts'] as Map<dynamic, dynamic>),
+      participants = Map<String, dynamic>.from(
+        json['participants'] as Map<dynamic, dynamic>,
+      ).map((k, v) => MapEntry(k, Set<String>.from(v as List<dynamic>))),
+      approvalCounts = Map<String, int>.from(
+        json['approvalCounts'] as Map<dynamic, dynamic>,
+      ),
       joinedPosts = Map<String, String>.from(json['joinedPosts'] as Map? ?? {}),
       sequence = json['sequence'] as int;
 
