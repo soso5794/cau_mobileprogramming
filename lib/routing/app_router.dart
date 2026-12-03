@@ -32,6 +32,7 @@ import '../screens/sport_select_screen.dart';
 import '../screens/sport_setup_screen.dart';
 import '../weather/live_weather_screen.dart';
 import 'app_routes.dart';
+import '../running/running_record_screen.dart';
 
 GoRouter createAppRouter(AppState app, {String? initialLocation}) {
   GoRouter.optionURLReflectsImperativeAPIs = true;
@@ -290,6 +291,22 @@ GoRouter createAppRouter(AppState app, {String? initialLocation}) {
                 path: AppRoutes.me,
                 builder: (context, state) => const ProfileScreen(),
                 routes: [
+                  GoRoute(
+                    path: 'running-records',
+                    builder: (context, state) =>
+                        RunningRecordScreen(key: ValueKey(app.loginId)),
+                    routes: [
+                      GoRoute(
+                        path: ':id',
+                        builder: (context, state) => RunningRecordDetailScreen(
+                          key: ValueKey(
+                            '${app.loginId}:${state.pathParameters['id']}',
+                          ),
+                          id: state.pathParameters['id']!,
+                        ),
+                      ),
+                    ],
+                  ),
                   GoRoute(
                     path: 'weather',
                     builder: (context, state) => FeaturePage(

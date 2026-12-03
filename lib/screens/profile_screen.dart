@@ -158,6 +158,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
             _MenuGroup(
               items: [
                 _MenuItem(
+                  Icons.directions_run,
+                  '러닝 기록',
+                  '나의 러닝 기록과 GPS 경로 보기',
+                  () => context.push(AppRoutes.runningRecords),
+                ),
+                _MenuItem(
                   Icons.groups_outlined,
                   '내 팀·크루',
                   p.isDemo ? '시연용 소속 팀 보기' : '소속 팀과 활동 정보',
@@ -521,7 +527,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
               ),
               const SizedBox(height: 4),
-              const Text('브론즈부터 챌린저까지 5개 티어, 각 티어는 V~I 5단계예요. 다른 회원의 참가 인증이 완료된 경우에만 경험치를 얻어요.'),
+              const Text(
+                '브론즈부터 챌린저까지 5개 티어, 각 티어는 V~I 5단계예요. 다른 회원의 참가 인증이 완료된 경우에만 경험치를 얻어요.',
+              ),
               const SizedBox(height: 14),
               for (var index = 0; index < WorkoutTier.all.length; index++)
                 Builder(
@@ -950,10 +958,10 @@ class _MenuGroup extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final dark = Theme.of(context).brightness == Brightness.dark;
-    return Container(
-      decoration: BoxDecoration(
-        color: dark ? scheme.surfaceContainerHigh : Colors.white,
-        border: Border.all(color: scheme.outlineVariant),
+    return Material(
+      color: dark ? scheme.surfaceContainerHigh : Colors.white,
+      shape: RoundedRectangleBorder(
+        side: BorderSide(color: scheme.outlineVariant),
         borderRadius: BorderRadius.circular(14),
       ),
       clipBehavior: Clip.antiAlias,

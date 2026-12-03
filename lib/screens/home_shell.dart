@@ -47,12 +47,15 @@ class HomeShell extends StatelessWidget {
     final currentPath = GoRouter.of(
       context,
     ).routeInformationProvider.value.uri.path;
-    final isFeaturePage = [
-      '/me/plan',
-      '/me/analysis',
-      '/me/ai',
-      AppRoutes.weatherPage,
-    ].contains(currentPath);
+    final isFeaturePage =
+        [
+          '/me/plan',
+          '/me/analysis',
+          '/me/ai',
+          AppRoutes.weatherPage,
+          AppRoutes.runningRecords,
+        ].contains(currentPath) ||
+        currentPath.startsWith('${AppRoutes.runningRecords}/');
 
     return Scaffold(
       // Ranking owns its app bar to share the page's refresh state.
