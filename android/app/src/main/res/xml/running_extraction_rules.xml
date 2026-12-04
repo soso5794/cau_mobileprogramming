@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="database" path="running_records.db" />
+        <exclude domain="database" path="running_records.db-journal" />
+        <exclude domain="database" path="running_records.db-wal" />
+        <exclude domain="database" path="running_records.db-shm" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="database" path="running_records.db" />
+        <exclude domain="database" path="running_records.db-journal" />
+        <exclude domain="database" path="running_records.db-wal" />
+        <exclude domain="database" path="running_records.db-shm" />
+    </device-transfer>
+</data-extraction-rules>

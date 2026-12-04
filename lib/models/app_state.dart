@@ -12,6 +12,9 @@ import '../weather/weather_service.dart';
 import '../weather/weather_forecast.dart';
 import '../recruitment/recruitment_location.dart';
 import '../notifications/notification_center.dart';
+import '../running/running_record_controller.dart';
+import '../running/running_record_service.dart';
+import '../running/demo_running_records.dart';
 
 /// 앱 전체가 공유하는 상태 (5강: ChangeNotifier + Provider 패턴)
 ///
@@ -37,7 +40,15 @@ class AppState extends ChangeNotifier {
     AiGateway? aiGateway,
     WeatherService? weatherService,
     LocationService? locationService,
+    RunningRecordController? runningRecords,
   }) : notifications = notifications ?? NotificationCenter(),
+       runningRecords =
+           runningRecords ??
+           RunningRecordController(
+             AndroidRunningRecords(),
+             AndroidRunningRecords(),
+             demoSamples: demoRunningRecords,
+           ),
        aiGateway =
            aiGateway ?? (useServer ? HttpAiGateway() : LocalAiGateway()),
        weatherService = weatherService ?? OpenMeteoWeatherService(),
@@ -46,8 +57,20 @@ class AppState extends ChangeNotifier {
            members ??
            MemberController(MemberRepository(store: MemoryMemberStore())) {
     this.members.addListener(_memberChanged);
-    if (this.members.ready) _syncNotifications();
+    if (this.members.ready) {
+      _syncNotifications();
+      _syncRunningRecords();
+    }
   }
+  final RunningRecordController runningRecords;
+  void _syncRunningRecords() {
+    final id = members.profile?.id;
+    runningRecords.bind(
+      id == null ? null : '${members.sharedMode ? 'server' : 'local'}:$id',
+      isDemo: members.profile?.isDemo ?? false,
+    );
+  }
+
   final MemberController members;
   final NotificationCenter notifications;
   final AiGateway aiGateway;
@@ -69,6 +92,7 @@ class AppState extends ChangeNotifier {
   }
 
   void _memberChanged() {
+    _syncRunningRecords();
     if (!members.busy) {
       if (members.error == null) {
         _syncNotifications();
@@ -92,6 +116,7 @@ class AppState extends ChangeNotifier {
   Future<bool> logout() => members.logout();
   @override
   void dispose() {
+    runningRecords.dispose();
     members.removeListener(_memberChanged);
     members.dispose();
     notifications.dispose();
