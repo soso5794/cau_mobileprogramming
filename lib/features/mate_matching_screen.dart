@@ -1,9 +1,13 @@
-import '../league/league_screens.dart';
 import 'dart:convert';
+
+import '../league/league_screens.dart';
 
 import 'package:flutter/material.dart';
 
 import '../ai/ai_gateway.dart';
+import '../community/my_group_history.dart';
+import '../community/community_navigation.dart';
+import '../community/sport_photo_strip.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -16,24 +20,28 @@ import 'workout_tier.dart';
 import '../routing/app_routes.dart';
 
 class MateMatchingScreen extends StatefulWidget {
-  const MateMatchingScreen({super.key});
+  const MateMatchingScreen({super.key, this.embedded = false});
+
+  final bool embedded;
 
   @override
   State<MateMatchingScreen> createState() => _MateMatchingScreenState();
 }
 
 class _MateMatchingScreenState extends State<MateMatchingScreen> {
+  bool _history = false;
   String? _sport;
   bool _aiAnalyzing = false;
   String? _aiSummary;
   String? _aiError;
+  int _analysisGeneration = 0;
 
   @override
   Widget build(BuildContext context) {
     final app = context.watch<AppState>();
     final profile = app.members.profile;
     if (profile == null) return const SizedBox.shrink();
-    final sports = profile.sports;
+    final sports = profile.sports.toSet().toList();
     final selected = sports.contains(_sport)
         ? _sport!
         : (sports.isEmpty ? '' : sports.first);
@@ -42,11 +50,18 @@ class _MateMatchingScreenState extends State<MateMatchingScreen> {
         : _buildSuggestions(profile, app.members.matchingProfiles, selected);
     final scheme = Theme.of(context).colorScheme;
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('AI 운동 메이트 매칭')),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(18, 8, 18, 28),
+    final content = Column(children: [
+      CommunitySubtabs(
+        labels: const ['메이트 추천', '함께한 메이트'],
+        keys: const ['mate-recommendations', 'mate-history'],
+        second: _history,
+        onChanged: (value) => setState(() => _history = value),
+      ),
+      Expanded(child: ListView(
+        key: PageStorageKey(_history ? 'mate-history-list' : 'mate-recommendations-list'),
+        padding: const EdgeInsets.fromLTRB(18, 12, 18, 28),
         children: [
+          if (_history) const RecentWorkoutMates() else ...[
           Text(
             '나와 잘 맞는 운동 메이트',
             style: Theme.of(
@@ -78,21 +93,22 @@ class _MateMatchingScreenState extends State<MateMatchingScreen> {
               ),
             )
           else ...[
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final sport in sports)
-                  ChoiceChip(
-                    label: Text(sport),
-                    selected: sport == selected,
-                    onSelected: (_) => setState(() {
-                      _sport = sport;
-                      _aiSummary = null;
-                      _aiError = null;
-                    }),
-                  ),
-              ],
+            Text('내 관심 종목', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+            const SizedBox(height: 8),
+            SportPhotoStrip(
+              sports: sports,
+              selected: selected,
+              keyPrefix: 'mate-sport',
+              onSelected: (sport) {
+                if (sport == selected) return;
+                setState(() {
+                  _sport = sport;
+                  _analysisGeneration++;
+                  _aiAnalyzing = false;
+                  _aiSummary = null;
+                  _aiError = null;
+                });
+              },
             ),
             const SizedBox(height: 14),
             _MyMatchCriteria(profile: profile, sport: selected),
@@ -204,9 +220,12 @@ class _MateMatchingScreenState extends State<MateMatchingScreen> {
               style: TextStyle(fontSize: 12),
             ),
           ),
+          ],
         ],
-      ),
-    );
+      )),
+    ]);
+    if (widget.embedded) return content;
+    return Scaffold(appBar: AppBar(title: const Text('운동 메이트')), body: content);
   }
 
   Future<void> _analyzeMatches(
@@ -216,6 +235,7 @@ class _MateMatchingScreenState extends State<MateMatchingScreen> {
     List<_MateSuggestion> suggestions,
   ) async {
     if (_aiAnalyzing) return;
+    final generation = ++_analysisGeneration;
     setState(() {
       _aiAnalyzing = true;
       _aiSummary = null;
@@ -295,13 +315,13 @@ $payload''';
       final answer = await app.aiGateway.answer([
         AiTurn(prompt, fromUser: true),
       ]);
-      if (!mounted) return;
+      if (!mounted || generation != _analysisGeneration) return;
       setState(() {
         _aiSummary = answer;
         _aiAnalyzing = false;
       });
     } catch (error) {
-      if (!mounted) return;
+      if (!mounted || generation != _analysisGeneration) return;
       setState(() {
         _aiError = error is AiFailure
             ? error.message

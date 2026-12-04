@@ -3,7 +3,6 @@ import 'package:exercise_assist/community/community_data.dart';
 import 'package:exercise_assist/community/recruitment_card.dart';
 import 'package:exercise_assist/models/app_state.dart';
 import 'package:exercise_assist/screens/home_dashboard_screen.dart';
-import 'package:exercise_assist/screens/match_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'support/member_test_support.dart';
@@ -50,34 +49,26 @@ void main() {
     );
   });
   testWidgets(
-    'home banner opens saved interests; sport opens filtered community, not survey',
+    'home banner opens AI matching and sport filters in place',
     (tester) async {
       final app = await basketballApp();
-      final router = await openApp(tester, app);
+      final router = await openApp(tester, app, size: const Size(450, 950));
       expect(find.byType(HomeDashboardScreen), findsOneWidget);
-      expect(find.byKey(const Key('community-sport-농구')), findsNothing);
+      expect(find.byKey(const Key('home-qr-attendance')), findsOneWidget);
       await keyTap(tester, 'home-community');
       expect(router.routeInformationProvider.value.uri.path, '/community');
-      expect(find.byKey(const Key('community-sport-농구')), findsOneWidget);
-      expect(find.byKey(const Key('community-sport-런닝')), findsOneWidget);
-      expect(find.byKey(const Key('community-sport-축구')), findsNothing);
+      for (final sport in ['농구','런닝','축구']) {
+        expect(find.byKey(Key('community-sport-$sport')), findsOneWidget);
+      }
+      expect(find.byKey(const Key('community-edit-interests')), findsNothing);
       await keyTap(tester, 'community-sport-농구');
-      expect(find.byType(MatchScreen), findsOneWidget);
-      expect(
-        router.routeInformationProvider.value.uri.path,
-        '/community/basketball',
-      );
-      expect(find.text('가볍게 3대3 한 게임'), findsOneWidget);
-      expect(find.text('저녁 공원 5km 같이 달려요'), findsNothing);
+      expect(router.routeInformationProvider.value.uri.path, '/community');
       await keyTap(tester, 'recruitment-basketball-3v3');
       expect(find.byType(RecruitmentDetailScreen), findsOneWidget);
       expect(find.text('농구화 · 물 · 개인 수건'), findsOneWidget);
       await tester.pageBack();
       await tester.pumpAndSettle();
-      expect(
-        router.routeInformationProvider.value.uri.path,
-        '/community/basketball',
-      );
+      expect(router.routeInformationProvider.value.uri.path, '/community');
     },
   );
   testWidgets(
@@ -123,34 +114,23 @@ void main() {
     router.go('/match');
     await tester.pumpAndSettle();
     expect(router.routeInformationProvider.value.uri.path, '/community');
-    expect(find.text('나의 운동 커뮤니티'), findsOneWidget);
+    expect(find.text('모임 찾기'), findsOneWidget);
   });
   testWidgets(
-    'interest edits and account switches do not leak previous community cards',
+    'account switches reset explicit discovery filters',
     (tester) async {
       final app = await basketballApp();
-      final router = await openApp(tester, app, location: '/community');
-      await app.members.save(
-        app.members.profile!.copyWith(sports: ['축구'], favorites: {}),
-      );
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('community-sport-축구')), findsOneWidget);
-      expect(find.byKey(const Key('community-sport-농구')), findsNothing);
+      final router = await openApp(tester, app, location: '/community', size: const Size(450,950));
+      await keyTap(tester,'community-sport-농구');
+      expect(find.byKey(const Key('match-reset')), findsOneWidget);
       await app.members.logout();
       await tester.pumpAndSettle();
-      await app.members.signUp(
-        '새계정',
-        'fresh-community@example.com',
-        'test1234',
-        true,
-      );
-      await app.members.save(
-        app.members.profile!.copyWith(onboarding: 'deferred'),
-      );
+      await app.members.signUp('새계정','fresh-community@example.com','test1234',true);
+      await app.members.save(app.members.profile!.copyWith(onboarding:'deferred'));
       router.go('/community');
       await tester.pumpAndSettle();
-      expect(find.text('아직 선택한 관심 종목이 없어요.'), findsOneWidget);
-      expect(find.byKey(const Key('community-sport-축구')), findsNothing);
+      expect(find.byKey(const Key('match-reset')), findsNothing);
+      expect(find.byKey(const Key('community-sport-축구')), findsOneWidget);
     },
   );
   for (final path in [

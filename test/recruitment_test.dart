@@ -76,7 +76,8 @@ void main() {
     expect(find.text('모집글 미리보기'), findsOneWidget);
     await keyTap(tester, 'recruitment-publish');
     expect(app.members.operations.posts.first.place, '테스트 코트');
-    expect(find.text('농구 커뮤니티'), findsOneWidget);
-    expect(find.text('농구 함께하실 분 모집'), findsOneWidget);
+    expect(find.text('모임 찾기'), findsOneWidget);
+    await keyTap(tester, 'match-my-posts');
+    expect(find.text('농구 함께하실 분 모집'), findsWidgets);
   });
 }
