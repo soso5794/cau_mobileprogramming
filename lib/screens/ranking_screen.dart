@@ -1,3 +1,4 @@
+import '../league/league_screens.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:provider/provider.dart';
@@ -96,7 +97,10 @@ class _RankingPagerState extends State<_RankingPager>
       _loading = true;
       _error = null;
     });
-    final ok = await vm.refreshRankings();
+    final app = context.read<AppState>();
+    await app.league.restore();
+    final legacyOk = vm.sharedMode ? true : await vm.refreshRankings();
+    final ok = app.league.ready && legacyOk;
     if (!mounted) return;
     setState(() {
       _loading = false;
@@ -321,7 +325,7 @@ class _RankingPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final app = context.watch<AppState>();
     final profile = app.members.profile;
-    final source = app.members.operations.sportRankings;
+    final source = app.localRankings;
     final rows = rankSportEntries(source, _sport, distance: _distance);
     final mine = rows.where((r) => r.entry.belongsTo(profile?.id)).toList();
     final pending = source
@@ -350,6 +354,19 @@ class _RankingPanel extends StatelessWidget {
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(18, 8, 18, 28),
             children: [
+              Wrap(
+                children: [
+                  TextButton.icon(
+                    onPressed: () => openLeague(context, kind: 'recent'),
+                    icon: const Icon(Icons.history),
+                    label: const Text('최근 본 경기·대회'),
+                  ),
+                  TextButton(
+                    onPressed: () => openLeague(context),
+                    child: const Text('대회·팀 관리'),
+                  ),
+                ],
+              ),
               PersonalRankingSummary(
                 sport: _sport,
                 mine: mine,
@@ -424,6 +441,7 @@ class _RankingPanel extends StatelessWidget {
                       RankingPodium(
                         rows: rows.where((row) => row.rank <= 3).toList(),
                         accountId: profile?.id,
+                        onOpen: (e) => openRankingDetail(context, e),
                       ),
                   ],
                 ),
@@ -447,9 +465,12 @@ class _RankingPanel extends StatelessWidget {
                       ),
                       const SizedBox(height: 12),
                       for (final row in rows.where((row) => row.rank > 3))
-                        SportRankingRow(
-                          row: row,
-                          mine: row.entry.belongsTo(profile?.id),
+                        InkWell(
+                          onTap: () => openRankingDetail(context, row.entry),
+                          child: SportRankingRow(
+                            row: row,
+                            mine: row.entry.belongsTo(profile?.id),
+                          ),
                         ),
                     ],
                   ),
@@ -457,10 +478,11 @@ class _RankingPanel extends StatelessWidget {
               ],
               const SizedBox(height: 16),
               Text(
-                '예시 또는 운영자가 입력한 성적을 집계합니다. 이 기기의 저장 데이터를 사용하며, 경기 결과·GPS 기록을 자동 수집하지 않습니다.',
+                '이 기기의 확정 경기 결과·러닝 기록 및 기존 입력 성적을 집계합니다. 대회 순위와 전체 순위는 별도입니다.',
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
               ),
+              LeagueSection(sport: _sport),
               const SizedBox(height: 6),
               Text(
                 '홈의 주간 TOP 3는 운동 횟수 기준의 별도 활동 랭킹입니다.',

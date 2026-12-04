@@ -1,3 +1,6 @@
+import '../league/local_league.dart';
+import '../calendar/workout_event.dart';
+import '../ranking/ranking_data.dart';
 import 'package:flutter/material.dart'; // ThemeMode 때문에 foundation → material
 
 import '../ai/ai_gateway.dart';
@@ -12,6 +15,9 @@ import '../weather/weather_service.dart';
 import '../weather/weather_forecast.dart';
 import '../recruitment/recruitment_location.dart';
 import '../notifications/notification_center.dart';
+import '../running/running_record_controller.dart';
+import '../running/running_record_service.dart';
+import '../running/demo_running_records.dart';
 
 /// 앱 전체가 공유하는 상태 (5강: ChangeNotifier + Provider 패턴)
 ///
@@ -37,7 +43,17 @@ class AppState extends ChangeNotifier {
     AiGateway? aiGateway,
     WeatherService? weatherService,
     LocationService? locationService,
-  }) : notifications = notifications ?? NotificationCenter(),
+    RunningRecordController? runningRecords,
+    LocalLeague? league,
+  }) : league = league ?? LocalLeague(),
+       notifications = notifications ?? NotificationCenter(),
+       runningRecords =
+           runningRecords ??
+           RunningRecordController(
+             AndroidRunningRecords(),
+             AndroidRunningRecords(),
+             demoSamples: demoRunningRecords,
+           ),
        aiGateway =
            aiGateway ?? (useServer ? HttpAiGateway() : LocalAiGateway()),
        weatherService = weatherService ?? OpenMeteoWeatherService(),
@@ -46,8 +62,55 @@ class AppState extends ChangeNotifier {
            members ??
            MemberController(MemberRepository(store: MemoryMemberStore())) {
     this.members.addListener(_memberChanged);
-    if (this.members.ready) _syncNotifications();
+    this.league.addListener(notifyListeners);
+    this.runningRecords.addListener(notifyListeners);
+    _syncLeague();
+    if (this.members.ready) {
+      _syncNotifications();
+      _syncRunningRecords();
+    }
   }
+  final LocalLeague league;
+  void _syncLeague() => league.bind(
+    members.profile?.id,
+    isOperator: members.isOperator,
+    isDemo: members.profile?.isDemo ?? false,
+    shared: members.sharedMode,
+  );
+  List<WorkoutEvent> get calendarEvents {
+    final events = <String, WorkoutEvent>{
+      for (final e in members.profile?.events ?? <WorkoutEvent>[]) e.id: e,
+    };
+    for (final e in [
+      ...league.events(),
+      ...runningCalendar(runningRecords.records),
+    ]) {
+      events[e.id] = e;
+    }
+    return events.values.toList()..sort((a, b) => a.start.compareTo(b.start));
+  }
+
+  List<SportRankingEntry> get localRankings => [
+    // Legacy device-entered totals are retained; server totals are never used.
+    if (!members.sharedMode) ...members.operations.sportRankings,
+    ...league.standings(),
+    if (members.profile != null)
+      ...runningStandings(
+        runningRecords.records,
+        members.profile!.id,
+        members.profile!.nickname,
+        demo: members.profile!.isDemo,
+      ),
+  ];
+  final RunningRecordController runningRecords;
+  void _syncRunningRecords() {
+    final id = members.profile?.id;
+    runningRecords.bind(
+      id == null ? null : '${members.sharedMode ? 'server' : 'local'}:$id',
+      isDemo: members.profile?.isDemo ?? false,
+    );
+  }
+
   final MemberController members;
   final NotificationCenter notifications;
   final AiGateway aiGateway;
@@ -69,6 +132,8 @@ class AppState extends ChangeNotifier {
   }
 
   void _memberChanged() {
+    _syncLeague();
+    _syncRunningRecords();
     if (!members.busy) {
       if (members.error == null) {
         _syncNotifications();
@@ -92,6 +157,10 @@ class AppState extends ChangeNotifier {
   Future<bool> logout() => members.logout();
   @override
   void dispose() {
+    league.removeListener(notifyListeners);
+    league.dispose();
+    runningRecords.removeListener(notifyListeners);
+    runningRecords.dispose();
     members.removeListener(_memberChanged);
     members.dispose();
     notifications.dispose();

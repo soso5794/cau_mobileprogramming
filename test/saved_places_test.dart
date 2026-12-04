@@ -34,7 +34,7 @@ void main() {
         'nickname': '테스트',
         'savedPlaces': {
           _spot.name: _spot.toJson(),
-          '이상한값': {'name': ''},
+          '이상한값': const {'name': ''},
         },
       });
       expect(p.savedPlaces.keys, [_spot.name]); // 잘못된 항목은 버림
