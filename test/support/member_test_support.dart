@@ -11,6 +11,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:exercise_assist/running/running_record_controller.dart';
+import 'package:exercise_assist/running/run_location_source.dart';
+import 'package:exercise_assist/running/running_session_controller.dart';
 
 // UI tests replace only expensive cryptography, never production wiring.
 class TestHasher extends PasswordHasher {
@@ -26,6 +28,8 @@ AppState makeApp({
   WeatherService? weatherService,
   LocationService? locationService,
   RunningRecordController? runningRecords,
+  RunLocationSource? runningLocationSource,
+  RunningSessionController? runningSession,
 }) => AppState(
   members: MemberController(
     MemberRepository(store: store ?? MemoryMemberStore(), hasher: TestHasher()),
@@ -33,6 +37,8 @@ AppState makeApp({
   weatherService: weatherService,
   locationService: locationService,
   runningRecords: runningRecords,
+  runningLocationSource: runningLocationSource,
+  runningSession: runningSession,
 );
 Future<GoRouter> openApp(
   WidgetTester tester,

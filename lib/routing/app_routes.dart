@@ -24,6 +24,7 @@ abstract final class AppRoutes {
   static const ranking = '/ranking';
   static const me = '/me';
   static const runningRecords = '/me/running-records';
+  static const runningSession = '/running';
 
   // 기존 기능 경로는 하위 페이지로 유지한다.
   static const plan = '/plan';
@@ -109,6 +110,7 @@ abstract final class AppRoutes {
       ranking,
       me,
       runningRecords,
+      runningSession,
       plan,
       analysis,
       ai,

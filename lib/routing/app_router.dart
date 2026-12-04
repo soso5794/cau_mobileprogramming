@@ -33,6 +33,7 @@ import '../screens/sport_setup_screen.dart';
 import '../weather/live_weather_screen.dart';
 import 'app_routes.dart';
 import '../running/running_record_screen.dart';
+import '../running/running_session_screen.dart';
 
 GoRouter createAppRouter(AppState app, {String? initialLocation}) {
   GoRouter.optionURLReflectsImperativeAPIs = true;
@@ -163,6 +164,11 @@ GoRouter createAppRouter(AppState app, {String? initialLocation}) {
       GoRoute(
         path: AppRoutes.applications,
         builder: (context, state) => const ApplicationsScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.runningSession,
+        builder: (context, state) =>
+            RunningSessionScreen(key: ValueKey(app.loginId)),
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => HomeShell(navigationShell: shell),

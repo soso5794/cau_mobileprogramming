@@ -117,6 +117,19 @@ internal class RunningBridge(private val activity: FlutterFragmentActivity, mess
                         }
                     }
                 }
+                "measuredRead", "measuredWrite" -> launch(reply, storage = true) {
+                    val owner = call.argument<String>("scope") ?: throw changed()
+                    withContext(Dispatchers.IO) { synchronized(guard) {
+                        checkScope(owner)
+                        if (call.method == "measuredRead") database.measuredRead(owner)
+                        else {
+                            val payload = call.argument<String>("payload")
+                                ?: throw RunningProblem("invalid", "측정 기록이 올바르지 않아요.")
+                            database.measuredWrite(owner, payload)
+                            null
+                        }
+                    } }
+                }
                 "list", "detail" -> launch(reply, storage = true) {
                     val owner = call.argument<String>("scope") ?: throw changed()
                     withContext(Dispatchers.IO) {
