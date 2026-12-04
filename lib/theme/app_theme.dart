@@ -19,17 +19,24 @@ class AppTheme {
   static ThemeData dark() => _build(Brightness.dark);
 
   static ThemeData _build(Brightness brightness) {
-    final scheme = ColorScheme.fromSeed(seedColor: seed, brightness: brightness);
+    final scheme = ColorScheme.fromSeed(
+      seedColor: seed,
+      brightness: brightness,
+    );
     final isDark = brightness == Brightness.dark;
 
     // 둥근 모서리를 앱 전체에서 같은 값으로 맞춘다
-    final rounded = RoundedRectangleBorder(borderRadius: BorderRadius.circular(14));
+    final rounded = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(14),
+    );
 
     return ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
       // 배경을 순백 대신 아주 연한 회청색으로 → 흰 카드가 떠 보이는 효과
-      scaffoldBackgroundColor: isDark ? scheme.surface : const Color(0xFFF5F7F2),
+      scaffoldBackgroundColor: isDark
+          ? scheme.surface
+          : const Color(0xFFF5F7F2),
 
       // [10강] 컴포넌트 테마: 앱 안의 모든 FilledButton / OutlinedButton 모양을 한 번에 정한다
       filledButtonTheme: FilledButtonThemeData(
@@ -47,7 +54,9 @@ class AppTheme {
         ),
       ),
       sliderTheme: const SliderThemeData(trackHeight: 5),
-      snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating),
+      snackBarTheme: const SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+      ),
     );
   }
 }
@@ -82,7 +91,8 @@ InputDecoration appInputDecoration(
   Widget? suffix,
 }) {
   final scheme = Theme.of(context).colorScheme;
-  OutlineInputBorder border(Color color, [double width = 1]) => OutlineInputBorder(
+  OutlineInputBorder border(Color color, [double width = 1]) =>
+      OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
         borderSide: BorderSide(color: color, width: width),
       );
@@ -154,12 +164,13 @@ class SectionTitle extends StatelessWidget {
       children: [
         Icon(icon, size: 20, color: scheme.primary),
         const SizedBox(width: 6),
-        Text(
-          text,
-          style: Theme.of(context)
-              .textTheme
-              .titleMedium
-              ?.copyWith(fontWeight: FontWeight.bold),
+        Expanded(
+          child: Text(
+            text,
+            style: Theme.of(
+              context,
+            ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+          ),
         ),
       ],
     );

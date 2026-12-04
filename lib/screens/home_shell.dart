@@ -58,8 +58,10 @@ class HomeShell extends StatelessWidget {
         currentPath.startsWith('${AppRoutes.runningRecords}/');
 
     return Scaffold(
-      // Ranking owns its app bar to share the page's refresh state.
-      appBar: isFeaturePage || index == 3 ? null : HomeAppBar(index: index),
+      // Ranking and profile own their headers and page state.
+      appBar: isFeaturePage || index == 3 || index == 4
+          ? null
+          : HomeAppBar(index: index),
       body: navigationShell,
       bottomNavigationBar: NavigationBar(
         selectedIndex: index,
@@ -75,13 +77,22 @@ class HomeShell extends StatelessWidget {
 
 /// Shared appearance and account/theme actions for the main tabs.
 class HomeAppBar extends StatelessWidget implements PreferredSizeWidget {
-  const HomeAppBar({super.key, required this.index, this.onRankingRefresh});
+  const HomeAppBar({
+    super.key,
+    required this.index,
+    this.onRankingRefresh,
+    this.title,
+    this.bottom,
+  });
 
   final int index;
   final VoidCallback? onRankingRefresh;
+  final Widget? title;
+  final PreferredSizeWidget? bottom;
 
   @override
-  Size get preferredSize => const Size.fromHeight(kToolbarHeight);
+  Size get preferredSize =>
+      Size.fromHeight(kToolbarHeight + (bottom?.preferredSize.height ?? 0));
 
   @override
   Widget build(BuildContext context) {
@@ -89,15 +100,18 @@ class HomeAppBar extends StatelessWidget implements PreferredSizeWidget {
 
     final isDark = app.themeMode == ThemeMode.dark;
     return AppBar(
-      title: Text(
-        HomeShell._titles[index],
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: const TextStyle(fontWeight: FontWeight.w900),
-      ),
+      title:
+          title ??
+          Text(
+            HomeShell._titles[index],
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontWeight: FontWeight.w900),
+          ),
       centerTitle: false,
       backgroundColor: Colors.transparent,
       scrolledUnderElevation: 0,
+      bottom: bottom,
       actions: [
         if (app.members.profile != null && !app.members.isOperator)
           const NotificationBell(),

@@ -1,0 +1,205 @@
+import 'dart:ui' show Tristate;
+
+import 'package:exercise_assist/calendar/workout_calendar.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'support/member_test_support.dart';
+
+const _menuRoutes = {
+  '러닝 기록': '/me/running-records',
+  '주간 운동 계획': '/me/plan',
+  '운동 기록·분석': '/me/analysis',
+  '실시간 운동 날씨': '/me/weather',
+};
+
+Finder _scroll(String page) => find
+    .descendant(
+      of: find.byKey(PageStorageKey('profile-$page-scroll')),
+      matching: find.byType(Scrollable),
+    )
+    .first;
+
+double _offset(WidgetTester tester, String page) =>
+    tester.state<ScrollableState>(_scroll(page)).position.pixels;
+
+void main() {
+  testWidgets('calendar and four tools move out of the initial profile', (
+    tester,
+  ) async {
+    final app = makeApp();
+    await app.members.initialize();
+    await app.members.useDemo('demo-basketball');
+    await openApp(tester, app, location: '/me');
+
+    expect(find.byType(WorkoutCalendar), findsNothing);
+    await tester.scrollUntilVisible(
+      find.text('AI 운동 도우미'),
+      250,
+      scrollable: _scroll('info'),
+    );
+    for (final title in _menuRoutes.keys) {
+      expect(find.text(title), findsNothing);
+    }
+    await keyTap(tester, 'profile-tab-calendar');
+    expect(find.byType(WorkoutCalendar), findsOneWidget);
+    expect(find.text('내 운동 캘린더'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('실시간 운동 날씨'),
+      250,
+      scrollable: _scroll('calendar'),
+    );
+    for (final title in _menuRoutes.keys) {
+      expect(find.text(title), findsOneWidget);
+    }
+    expect(
+      tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
+      4,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'date, month and separate scroll positions survive tabs and settings',
+    (tester) async {
+      final semantics = tester.ensureSemantics();
+      final app = makeApp();
+      await app.members.initialize();
+      await app.members.useDemo('demo-basketball');
+      final router = await openApp(tester, app, location: '/me');
+
+      await tester.drag(_scroll('info'), const Offset(0, -280));
+      await tester.pumpAndSettle();
+      final infoOffset = _offset(tester, 'info');
+      await keyTap(tester, 'profile-tab-calendar');
+      await keyTap(tester, 'calendar-next');
+      await keyTap(tester, 'calendar-day-8');
+      final now = DateTime.now();
+      final nextMonth = DateTime(now.year, now.month + 1);
+      expect(
+        find.text('${nextMonth.year}년 ${nextMonth.month}월'),
+        findsOneWidget,
+      );
+      final selection = find.byKey(const Key('calendar-day-8'));
+      expect(
+        tester
+            .getSemantics(selection)
+            .getSemanticsData()
+            .flagsCollection
+            .isSelected,
+        Tristate.isTrue,
+      );
+      await tester.drag(_scroll('calendar'), const Offset(0, -220));
+      await tester.pumpAndSettle();
+      final calendarOffset = _offset(tester, 'calendar');
+
+      await keyTap(tester, 'profile-tab-info');
+      expect(_offset(tester, 'info'), closeTo(infoOffset, 1));
+      await keyTap(tester, 'profile-tab-calendar');
+      expect(_offset(tester, 'calendar'), closeTo(calendarOffset, 1));
+      await tap(tester, find.byTooltip('설정'));
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(_offset(tester, 'calendar'), closeTo(calendarOffset, 1));
+      await tester.drag(_scroll('calendar'), const Offset(0, 1500));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('${nextMonth.year}년 ${nextMonth.month}월'),
+        findsOneWidget,
+      );
+      expect(
+        tester
+            .getSemantics(selection)
+            .getSemanticsData()
+            .flagsCollection
+            .isSelected,
+        Tristate.isTrue,
+      );
+
+      router.go('/sports');
+      await tester.pumpAndSettle();
+      router.go('/me');
+      await tester.pumpAndSettle();
+      expect(find.byType(WorkoutCalendar), findsOneWidget);
+      expect(
+        find.text('${nextMonth.year}년 ${nextMonth.month}월'),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+      semantics.dispose();
+    },
+  );
+
+  for (final entry in _menuRoutes.entries) {
+    testWidgets('${entry.key} returns to the calendar and its scroll position', (
+      tester,
+    ) async {
+      final app = makeApp();
+      await app.members.initialize();
+      await app.members.useDemo('demo-basketball');
+      final router = await openApp(tester, app, location: '/me');
+      await keyTap(tester, 'profile-tab-calendar');
+      await tap(tester, find.text(entry.key));
+      expect(router.routeInformationProvider.value.uri.path, entry.value);
+      // FeaturePage's explicit back button and the running page's existing back action.
+      await tap(
+        tester,
+        find.byTooltip(entry.key == '러닝 기록' ? '내정보' : '뒤로').first,
+      );
+      expect(router.routeInformationProvider.value.uri.path, '/me');
+      expect(find.byType(WorkoutCalendar), findsOneWidget);
+      expect(find.text(entry.key).hitTestable(), findsOneWidget);
+    });
+  }
+
+  testWidgets('account changes reset calendar selection and scroll state', (
+    tester,
+  ) async {
+    final app = makeApp();
+    await app.members.initialize();
+    await app.members.useDemo('demo-basketball');
+    await openApp(tester, app, location: '/me');
+    await keyTap(tester, 'profile-tab-calendar');
+    await keyTap(tester, 'calendar-next');
+    await app.members.useDemo('demo-soccer');
+    await tester.pumpAndSettle();
+    expect(find.byType(WorkoutCalendar), findsNothing);
+    await keyTap(tester, 'profile-tab-calendar');
+    final now = DateTime.now();
+    expect(find.text('${now.year}년 ${now.month}월'), findsOneWidget);
+    expect(_offset(tester, 'calendar'), 0);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'calendar stays usable with narrow, rotated, large-text and dark views',
+    (tester) async {
+      final app = makeApp();
+      await app.members.initialize();
+      await app.members.useDemo('demo-basketball');
+      await openApp(tester, app, location: '/me', size: const Size(320, 844));
+      await keyTap(tester, 'profile-tab-calendar');
+      expect(
+        find.byKey(const Key('calendar-next')).hitTestable(),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+      app.toggleTheme();
+      tester.view.physicalSize = const Size(844, 390);
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text('실시간 운동 날씨'),
+        250,
+        scrollable: _scroll('calendar'),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('실시간 운동 날씨').hitTestable(), findsOneWidget);
+      expect(
+        find.byKey(const Key('profile-tab-calendar')).hitTestable(),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+}

@@ -14,17 +14,182 @@ import '../models/sport_icons.dart';
 import '../routing/app_routes.dart';
 import '../theme/app_theme.dart';
 import '../features/workout_tier.dart';
+import 'home_shell.dart';
 
-/// 내정보 탭. 프로필 → 참여/완료 → 내 운동 프로필 → 이번 주 운동 →
-/// 캘린더 → 내 활동 → 나만 보는 설정 순서로 보여준다.
-class ProfileScreen extends StatefulWidget {
+/// 계정별로 내정보/캘린더의 탭과 스크롤 상태를 보존한다.
+class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
   @override
-  State<ProfileScreen> createState() => _ProfileScreenState();
+  Widget build(BuildContext context) {
+    final id = context.watch<AppState>().members.profile?.id;
+    return _ProfileTabs(key: ValueKey(id));
+  }
 }
 
-class _ProfileScreenState extends State<ProfileScreen> {
+class _ProfileTabs extends StatefulWidget {
+  const _ProfileTabs({super.key});
+
+  @override
+  State<_ProfileTabs> createState() => _ProfileTabsState();
+}
+
+class _ProfileTabsState extends State<_ProfileTabs>
+    with SingleTickerProviderStateMixin {
   String? _selectedSport;
+  late final TabController _tabs;
+  final _scrollStorage = PageStorageBucket();
+
+  @override
+  void initState() {
+    super.initState();
+    _tabs = TabController(length: 2, vsync: this);
+    _tabs.addListener(_updateTab);
+  }
+
+  void _updateTab() => setState(() {});
+
+  @override
+  void dispose() {
+    _tabs.removeListener(_updateTab);
+    _tabs.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final vm = context.watch<AppState>().members;
+    final p = vm.profile;
+    if (p == null) return const SizedBox.shrink();
+    final scheme = Theme.of(context).colorScheme;
+    final scale = MediaQuery.textScalerOf(context);
+    final tabHeight = 48.0 + (scale.scale(18) - 18).clamp(0, double.infinity);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // Keep full labels and all account actions usable on narrow/large-text views.
+        final labelWidth = TextPainter(
+          text: const TextSpan(
+            text: '내정보캘린더',
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+          ),
+          textDirection: Directionality.of(context),
+          textScaler: scale,
+        )..layout();
+        final actionWidth =
+            (vm.isOperator ? 0 : 48) +
+            (vm.sharedMode ? 48 : 0) +
+            (p.isDemo ? 48 : 0) +
+            48 +
+            40 +
+            5;
+        final needsSecondRow =
+            constraints.maxWidth < labelWidth.width + 40 + actionWidth + 32;
+        labelWidth.dispose();
+        final tabBar = TabBar(
+          controller: _tabs,
+          isScrollable: true,
+          tabAlignment: TabAlignment.start,
+          labelPadding: const EdgeInsets.symmetric(horizontal: 10),
+          labelColor: scheme.primary,
+          unselectedLabelColor: scheme.onSurfaceVariant,
+          labelStyle: const TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.w800,
+          ),
+          unselectedLabelStyle: const TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+          ),
+          indicatorColor: scheme.primary,
+          indicatorSize: TabBarIndicatorSize.label,
+          indicatorWeight: 3,
+          dividerColor: Colors.transparent,
+          tabs: [
+            Tab(
+              key: const Key('profile-tab-info'),
+              text: '내정보',
+              height: tabHeight,
+            ),
+            Tab(
+              key: const Key('profile-tab-calendar'),
+              text: '캘린더',
+              height: tabHeight,
+            ),
+          ],
+        );
+        return Scaffold(
+          appBar: HomeAppBar(
+            index: 4,
+            title: needsSecondRow ? null : tabBar,
+            bottom: needsSecondRow
+                ? PreferredSize(
+                    preferredSize: Size.fromHeight(tabHeight + 3),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: tabBar,
+                    ),
+                  )
+                : null,
+          ),
+          body: PageStorage(
+            bucket: _scrollStorage,
+            child: IndexedStack(
+              index: _tabs.index,
+              children: [
+                _profileContent(context),
+                _calendarContent(context, p),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _calendarContent(BuildContext context, MemberProfile p) => Align(
+    alignment: Alignment.topCenter,
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 760),
+      child: ListView(
+        key: const PageStorageKey('profile-calendar-scroll'),
+        primary: false,
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+        children: [
+          WorkoutCalendar(key: ValueKey('calendar-${p.id}')),
+          const SizedBox(height: 24),
+          const _Heading('운동 기록·도구'),
+          _MenuGroup(
+            highlightIcons: true,
+            items: [
+              _MenuItem(
+                Icons.directions_run,
+                '러닝 기록',
+                '나의 러닝 기록과 GPS 경로 보기',
+                () => context.push(AppRoutes.runningRecords),
+              ),
+              _MenuItem(
+                Icons.event_note_outlined,
+                '주간 운동 계획',
+                '이번 주 운동 계획 세우기',
+                () => context.push(AppRoutes.planPage),
+              ),
+              _MenuItem(
+                Icons.monitor_heart_outlined,
+                '운동 기록·분석',
+                '운동 기록과 분석 보기',
+                () => context.push(AppRoutes.analysisPage),
+              ),
+              _MenuItem(
+                Icons.cloud_outlined,
+                '실시간 운동 날씨',
+                '장소별 현재 날씨·24시간 예보·종목별 환경지수',
+                () => context.push(AppRoutes.weatherPage),
+              ),
+            ],
+          ),
+        ],
+      ),
+    ),
+  );
 
   static const _weekdays = ['월', '화', '수', '목', '금', '토', '일'];
 
@@ -85,8 +250,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     return total;
   }
 
-  @override
-  Widget build(BuildContext context) {
+  Widget _profileContent(BuildContext context) {
     final app = context.watch<AppState>();
     final vm = app.members;
     final p = vm.profile;
@@ -107,6 +271,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 760),
         child: ListView(
+          key: const PageStorageKey('profile-info-scroll'),
+          primary: false,
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
           children: [
             _header(context, p, vm.isOperator, scheme),
@@ -152,7 +318,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
             const SizedBox(height: 16),
             _weekSummary(context, p, scheme),
             const SizedBox(height: 16),
-            WorkoutCalendar(key: ValueKey('calendar-${p.id}')),
             Wrap(
               children: [
                 TextButton(
@@ -171,12 +336,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
             _MenuGroup(
               items: [
                 _MenuItem(
-                  Icons.directions_run,
-                  '러닝 기록',
-                  '나의 러닝 기록과 GPS 경로 보기',
-                  () => context.push(AppRoutes.runningRecords),
-                ),
-                _MenuItem(
                   Icons.groups_outlined,
                   '내 팀·크루',
                   p.isDemo ? '시연용 소속 팀 보기' : '소속 팀과 활동 정보',
@@ -189,12 +348,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   () => context.push(AppRoutes.applications),
                 ),
                 _MenuItem(
-                  Icons.event_note_outlined,
-                  '주간 운동 계획',
-                  '이번 주 운동 계획 세우기',
-                  () => context.go(AppRoutes.planPage),
-                ),
-                _MenuItem(
                   Icons.qr_code_scanner_rounded,
                   'QR 운동 인증',
                   'QR 인증으로 나의 경험치와 티어 올리기',
@@ -205,18 +358,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   'AI 메이트 매칭',
                   '실력·지역·시간이 맞는 운동 상대 찾기',
                   () => context.push(AppRoutes.mates),
-                ),
-                _MenuItem(
-                  Icons.monitor_heart_outlined,
-                  '운동 기록·분석',
-                  '운동 기록과 분석 보기',
-                  () => context.go(AppRoutes.analysisPage),
-                ),
-                _MenuItem(
-                  Icons.cloud_outlined,
-                  '실시간 운동 날씨',
-                  '장소별 현재 날씨·24시간 예보·종목별 환경지수',
-                  () => context.push(AppRoutes.weatherPage),
                 ),
                 _MenuItem(
                   Icons.smart_toy_outlined,
@@ -803,7 +944,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               children: [
                 Icon(Icons.event_available_outlined, size: 20),
                 SizedBox(width: 8),
-                Expanded(child: Text('예정된 운동이 없어요. 아래 캘린더에서 추가해보세요.')),
+                Expanded(child: Text('예정된 운동이 없어요. 캘린더 탭에서 추가해보세요.')),
               ],
             )
           else
@@ -975,8 +1116,9 @@ class _MenuItem {
 }
 
 class _MenuGroup extends StatelessWidget {
-  const _MenuGroup({required this.items});
+  const _MenuGroup({required this.items, this.highlightIcons = false});
   final List<_MenuItem> items;
+  final bool highlightIcons;
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -993,8 +1135,23 @@ class _MenuGroup extends StatelessWidget {
           for (var i = 0; i < items.length; i++) ...[
             if (i > 0) Divider(height: 1, color: scheme.outlineVariant),
             ListTile(
-              leading: Icon(items[i].icon, color: scheme.primary),
-              title: Text(items[i].title),
+              leading: highlightIcons
+                  ? Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: scheme.primaryContainer.withAlpha(130),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Icon(items[i].icon, color: scheme.primary),
+                    )
+                  : Icon(items[i].icon, color: scheme.primary),
+              title: Text(
+                items[i].title,
+                style: highlightIcons
+                    ? const TextStyle(fontWeight: FontWeight.w700)
+                    : null,
+              ),
               subtitle: Text(items[i].subtitle),
               trailing: const Icon(Icons.chevron_right),
               onTap: items[i].onTap,
