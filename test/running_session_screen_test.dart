@@ -1,4 +1,7 @@
 import 'dart:convert';
+import 'dart:async';
+import 'package:exercise_assist/running/facing_direction_source.dart';
+import 'package:exercise_assist/running/running_session_map.dart';
 import 'package:exercise_assist/running/running_record_controller.dart';
 import 'package:exercise_assist/running/running_record_screen.dart';
 import 'package:exercise_assist/running/running_session_controller.dart';
@@ -23,7 +26,30 @@ class _Tiles extends TileProvider {
   );
 }
 
+class _Facing implements FacingDirectionSource {
+  late final values = StreamController<double?>.broadcast(sync: true);
+  int calls = 0;
+  @override
+  Stream<double?> watch({
+    bool requestPermission = false,
+    double? latitude,
+    double? longitude,
+  }) {
+    calls++;
+    return values.stream;
+  }
+}
+
 void main() {
+  late _Facing facing;
+  setUp(() {
+    facing = _Facing();
+    RunningSessionScreen.facingDirectionSource = facing;
+  });
+  tearDown(() async {
+    RunningSessionScreen.facingDirectionSource = null;
+    await facing.values.close();
+  });
   setUp(() => RunningSessionScreen.tileProvider = _Tiles());
   tearDown(() => RunningSessionScreen.tileProvider = null);
   testWidgets(
@@ -201,6 +227,82 @@ void main() {
       await tap(tester, find.text('기록 버리기').last);
       expect(app.runningSession.session, isNull);
       expect(records.draft, isNull);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'stationary sensor updates fan; bad data, background and stale readings hide it',
+    (tester) async {
+      final gps = FakeRunLocation(RunFix(37.5, 127, DateTime.now(), 4));
+      final backend = TestRunningRecords();
+      final records = RunningRecordController(
+        backend,
+        backend,
+        measuredStore: MemoryMeasuredStore(),
+      );
+      final app = makeApp(runningRecords: records, runningLocationSource: gps);
+      await app.members.initialize();
+      await app.members.useDemo('demo-basketball');
+      await openApp(tester, app, location: '/running');
+      addTearDown(() => gps.fixes.close());
+      final dot = tester.getCenter(
+        find.byKey(const Key('running-location-dot')),
+      );
+      expect(facing.calls, greaterThan(0));
+      expect(facing.values.hasListener, isTrue);
+      facing.values.add(30);
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<RunningSessionMap>(find.byType(RunningSessionMap))
+            .facingHeading,
+        30,
+      );
+      expect(find.byKey(const Key('running-facing-cone')), findsOneWidget);
+      facing.values.add(120);
+      await tester.pumpAndSettle();
+      expect(
+        tester.getCenter(find.byKey(const Key('running-location-dot'))),
+        dot,
+      );
+      expect(app.runningSession.session, isNull);
+      final rotation = tester.widget<AnimatedRotation>(
+        find.byKey(const Key('running-facing-cone')),
+      );
+      expect(rotation.turns * 360, closeTo(120, .01));
+      facing.values.add(double.nan);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('running-facing-cone')), findsNothing);
+      facing.values.add(359);
+      await tester.pumpAndSettle();
+      facing.values.add(1);
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<AnimatedRotation>(
+              find.byKey(const Key('running-facing-cone')),
+            )
+            .turns
+            .abs(),
+        lessThan(.1),
+      );
+      await tester.pump(const Duration(seconds: 5));
+      expect(find.byKey(const Key('running-facing-cone')), findsNothing);
+      facing.values.add(90);
+      await tester.pumpAndSettle();
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      await tester.pumpAndSettle();
+      expect(facing.values.hasListener, isFalse);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('running-facing-cone')), findsNothing);
+      facing.values.add(180);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('running-facing-cone')), findsOneWidget);
+      facing.values.addError(StateError('sensor unavailable'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('running-facing-cone')), findsNothing);
       expect(tester.takeException(), isNull);
     },
   );

@@ -11,10 +11,12 @@ import 'running_record.dart';
 import 'running_session_controller.dart';
 import 'running_session_map.dart';
 import 'run_location_source.dart';
+import 'facing_direction_source.dart';
 
 class RunningSessionScreen extends StatefulWidget {
   const RunningSessionScreen({super.key});
   static TileProvider? tileProvider;
+  static FacingDirectionSource? facingDirectionSource;
   @override
   State<RunningSessionScreen> createState() => _RunningSessionScreenState();
 }
@@ -26,6 +28,13 @@ class _RunningSessionScreenState extends State<RunningSessionScreen>
   RunFix? _preview;
   bool _locating = false;
   bool _northUp = false;
+  final FacingDirectionSource _facingSource =
+      RunningSessionScreen.facingDirectionSource ??
+      const PlatformFacingDirectionSource();
+  StreamSubscription<double?>? _facingSubscription;
+  Timer? _facingExpiry;
+  double? _facingHeading;
+  int _facingGeneration = 0;
   String? _locationError;
   @override
   void initState() {
@@ -42,9 +51,62 @@ class _RunningSessionScreenState extends State<RunningSessionScreen>
       WidgetsBinding.instance.lifecycleState ?? AppLifecycleState.resumed,
     );
     if (first) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _locate();
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        if (mounted) {
+          await _locate();
+          if (mounted) unawaited(_startFacing());
+        }
       });
+    }
+  }
+
+  Future<void> _startFacing({bool requestPermission = false}) async {
+    final token = ++_facingGeneration;
+    _facingExpiry?.cancel();
+    if (mounted) setState(() => _facingHeading = null);
+    final fix = _controller?.session?.anchor ?? _preview;
+    try {
+      final stream = _facingSource.watch(
+        requestPermission: requestPermission,
+        latitude: fix?.latitude,
+        longitude: fix?.longitude,
+      );
+      await _facingSubscription?.cancel();
+      if (!mounted || token != _facingGeneration) return;
+      _facingSubscription = stream.listen(
+        (bearing) {
+          if (!mounted || token != _facingGeneration) return;
+          _facingExpiry?.cancel();
+          setState(
+            () => _facingHeading =
+                bearing != null &&
+                    bearing.isFinite &&
+                    bearing >= 0 &&
+                    bearing < 360
+                ? bearing
+                : null,
+          );
+          _facingExpiry = Timer(const Duration(seconds: 5), () {
+            if (mounted && token == _facingGeneration) {
+              setState(() => _facingHeading = null);
+            }
+          });
+        },
+        onError: (Object _) {
+          if (mounted && token == _facingGeneration) {
+            setState(() => _facingHeading = null);
+          }
+        },
+        onDone: () {
+          if (mounted && token == _facingGeneration) {
+            setState(() => _facingHeading = null);
+          }
+        },
+      );
+    } catch (_) {
+      if (mounted && token == _facingGeneration) {
+        setState(() => _facingHeading = null);
+      }
     }
   }
 
@@ -60,7 +122,9 @@ class _RunningSessionScreenState extends State<RunningSessionScreen>
       if (!RunSession.usable(fix, c.now())) {
         throw const RunningFailure('GPS 정확도가 낮아요. 야외에서 내 위치 버튼을 눌러 다시 확인해주세요.');
       }
-      if (mounted) setState(() => _preview = fix);
+      if (mounted) {
+        setState(() => _preview = fix);
+      }
     } on RunningFailure catch (e) {
       if (mounted) setState(() => _locationError = e.message);
     } catch (_) {
@@ -91,8 +155,12 @@ class _RunningSessionScreenState extends State<RunningSessionScreen>
     final map = RunningSessionMap(
       position: position,
       heading: c.heading,
+      facingHeading: _facingHeading,
       northUp: _northUp,
-      onToggleOrientation: () => setState(() => _northUp = !_northUp),
+      onToggleOrientation: () {
+        setState(() => _northUp = !_northUp);
+        unawaited(_startFacing(requestPermission: true));
+      },
       points: s?.points ?? const [],
       live:
           c.running ||
@@ -156,6 +224,10 @@ class _RunningSessionScreenState extends State<RunningSessionScreen>
               const Text(
                 '나침반 버튼으로 진행 방향·정북 고정을 전환해요. 이동 방향을 확인하기 전에는 북쪽을 위로 표시해요. 지도를 직접 조작하면 마지막 조작 후 5초 뒤 내 위치로 복귀해요.',
               ),
+              const SizedBox(height: 12),
+              const Text(
+                '위치 점의 부채꼴은 휴대폰 화면 위쪽이 향하는 방향이에요. 멈춰 있어도 회전하며 GPS 이동 방향과 다를 수 있어요. 방향 센서가 없거나 신호를 읽지 못하면 숨겨요. 웹에서 표시되지 않으면 나침반 버튼을 눌러 센서 권한을 허용해주세요.',
+              ),
               if (c.session != null)
                 Text('오차·중복으로 제외한 위치 ${c.session!.excluded}개'),
             ],
@@ -166,8 +238,19 @@ class _RunningSessionScreenState extends State<RunningSessionScreen>
   }
 
   @override
-  void didChangeAppLifecycleState(AppLifecycleState state) =>
-      _controller?.didChangeAppLifecycleState(state);
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _controller?.didChangeAppLifecycleState(state);
+    if (state == AppLifecycleState.resumed) {
+      unawaited(_startFacing());
+    } else {
+      _facingGeneration++;
+      _facingExpiry?.cancel();
+      unawaited(_facingSubscription?.cancel());
+      _facingSubscription = null;
+      if (mounted) setState(() => _facingHeading = null);
+    }
+  }
+
   void _showError(RunningSessionController c) {
     if (mounted && c.error != null) {
       ScaffoldMessenger.of(
@@ -179,6 +262,9 @@ class _RunningSessionScreenState extends State<RunningSessionScreen>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _facingGeneration++;
+    _facingExpiry?.cancel();
+    unawaited(_facingSubscription?.cancel());
     final c = _controller;
     scheduleMicrotask(() {
       if (c?.running == true) {

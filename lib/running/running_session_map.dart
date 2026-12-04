@@ -6,6 +6,7 @@ import 'package:latlong2/latlong.dart';
 import '../map/map_attribution.dart';
 import '../map/resilient_tile_layer.dart';
 import 'running_record.dart';
+import 'running_location_marker.dart';
 
 /// Live map: keep the runner centred until they choose to explore the map.
 class RunningSessionMap extends StatefulWidget {
@@ -13,6 +14,7 @@ class RunningSessionMap extends StatefulWidget {
     super.key,
     required this.position,
     required this.heading,
+    this.facingHeading,
     required this.northUp,
     required this.onToggleOrientation,
     required this.points,
@@ -23,6 +25,7 @@ class RunningSessionMap extends StatefulWidget {
   });
   final LatLng? position;
   final double? heading;
+  final double? facingHeading;
   final bool northUp;
   final VoidCallback onToggleOrientation;
   final List<RunningPoint> points;
@@ -194,31 +197,12 @@ class _RunningSessionMapState extends State<RunningSessionMap>
                   markers: [
                     Marker(
                       point: widget.position!,
-                      width: 48,
-                      height: 48,
-                      child: Semantics(
-                        label: widget.live ? '현재 위치' : '마지막 확인 위치',
-                        child: Center(
-                          child: Container(
-                            key: const Key('running-location-dot'),
-                            width: 26,
-                            height: 26,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: widget.live
-                                  ? const Color(0xFF1688FF)
-                                  : Colors.blueGrey,
-                              border: Border.all(color: Colors.white, width: 4),
-                              boxShadow: const [
-                                BoxShadow(
-                                  color: Color(0x441688FF),
-                                  blurRadius: 0,
-                                  spreadRadius: 8,
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
+                      width: 120,
+                      height: 120,
+                      rotate: false,
+                      child: RunningLocationMarker(
+                        live: widget.live,
+                        facingHeading: widget.facingHeading,
                       ),
                     ),
                   ],
