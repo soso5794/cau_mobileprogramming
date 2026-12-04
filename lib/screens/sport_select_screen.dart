@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import '../community/community_data.dart';
+import '../community/community_navigation.dart';
+import '../community/sport_photo_strip.dart';
+import '../features/mate_matching_screen.dart';
 import '../community/recruitment_card.dart';
 import '../community/recruitment_matcher.dart';
 import '../community/my_group_history.dart';
@@ -32,11 +35,11 @@ class _Discovery extends StatefulWidget {
 
 class _DiscoveryState extends State<_Discovery> {
   bool _showMine = false;
+  bool _showMates = false;
   String? _sport;
   DateTime? _date;
   final _values = <String, String>{};
   static const _specific = {'모집 포지션','목표 페이스','목표 거리','경기 방식','운동 방식','작성자 실력','작성자 선수 경험','작성자 주발','작성자 선호 형태'};
-  static const _images = {'농구':'basketball', '런닝':'running', '축구':'soccer'};
   @override
   void initState() { super.initState(); _sport = widget.initialSport; }
 
@@ -111,8 +114,7 @@ class _DiscoveryState extends State<_Discovery> {
     final unmatched = vm.operations.mergeRequests.any((r) => r.requiredIds.contains(id) &&
         !r.postIds.any(visibleIds.contains) && !visibleIds.contains('merged-${r.id}'));
     return [
-      Row(children: [Expanded(child: Text('내가 만든 모집글', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold))),
-        TextButton(key: const Key('my-mates'), onPressed: () => context.push(AppRoutes.mates), child: const Text('운동 메이트 ›'))]),
+      Text('내가 만든 모집글', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
       if (own.isEmpty) const ListTile(title: Text('예정된 내 모집글이 없어요.')),
       for (final p in own) _myCard(p, own: true, now: now),
       const Divider(height: 24),
@@ -153,31 +155,20 @@ class _DiscoveryState extends State<_Discovery> {
     };
     return Scaffold(
       floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
-      floatingActionButton: SizedBox(width: 62, height: 62, child: FloatingActionButton(
+      floatingActionButton: _showMates ? null : SizedBox(width: 62, height: 62, child: FloatingActionButton(
         key: const Key('recruitment-create'), heroTag: null,
         shape: const CircleBorder(), backgroundColor: scheme.primary,
         foregroundColor: scheme.onPrimary, tooltip: '모집글 작성',
         onPressed: _create, child: const Icon(Icons.add, size: 28))),
       body: Align(alignment: Alignment.topCenter, child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 1000), child: Column(children: [
-        Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 8), child: Row(children: [
-          Expanded(child: TextButton(key: const Key('match-find-posts'), onPressed: () => setState(() => _showMine = false),
-            child: Text('모임 찾기', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: !_showMine ? scheme.primary : scheme.onSurfaceVariant)))),
-          Expanded(child: TextButton(key: const Key('match-my-posts'), onPressed: () => setState(() => _showMine = true),
-            child: Text('내 모임', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: _showMine ? scheme.primary : scheme.onSurfaceVariant)))),
-        ])),
-        Row(children: [for (final mine in [false,true]) Expanded(child: Container(height: 3, color: _showMine == mine ? scheme.primary : scheme.outlineVariant))]),
+        CommunityCategories(showMates: _showMates, onChanged: (value) => setState(() => _showMates = value)),
+        Expanded(child: IndexedStack(index: _showMates ? 1 : 0, children: [
+          Column(children: [
+            CommunitySubtabs(labels: const ['모임 찾기', '내 모임'], keys: const ['match-find-posts', 'match-my-posts'], second: _showMine, onChanged: (value) => setState(() => _showMine = value)),
         Expanded(child: ListView(key: PageStorageKey(_showMine ? 'my-groups-list' : 'find-groups-list'), padding: const EdgeInsets.fromLTRB(16,8,16,96), children: [
         if (_showMine) ..._myGroups(app, now) else ...[
       Row(children: [Text('종목', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)), const Spacer(), TextButton(key: const Key('match-all-sports'), onPressed: _sport == null ? null : () => _chooseSport(null), child: const Text('전체 종목'))]),
-      SizedBox(height: 150, child: ListView.separated(scrollDirection: Axis.horizontal, itemCount: RecruitmentMatcher.sports.length, separatorBuilder: (_,_) => const SizedBox(width: 10), itemBuilder: (context,index) {
-        final sport = RecruitmentMatcher.sports[index]; final selected = _sport == sport;
-        return Semantics(button:true, selected:selected, label:sport, child: InkWell(key: Key('community-sport-$sport'), borderRadius: BorderRadius.circular(13), onTap: () => _chooseSport(selected ? null : sport), child: Container(width: 112, decoration: BoxDecoration(border: Border.all(color: selected ? scheme.primary : Colors.transparent,width: 3), borderRadius: BorderRadius.circular(14)), padding: const EdgeInsets.all(2), child: ClipRRect(borderRadius: BorderRadius.circular(9), child: Stack(fit: StackFit.expand, children: [
-          Image.asset('assets/sports/${_images[sport]}.jpg', fit: BoxFit.cover, errorBuilder: (_,_,_) => ColoredBox(color: scheme.primaryContainer,child: Icon(sportIcon(sport),size:48))),
-          const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter,end: Alignment.bottomCenter,colors:[Colors.transparent,Colors.black87],stops:[.45,1]))),
-          Positioned(left:4,right:4,bottom:10,child: Text(sport == '런닝' ? '러닝' : sport,textAlign:TextAlign.center,maxLines:1,style:const TextStyle(color:Colors.white,fontWeight:FontWeight.w800,fontSize:17))),
-          if (selected) const Positioned(right:5,top:5,child: Icon(Icons.check_circle,color:Colors.white)),
-        ])))));
-      })),
+      SportPhotoStrip(sports: RecruitmentMatcher.sports, selected: _sport, keyPrefix: 'community-sport', onSelected: (sport) => _chooseSport(_sport == sport ? null : sport)),
       const SizedBox(height: 12),
       Row(children:[Text('날짜',style:Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight:FontWeight.bold)),const Spacer(),TextButton(key:const Key('match-all-dates'),onPressed:_date == null ? null : () => setState(()=>_date=null),child:const Text('전체 날짜'))]),
       SizedBox(height: 42 + MediaQuery.textScalerOf(context).scale(40), child: ListView.separated(scrollDirection:Axis.horizontal,itemCount:days.length,separatorBuilder:(_,_)=>const SizedBox(width:6),itemBuilder:(context,i){
@@ -202,6 +193,9 @@ class _DiscoveryState extends State<_Discovery> {
       ],
         ],
       ])),
+          ]),
+          const MateMatchingScreen(embedded: true),
+        ])),
     ]))),
     );
   }

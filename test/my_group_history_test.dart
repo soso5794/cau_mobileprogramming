@@ -60,8 +60,19 @@ void main() {
     expect(find.text('지난 모집 신청 내역'), findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();
-    await keyTap(tester, 'my-mates');
-    await tap(tester, find.text('함께한 메이트'));
+    await keyTap(tester, 'community-category-mates');
+    expect(fab, findsNothing);
+    expect(find.byKey(const Key('mate-sport-농구')), findsOneWidget);
+    expect(find.byKey(const Key('mate-sport-런닝')), findsOneWidget);
+    expect(find.byKey(const Key('mate-sport-축구')), findsNothing);
+    await keyTap(tester, 'mate-sport-런닝');
+    expect(find.byKey(const Key('mate-sport-런닝')), findsOneWidget);
+    await keyTap(tester, 'mate-history');
+    expect(find.text('함께 인증한 메이트가 아직 없어요.'), findsOneWidget);
+    await keyTap(tester, 'community-category-groups');
+    expect(fab, findsOneWidget);
+    expect(find.text('내가 만든 모집글'), findsOneWidget);
+    await keyTap(tester, 'community-category-mates');
     expect(find.text('함께 인증한 메이트가 아직 없어요.'), findsOneWidget);
   });
 }
