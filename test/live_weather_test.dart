@@ -48,14 +48,28 @@ class ControlledWeatherService implements WeatherService {
   void close() {}
 }
 
+class ControlledRegionSearch extends WeatherRegionSearch {
+  final requests = <(String, Completer<List<WeatherPlace>>)>[];
+
+  @override
+  Future<List<WeatherPlace>> search(String query) {
+    final completer = Completer<List<WeatherPlace>>();
+    requests.add((query, completer));
+    return completer.future;
+  }
+}
+
 Future<void> showWeather(
   WidgetTester tester,
   ControlledWeatherService service, {
   double scale = 1,
   TestLocationService? location,
+  WeatherRegionSearch? regionSearch,
 }) async {
-  final regions = WeatherRegionSearch();
-  await tester.runAsync(() => regions.search('서울'));
+  final regions = regionSearch ?? WeatherRegionSearch();
+  if (regionSearch == null) {
+    await tester.runAsync(() => regions.search('서울'));
+  }
   tester.view.physicalSize = const Size(360, 740);
   tester.view.devicePixelRatio = 1;
   addTearDown(() {
@@ -114,6 +128,100 @@ Future<void> searchRegion(
 }
 
 void main() {
+  testWidgets('typing updates region suggestions without submitting', (
+    tester,
+  ) async {
+    final service = ControlledWeatherService();
+    await showWeather(tester, service);
+    service.succeed(0);
+    await tester.pumpAndSettle();
+    final query = find.byKey(const Key('weather-region-query'));
+    final seoul = find.byKey(const Key('weather-region-서울특별시'));
+    final dongjak = find.byKey(const Key('weather-region-서울특별시 동작구'));
+
+    await tester.enterText(query, '서');
+    await tester.pumpAndSettle();
+    expect(find.text('지역명을 2~80자로 입력해주세요.'), findsNothing);
+    expect(seoul, findsNothing);
+    await tester.enterText(query, '서울');
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    await tester.pumpAndSettle();
+    expect(seoul, findsOneWidget);
+    expect(tester.testTextInput.isVisible, isTrue);
+
+    await tester.enterText(query, '동작구');
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    await tester.pumpAndSettle();
+    expect(seoul, findsNothing);
+    expect(dongjak, findsOneWidget);
+    expect(service.requests, hasLength(1));
+    await tester.enterText(query, '');
+    await tester.pumpAndSettle();
+    expect(dongjak, findsNothing);
+    expect(find.text('검색 결과가 없어요. 시·구·동 이름을 확인해주세요.'), findsNothing);
+    expect(find.text('지역명을 2~80자로 입력해주세요.'), findsNothing);
+
+    await tester.enterText(query, '흑석동');
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    await tester.pumpAndSettle();
+    final result = find.byKey(const Key('weather-region-서울특별시 동작구 흑석동'));
+    await tester.ensureVisible(result);
+    await tester.tap(result);
+    await tester.pump();
+    expect(service.requests, hasLength(2));
+    expect(service.requests.last.$1.name, '서울특별시 동작구 흑석동');
+    expect(result, findsNothing);
+    service.succeed(1);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('late suggestions ignore newer input, clearing and disposal', (
+    tester,
+  ) async {
+    final service = ControlledWeatherService();
+    final regions = ControlledRegionSearch();
+    await showWeather(tester, service, regionSearch: regions);
+    service.succeed(0);
+    await tester.pumpAndSettle();
+    final query = find.byKey(const Key('weather-region-query'));
+    const seoul = WeatherPlace('서울특별시', 37.57, 126.98);
+    const busan = WeatherPlace('부산광역시', 35.18, 129.08);
+    final seoulResult = find.byKey(const Key('weather-region-서울특별시'));
+    final busanResult = find.byKey(const Key('weather-region-부산광역시'));
+
+    await tester.enterText(query, '서울');
+    await tester.enterText(query, '부산');
+    expect(regions.requests.map((r) => r.$1), ['서울', '부산']);
+    regions.requests[1].$2.complete([busan]);
+    await tester.pumpAndSettle();
+    expect(busanResult, findsOneWidget);
+    regions.requests[0].$2.completeError(const FormatException('이전 검색 오류'));
+    await tester.pumpAndSettle();
+    expect(busanResult, findsOneWidget);
+    expect(find.text('이전 검색 오류'), findsNothing);
+
+    await tester.enterText(query, '서울');
+    await tester.enterText(query, '서');
+    regions.requests[2].$2.complete([seoul]);
+    await tester.pumpAndSettle();
+    expect(seoulResult, findsNothing);
+    expect(busanResult, findsNothing);
+    expect(find.byType(LinearProgressIndicator), findsNothing);
+
+    await tester.enterText(query, '서울');
+    await tester.enterText(query, '');
+    regions.requests[3].$2.complete([seoul]);
+    await tester.pumpAndSettle();
+    expect(seoulResult, findsNothing);
+
+    await tester.enterText(query, '서울');
+    await tester.pumpWidget(const SizedBox.shrink());
+    regions.requests[4].$2.complete([seoul]);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
   test(
     'shared weather request completes, deduplicates, caches and retries after failure',
     () async {

@@ -157,13 +157,12 @@ class _LiveWeatherScreenState extends State<LiveWeatherScreen> {
               const SizedBox(height: 8),
               const Text('현재 위치 또는 검색한 지역의 현재 날씨와 24시간 예보를 조회해요.'),
               const SizedBox(height: 20),
-              Text(
-                _locating
-                    ? '현재 위치를 확인하는 중…'
-                    : '선택한 위치: ${_place?.name ?? '현재 위치 확인 필요'}',
-                key: const Key('weather-place'),
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
+              if (_locating)
+                Text(
+                  '현재 위치를 확인하는 중…',
+                  key: const Key('weather-place'),
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
               Align(
                 alignment: Alignment.centerLeft,
                 child: TextButton.icon(
@@ -186,7 +185,7 @@ class _LiveWeatherScreenState extends State<LiveWeatherScreen> {
                 decoration: InputDecoration(
                   labelText: '지역 검색 (시·군·구·읍·면·동)',
                   hintText: '서울특별시 동작구 흑석동',
-                  helperText: '예: 서울 / 동작구 / 흑석동',
+                  helperText: '2자 이상 입력하면 추천 지역이 표시돼요. 예: 서울 / 동작구 / 흑석동',
                   helperMaxLines: 2,
                   suffixIcon: IconButton.filledTonal(
                     key: const Key('weather-region-search'),
@@ -196,7 +195,11 @@ class _LiveWeatherScreenState extends State<LiveWeatherScreen> {
                   ),
                 ),
                 onSubmitted: (_) => _search(),
-                onChanged: (_) {
+                onChanged: (value) {
+                  if (value.trim().length >= 2) {
+                    unawaited(_search());
+                    return;
+                  }
                   ++_searchRequest;
                   setState(() {
                     _matches = null;
