@@ -49,6 +49,13 @@ class RunningRecordScreen extends StatelessWidget {
               padding: const EdgeInsets.all(20),
               children: [
                 FilledButton.icon(
+                  key: const Key('start-running-from-records'),
+                  onPressed: () => context.push(AppRoutes.runningSession),
+                  icon: const Icon(Icons.directions_run),
+                  label: const Text('직접 러닝 측정'),
+                ),
+                const SizedBox(height: 12),
+                FilledButton.icon(
                   key: const Key('import-running-records'),
                   onPressed: controller.busy
                       ? null
@@ -77,7 +84,7 @@ class RunningRecordScreen extends StatelessWidget {
                   const Padding(
                     padding: EdgeInsets.symmetric(vertical: 36),
                     child: Text(
-                      '저장된 러닝 기록이 없어요. GPS 경로가 있는 기록을 가져와보세요.',
+                      '저장된 러닝 기록이 없어요. 직접 측정하거나 GPS 경로가 있는 기록을 가져와보세요.',
                       textAlign: TextAlign.center,
                     ),
                   ),
@@ -246,13 +253,17 @@ class _RunningRecordDetailScreenState extends State<RunningRecordDetailScreen> {
             const SizedBox(height: 16),
             _Metrics(record: r),
             const SizedBox(height: 8),
-            const Text('총 시간은 시작부터 종료까지의 경과 시간이며, 평균 페이스는 총 시간 기준이에요.'),
+            Text(
+              r.isMeasured
+                  ? '휴대폰 GPS로 직접 측정한 기록이에요. 운동 시간과 평균 페이스는 일시정지를 제외한 시간 기준이에요.'
+                  : '총 시간은 시작부터 종료까지의 경과 시간이며, 평균 페이스는 총 시간 기준이에요.',
+            ),
             const SizedBox(height: 20),
             SizedBox(
               height: 340,
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(16),
-                child: _RouteMap(record: r),
+                child: RunningRouteMap(record: r),
               ),
             ),
           ],
@@ -271,7 +282,7 @@ class _Metrics extends StatelessWidget {
     runSpacing: 10,
     children: [
       Text('거리 ${record.distanceLabel}'),
-      Text('총 시간 ${record.durationLabel}'),
+      Text('${record.isMeasured ? '운동 시간' : '총 시간'} ${record.durationLabel}'),
       Text('평균 페이스 ${record.paceLabel}'),
     ],
   );
@@ -291,6 +302,7 @@ class _RecordTile extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (record.isExample) const Text('예시 기록'),
+          if (record.isMeasured) const Text('휴대폰 GPS 직접 측정'),
           Text(record.dateLabel),
           const SizedBox(height: 8),
           _Metrics(record: record),
@@ -337,11 +349,11 @@ class _Failure extends StatelessWidget {
         );
 }
 
-class _RouteMap extends StatefulWidget {
-  const _RouteMap({required this.record});
+class RunningRouteMap extends StatefulWidget {
+  const RunningRouteMap({super.key, required this.record});
   final RunningRecord record;
   @override
-  State<_RouteMap> createState() => _RouteMapState();
+  State<RunningRouteMap> createState() => _RouteMapState();
 }
 
 // A saved route needs a single map. Repeating worlds trigger the polyline
@@ -352,7 +364,7 @@ class _RunningRouteCrs extends Epsg3857 {
   bool get replicatesWorldLongitude => false;
 }
 
-class _RouteMapState extends State<_RouteMap> {
+class _RouteMapState extends State<RunningRouteMap> {
   bool failed = false;
   int attempt = 0;
   @override
@@ -360,6 +372,10 @@ class _RouteMapState extends State<_RouteMap> {
     final points = widget.record.route
         .map((p) => LatLng(p.latitude, p.longitude))
         .toList();
+    final segments = <int, List<LatLng>>{};
+    for (final p in widget.record.route) {
+      (segments[p.segment] ??= []).add(LatLng(p.latitude, p.longitude));
+    }
     return Stack(
       children: [
         FlutterMap(
@@ -387,11 +403,12 @@ class _RouteMapState extends State<_RouteMap> {
             ),
             PolylineLayer(
               polylines: [
-                Polyline(
-                  points: points,
-                  strokeWidth: 5,
-                  color: Theme.of(context).colorScheme.primary,
-                ),
+                for (final segment in segments.values)
+                  Polyline(
+                    points: segment,
+                    strokeWidth: 5,
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
               ],
             ),
             MarkerLayer(

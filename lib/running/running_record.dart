@@ -7,14 +7,27 @@ class RunningFailure implements Exception {
 
 @immutable
 class RunningPoint {
-  const RunningPoint(this.latitude, this.longitude, this.time);
+  const RunningPoint(
+    this.latitude,
+    this.longitude,
+    this.time, {
+    this.segment = 0,
+  });
   final double latitude, longitude;
   final DateTime time;
+  final int segment;
   factory RunningPoint.fromJson(Map<String, dynamic> j) => RunningPoint(
     (j['lat'] as num).toDouble(),
     (j['lng'] as num).toDouble(),
     DateTime.fromMillisecondsSinceEpoch(j['time'] as int, isUtc: true),
+    segment: j['segment'] as int? ?? 0,
   );
+  Map<String, Object> toJson() => {
+    'lat': latitude,
+    'lng': longitude,
+    'time': time.millisecondsSinceEpoch,
+    'segment': segment,
+  };
 }
 
 @immutable
@@ -28,6 +41,7 @@ class RunningRecord {
     required this.meters,
     required this.recordingMethod,
     this.isExample = false,
+    this.activeMilliseconds,
     List<RunningPoint> route = const [],
   }) : route = List.unmodifiable(route);
   final String id, origin, title;
@@ -35,8 +49,12 @@ class RunningRecord {
   final double meters;
   final int recordingMethod;
   final bool isExample;
+  final int? activeMilliseconds;
+  bool get isMeasured => activeMilliseconds != null;
   final List<RunningPoint> route;
-  Duration get elapsed => end.difference(start);
+  Duration get elapsed => activeMilliseconds == null
+      ? end.difference(start)
+      : Duration(milliseconds: activeMilliseconds!);
   int get paceSeconds =>
       (elapsed.inMilliseconds / 1000 / (meters / 1000)).round();
   String get distanceLabel => '${(meters / 1000).toStringAsFixed(2)} km';
@@ -55,7 +73,10 @@ class RunningRecord {
       (recordingMethod == 1 || recordingMethod == 2) &&
       meters.isFinite &&
       meters > 0 &&
-      end.isAfter(start);
+      end.isAfter(start) &&
+      (activeMilliseconds == null ||
+          (activeMilliseconds! > 0 &&
+              activeMilliseconds! <= end.difference(start).inMilliseconds));
   bool get validRoute {
     if (!validSummary || route.length < 2) return false;
     for (var i = 0; i < route.length; i++) {
@@ -66,7 +87,10 @@ class RunningRecord {
           p.longitude.abs() > 180 ||
           p.time.isBefore(start) ||
           p.time.isAfter(end) ||
-          (i > 0 && !p.time.isAfter(route[i - 1].time))) {
+          p.segment < 0 ||
+          (i > 0 &&
+              (!p.time.isAfter(route[i - 1].time) ||
+                  p.segment < route[i - 1].segment))) {
         return false;
       }
     }
@@ -85,10 +109,22 @@ class RunningRecord {
     end: DateTime.fromMillisecondsSinceEpoch(j['end'] as int, isUtc: true),
     meters: (j['meters'] as num).toDouble(),
     recordingMethod: j['method'] as int,
+    activeMilliseconds: j['activeMilliseconds'] as int?,
     route: (j['route'] as List? ?? [])
         .map((p) => RunningPoint.fromJson(Map<String, dynamic>.from(p as Map)))
         .toList(),
   );
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'origin': origin,
+    'title': title,
+    'start': start.millisecondsSinceEpoch,
+    'end': end.millisecondsSinceEpoch,
+    'meters': meters,
+    'method': recordingMethod,
+    'activeMilliseconds': activeMilliseconds,
+    'route': route.map((p) => p.toJson()).toList(),
+  };
 }
 
 String formatRunningDuration(int seconds) {

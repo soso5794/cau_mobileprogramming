@@ -51,6 +51,21 @@ class HomeDashboardScreen extends StatelessWidget {
               ).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w900),
             ),
             const SizedBox(height: 20),
+            Card(
+              child: ListTile(
+                key: const Key('home-start-running'),
+                contentPadding: const EdgeInsets.all(16),
+                leading: const Icon(Icons.directions_run, size: 32),
+                title: Text(
+                  app.runningSession.hasDraft ? '진행 중인 러닝 확인' : '러닝 시작',
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
+                subtitle: const Text('워치 없이 휴대폰으로 시간·거리·페이스 측정'),
+                trailing: const Icon(Icons.arrow_forward),
+                onTap: () => context.push(AppRoutes.runningSession),
+              ),
+            ),
+            const SizedBox(height: 16),
             Material(
               color: scheme.primary,
               borderRadius: BorderRadius.circular(22),

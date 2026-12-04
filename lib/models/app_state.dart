@@ -18,6 +18,8 @@ import '../notifications/notification_center.dart';
 import '../running/running_record_controller.dart';
 import '../running/running_record_service.dart';
 import '../running/demo_running_records.dart';
+import '../running/running_session_controller.dart';
+import '../running/run_location_source.dart';
 
 /// 앱 전체가 공유하는 상태 (5강: ChangeNotifier + Provider 패턴)
 ///
@@ -44,6 +46,8 @@ class AppState extends ChangeNotifier {
     WeatherService? weatherService,
     LocationService? locationService,
     RunningRecordController? runningRecords,
+    RunLocationSource? runningLocationSource,
+    RunningSessionController? runningSession,
     LocalLeague? league,
   }) : league = league ?? LocalLeague(),
        notifications = notifications ?? NotificationCenter(),
@@ -62,6 +66,13 @@ class AppState extends ChangeNotifier {
            members ??
            MemberController(MemberRepository(store: MemoryMemberStore())) {
     this.members.addListener(_memberChanged);
+    this.runningSession =
+        runningSession ??
+        RunningSessionController(
+          this.runningRecords,
+          location: runningLocationSource,
+        );
+    this.runningSession.addListener(notifyListeners);
     this.league.addListener(notifyListeners);
     this.runningRecords.addListener(notifyListeners);
     _syncLeague();
@@ -103,9 +114,10 @@ class AppState extends ChangeNotifier {
       ),
   ];
   final RunningRecordController runningRecords;
+  late final RunningSessionController runningSession;
   void _syncRunningRecords() {
     final id = members.profile?.id;
-    runningRecords.bind(
+    runningSession.bind(
       id == null ? null : '${members.sharedMode ? 'server' : 'local'}:$id',
       isDemo: members.profile?.isDemo ?? false,
     );
@@ -159,6 +171,8 @@ class AppState extends ChangeNotifier {
   void dispose() {
     league.removeListener(notifyListeners);
     league.dispose();
+    runningSession.removeListener(notifyListeners);
+    runningSession.dispose();
     runningRecords.removeListener(notifyListeners);
     runningRecords.dispose();
     members.removeListener(_memberChanged);

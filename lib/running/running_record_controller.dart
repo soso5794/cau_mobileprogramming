@@ -1,9 +1,21 @@
 import 'package:flutter/foundation.dart';
 import 'running_record.dart';
 import 'running_record_service.dart';
+import 'measured_run_store.dart';
 
 class RunningRecordController extends ChangeNotifier {
-  RunningRecordController(this.service, this.store, {this.demoSamples});
+  RunningRecordController(
+    this.service,
+    this.store, {
+    this.demoSamples,
+    MeasuredRunStore? measuredStore,
+  }) : measuredStore = measuredStore ?? DeviceMeasuredRunStore();
+  final MeasuredRunStore measuredStore;
+  MeasuredRunData _measured = const MeasuredRunData();
+  bool measuredReady = false;
+  String? measuredError;
+  Map<String, dynamic>? get draft => _measured.draft;
+  Future<void> _writes = Future.value();
   final List<RunningRecord> Function()? demoSamples;
   List<RunningRecord> _examples = [];
   bool _isDemo = false;
@@ -23,6 +35,9 @@ class RunningRecordController extends ChangeNotifier {
     _isDemo = isDemo;
     _examples = next != null && isDemo ? demoSamples?.call() ?? [] : [];
     records = [..._examples];
+    _measured = const MeasuredRunData();
+    measuredReady = false;
+    measuredError = null;
     candidates = [];
     error = null;
     busy = false;
@@ -31,6 +46,20 @@ class RunningRecordController extends ChangeNotifier {
     _notify();
     try {
       await service.activate(next);
+      if (next != null && _current(generation)) {
+        try {
+          final data = await measuredStore.read(next);
+          if (_current(generation)) {
+            _measured = data;
+            measuredReady = true;
+            records = _withExamples([]);
+          }
+        } catch (_) {
+          if (_current(generation)) {
+            measuredError = '측정 저장소를 열지 못했어요. 다시 불러온 뒤 시작해주세요.';
+          }
+        }
+      }
       if (next != null && _current(generation)) await reload();
     } catch (_) {
       if (_current(generation)) {
@@ -42,6 +71,7 @@ class RunningRecordController extends ChangeNotifier {
 
   List<RunningRecord> _withExamples(List<RunningRecord> loaded) => [
     ...loaded.where((r) => !_examples.any((e) => e.id == r.id)),
+    ..._measured.records,
     ..._examples,
   ]..sort((a, b) => b.start.compareTo(a.start));
 
@@ -80,6 +110,19 @@ class RunningRecordController extends ChangeNotifier {
   Future<void> reload() async {
     if (!busy) retryImport = false;
     await _run<void>((owner, generation) async {
+      if (!measuredReady) {
+        try {
+          final data = await measuredStore.read(owner);
+          if (!_current(generation)) return;
+          _measured = data;
+          measuredReady = true;
+          measuredError = null;
+        } catch (_) {
+          if (_current(generation)) {
+            measuredError = '측정 저장소를 열지 못했어요. 저장 공간을 확인하고 다시 시도해주세요.';
+          }
+        }
+      }
       final loaded = await store.list(owner);
       if (_current(generation)) records = _withExamples(loaded);
     });
@@ -130,9 +173,55 @@ class RunningRecordController extends ChangeNotifier {
       _run<RunningRecord?>((owner, generation) async {
         final example = _examples.where((r) => r.id == id).firstOrNull;
         if (example != null) return example;
+        final measured = _measured.records.where((r) => r.id == id).firstOrNull;
+        if (measured != null) return measured;
         final r = await store.detail(owner, id);
         return _current(generation) && r?.validRoute == true ? r : null;
       });
+  Future<bool> persistDraft(Map<String, dynamic>? draft) =>
+      _persist((data) => MeasuredRunData(records: data.records, draft: draft));
+  Future<bool> saveMeasurement(RunningRecord record) {
+    if (!record.isMeasured || !record.validRoute) return Future.value(false);
+    return _persist(
+      (data) => MeasuredRunData(
+        records: [...data.records.where((r) => r.id != record.id), record],
+      ),
+    );
+  }
+
+  Future<bool> _persist(MeasuredRunData Function(MeasuredRunData) update) {
+    final owner = scope, generation = _generation;
+    if (owner == null || !measuredReady || _disposed) {
+      return Future.value(false);
+    }
+    final result = _writes.then((_) async {
+      if (!_current(generation)) return false;
+      final data = update(_measured);
+      try {
+        await measuredStore.write(owner, data);
+        if (!_current(generation)) return false;
+        final previousIds = _measured.records.map((r) => r.id).toSet();
+        _measured = data;
+        measuredError = null;
+        records = _withExamples(
+          records
+              .where((r) => !r.isExample && !previousIds.contains(r.id))
+              .toList(),
+        );
+        _notify();
+        return true;
+      } catch (_) {
+        if (_current(generation)) {
+          measuredError = '측정 기록을 저장하지 못했어요. 화면을 유지하고 저장 공간을 확인한 뒤 다시 시도해주세요.';
+          _notify();
+        }
+        return false;
+      }
+    });
+    _writes = result.then<void>((_) {});
+    return result;
+  }
+
   Future<void> openSettings() async {
     await _run<void>((_, _) => service.openSettings());
   }

@@ -6,10 +6,51 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import android.database.sqlite.SQLiteDatabase
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28])
 class RunningDatabaseTest {
+    @Test fun measuredChunksAreAtomicAndIsolatedAcrossReopen() {
+        val context = RuntimeEnvironment.getApplication()
+        context.deleteDatabase("running_records.db")
+        val original = "x".repeat(65535) + "🏃" + "경로".repeat(1100000)
+        var db = RunningDatabase(context)
+        try {
+            db.measuredWrite("local:a", original)
+            assertEquals(original, db.measuredRead("local:a"))
+            assertNull(db.measuredRead("server:a"))
+            assertNull(db.measuredRead("local:b"))
+            db.writableDatabase.execSQL("CREATE TRIGGER reject_part BEFORE INSERT ON measured_runs WHEN NEW.part=1 BEGIN SELECT RAISE(ABORT, 'disk full'); END")
+            try {
+                db.measuredWrite("local:a", "변경".repeat(100000))
+                fail("must reject the second chunk")
+            } catch (_: android.database.sqlite.SQLiteException) { }
+            assertEquals(original, db.measuredRead("local:a"))
+        } finally { db.close() }
+        db = RunningDatabase(context)
+        try { assertEquals(original, db.measuredRead("local:a")) }
+        finally { db.close(); context.deleteDatabase("running_records.db") }
+    }
+
+    @Test fun versionOneUpgradePreservesImportedRunsAndAddsMeasurements() {
+        val context = RuntimeEnvironment.getApplication()
+        context.deleteDatabase("running_records.db")
+        val path = context.getDatabasePath("running_records.db")
+        path.parentFile!!.mkdirs()
+        val old = SQLiteDatabase.openOrCreateDatabase(path, null)
+        old.execSQL("CREATE TABLE runs (scope TEXT NOT NULL, id TEXT NOT NULL, origin TEXT NOT NULL, title TEXT NOT NULL, start INTEGER NOT NULL, end INTEGER NOT NULL, meters REAL NOT NULL, method INTEGER NOT NULL, modified INTEGER NOT NULL, route TEXT NOT NULL, PRIMARY KEY(scope,id))")
+        old.execSQL("INSERT INTO runs VALUES ('local:a','old','provider','러닝',100,400,5000,1,10,'[]')")
+        old.version = 1
+        old.close()
+        val db = RunningDatabase(context)
+        try {
+            assertEquals("old", db.list("local:a").single()["id"])
+            db.measuredWrite("local:a", "new measurement")
+            assertEquals("new measurement", db.measuredRead("local:a"))
+            assertEquals("old", db.list("local:a").single()["id"])
+        } finally { db.close(); context.deleteDatabase("running_records.db") }
+    }
     @Test fun upsertPersistsAcrossReopenAndIsolatesAccountsAndModes() {
         val context = RuntimeEnvironment.getApplication()
         context.deleteDatabase("running_records.db")
