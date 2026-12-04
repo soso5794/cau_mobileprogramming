@@ -114,7 +114,7 @@ void main() {
     router.go('/match');
     await tester.pumpAndSettle();
     expect(router.routeInformationProvider.value.uri.path, '/community');
-    expect(find.text('AI 매칭'), findsOneWidget);
+    expect(find.text('모임 찾기'), findsOneWidget);
   });
   testWidgets(
     'account switches reset explicit discovery filters',

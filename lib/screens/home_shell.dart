@@ -12,7 +12,7 @@ class HomeShell extends StatelessWidget {
 
   final StatefulNavigationShell navigationShell;
 
-  static const _titles = ['운동 Assist', 'AI 매칭', '지도', '랭킹', '내정보'];
+  static const _titles = ['운동 Assist', '커뮤니티', '지도', '랭킹', '내정보'];
   static const _destinations = [
     NavigationDestination(
       icon: Icon(Icons.home_outlined),

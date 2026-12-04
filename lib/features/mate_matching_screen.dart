@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 
 import '../ai/ai_gateway.dart';
+import '../community/my_group_history.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -22,6 +23,7 @@ class MateMatchingScreen extends StatefulWidget {
 }
 
 class _MateMatchingScreenState extends State<MateMatchingScreen> {
+  bool _history = false;
   String? _sport;
   bool _aiAnalyzing = false;
   String? _aiSummary;
@@ -46,10 +48,16 @@ class _MateMatchingScreenState extends State<MateMatchingScreen> {
     final scheme = Theme.of(context).colorScheme;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('AI 운동 메이트 매칭')),
+      appBar: AppBar(title: const Text('운동 메이트')),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(18, 8, 18, 28),
         children: [
+          Wrap(spacing: 8, children: [
+            ChoiceChip(label: const Text('메이트 추천'), selected: !_history, onSelected: (_) => setState(() => _history = false)),
+            ChoiceChip(label: const Text('함께한 메이트'), selected: _history, onSelected: (_) => setState(() => _history = true)),
+          ]),
+          const SizedBox(height: 12),
+          if (_history) const RecentWorkoutMates() else ...[
           Text(
             '나와 잘 맞는 운동 메이트',
             style: Theme.of(
@@ -186,6 +194,7 @@ class _MateMatchingScreenState extends State<MateMatchingScreen> {
               style: TextStyle(fontSize: 12),
             ),
           ),
+          ],
         ],
       ),
     );

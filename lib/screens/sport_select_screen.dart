@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../community/community_data.dart';
 import '../community/recruitment_card.dart';
 import '../community/recruitment_matcher.dart';
+import '../community/my_group_history.dart';
 import '../group_merge/merge_model.dart';
 import '../group_merge/merge_screen.dart';
 import '../models/app_state.dart';
@@ -30,6 +31,7 @@ class _Discovery extends StatefulWidget {
 }
 
 class _DiscoveryState extends State<_Discovery> {
+  bool _showMine = false;
   String? _sport;
   DateTime? _date;
   final _values = <String, String>{};
@@ -57,17 +59,74 @@ class _DiscoveryState extends State<_Discovery> {
   Widget _chip(String key, VoidCallback onTap) => InputChip(label: Text(_values.containsKey(key) ? '$key: ${_values[key]}' : key), selected: _values.containsKey(key), onPressed: onTap, onDeleted: _values.containsKey(key) ? () => setState(() => _values.remove(key)) : null, avatar: _values.containsKey(key) ? null : const Icon(Icons.expand_more, size: 16));
 
   Future<void> _create() async {
-    final sport = _sport ?? await showModalBottomSheet<String>(context: context, builder: (context) => SafeArea(child: Column(mainAxisSize: MainAxisSize.min, children: [const ListTile(title: Text('모집 종목 선택')), for (final s in RecruitmentMatcher.sports) ListTile(leading: Icon(sportIcon(s)), title: Text(s), onTap: () => Navigator.pop(context,s))])));
+    final sport = (_showMine ? null : _sport) ?? await showModalBottomSheet<String>(context: context, builder: (context) => SafeArea(child: Column(mainAxisSize: MainAxisSize.min, children: [const ListTile(title: Text('모집 종목 선택')), for (final s in RecruitmentMatcher.sports) ListTile(leading: Icon(sportIcon(s)), title: Text(s), onTap: () => Navigator.pop(context,s))])));
     if (!mounted || sport == null) return;
     context.push(AppRoutes.recruitmentCreate(sport));
   }
 
-  void _myPosts(List<RecruitmentPreview> posts) {
-    showModalBottomSheet<void>(context: context, isScrollControlled: true, builder: (sheetContext) => SafeArea(child: SizedBox(height: MediaQuery.sizeOf(sheetContext).height * .65, child: ListView(padding: const EdgeInsets.all(16), children: [
-      Text('내 모집글', style: Theme.of(sheetContext).textTheme.titleLarge),
-      if (posts.isEmpty) const ListTile(title: Text('작성한 모집글이 없어요.')),
-      for (final p in posts) ListTile(title: Text(p.title), subtitle: Text('${p.time} · ${p.peopleLabel}'), trailing: const Icon(Icons.chevron_right), onTap: () { Navigator.pop(sheetContext); if (mounted) context.push('/community/posts/${p.id}'); }),
-    ]))));
+  Widget _myCard(RecruitmentPreview p, {required bool own, required DateTime now}) {
+    final vm = context.watch<AppState>().members;
+    final input = p.recruitmentInput!;
+    final canMerge = own && isShortGroup(p, now);
+    final requests = vm.operations.mergeRequests.where((r) =>
+        r.requiredIds.contains(vm.profile?.id) &&
+        (r.postIds.contains(p.id) || p.id == 'merged-${r.id}')).toList();
+    final pending = requests.where((r) => r.state == 'pending').length;
+    final status = p.merged ? '병합 확정' : !input.start.isAfter(now) ? '운동 진행 시간' :
+        own ? (p.attendees.length >= input.maxPeople ? '모집 완료' : '모집 중') : '참가 신청 완료';
+    return Card(margin: const EdgeInsets.only(bottom: 12), child: Padding(
+      padding: const EdgeInsets.all(12),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        ListTile(contentPadding: EdgeInsets.zero, key: Key('my-group-${p.id}'),
+          leading: Icon(sportIcon(p.sport)), title: Text(p.title),
+          subtitle: Text('$status · ${p.peopleLabel}\n${p.time}\n${p.place}'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => context.push('/community/posts/${p.id}')),
+        if (own && !p.merged) ...[
+          const SizedBox(height: 6),
+          LinearProgressIndicator(value: (p.attendees.length / input.maxPeople).clamp(0.0, 1.0).toDouble()),
+          if (canMerge) FilledButton.tonalIcon(
+            key: Key('my-merge-${p.id}'),
+            onPressed: () => openMergeRecommendations(context, p.id),
+            icon: const Icon(Icons.auto_awesome), label: const Text('모집글 병합')),
+          if (!canMerge && input.allowMerge && input.location == null && input.start.isAfter(now))
+            const Text('병합 추천에는 지도 위치가 필요해요.'),
+        ],
+        if (requests.isNotEmpty) OutlinedButton.icon(
+          key: Key('my-merge-inbox-${p.id}'),
+          onPressed: () => openMergeInbox(context, postId: p.id),
+          icon: const Icon(Icons.inbox_outlined),
+          label: Text(pending > 0 ? '병합 요청 $pending개' : '병합 내역')),
+      ]),
+    ));
+  }
+
+  List<Widget> _myGroups(AppState app, DateTime now) {
+    final vm = app.members;
+    final id = vm.profile?.id;
+    if (id == null) return [const Text('로그인 후 내 모임을 확인할 수 있어요.')];
+    final own = MyGroupHistory.upcoming(vm.operations.posts, id, now, own: true);
+    final joined = MyGroupHistory.upcoming(vm.operations.posts, id, now, own: false);
+    final visibleIds = {...own.map((p) => p.id), ...joined.map((p) => p.id)};
+    final unmatched = vm.operations.mergeRequests.any((r) => r.requiredIds.contains(id) &&
+        !r.postIds.any(visibleIds.contains) && !visibleIds.contains('merged-${r.id}'));
+    return [
+      Row(children: [Expanded(child: Text('내가 만든 모집글', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold))),
+        TextButton(key: const Key('my-mates'), onPressed: () => context.push(AppRoutes.mates), child: const Text('운동 메이트 ›'))]),
+      if (own.isEmpty) const ListTile(title: Text('예정된 내 모집글이 없어요.')),
+      for (final p in own) _myCard(p, own: true, now: now),
+      const Divider(height: 24),
+      Text('내가 참여한 모집글', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
+      const Text('참가 신청한 예정·진행 중 모임', style: TextStyle(fontSize: 12)),
+      const SizedBox(height: 8),
+      if (joined.isEmpty) const ListTile(title: Text('참가 신청한 예정 모임이 없어요.')),
+      for (final p in joined) _myCard(p, own: false, now: now),
+      if (unmatched) TextButton.icon(onPressed: () => openMergeInbox(context), icon: const Icon(Icons.inbox_outlined), label: const Text('종료된 모임의 병합 요청 및 내역')),
+      const Divider(height: 24),
+      ListTile(key: const Key('my-workout-history'), contentPadding: EdgeInsets.zero,
+        leading: const Icon(Icons.history), title: const Text('이전 운동 내역'), subtitle: const Text('최근 30일'), trailing: const Icon(Icons.chevron_right),
+        onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const MyWorkoutHistoryScreen()))),
+    ];
   }
 
   @override
@@ -78,12 +137,9 @@ class _DiscoveryState extends State<_Discovery> {
     final scheme = Theme.of(context).colorScheme;
     final now = DateTime.now();
     final posts = vm.operations.posts;
-    final myPosts = posts.where((p) => p.authorId != null && p.authorId == profile?.id).toList();
-    final mergeable = myPosts.where((p) => isShortGroup(p, now)).toList();
     final filter = RecruitmentFilter(sport: _sport, date: _date, values: _values);
     final results = RecruitmentMatcher.search(posts: posts, filter: filter, me: profile, profiles: vm.matchingProfiles, now: now);
     final days = List.generate(30, (i) => DateTime(now.year,now.month,now.day+i));
-    final ownMatches = myPosts.where((p)=>RecruitmentMatcher.matches(p,filter,profile)).toList();
     final specific = sportFields[_sport] ?? const <String,List<String>>{};
     final options = <String,List<String>>{
       '시간대': RecruitmentMatcher.times,
@@ -95,7 +151,23 @@ class _DiscoveryState extends State<_Discovery> {
       ...specific,
       if (_sport == '축구') ...{'작성자 선호 형태': const ['축구','풋살','둘 다'], if (!vm.sharedMode) '작성자 주발': const ['오른발','왼발','양발']},
     };
-    return Align(alignment: Alignment.topCenter, child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 1000), child: ListView(padding: const EdgeInsets.fromLTRB(16,8,16,32), children: [
+    return Scaffold(
+      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
+      floatingActionButton: SizedBox(width: 62, height: 62, child: FloatingActionButton(
+        key: const Key('recruitment-create'), heroTag: null,
+        shape: const CircleBorder(), backgroundColor: scheme.primary,
+        foregroundColor: scheme.onPrimary, tooltip: '모집글 작성',
+        onPressed: _create, child: const Icon(Icons.add, size: 28))),
+      body: Align(alignment: Alignment.topCenter, child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 1000), child: Column(children: [
+        Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 8), child: Row(children: [
+          Expanded(child: TextButton(key: const Key('match-find-posts'), onPressed: () => setState(() => _showMine = false),
+            child: Text('모임 찾기', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: !_showMine ? scheme.primary : scheme.onSurfaceVariant)))),
+          Expanded(child: TextButton(key: const Key('match-my-posts'), onPressed: () => setState(() => _showMine = true),
+            child: Text('내 모임', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: _showMine ? scheme.primary : scheme.onSurfaceVariant)))),
+        ])),
+        Row(children: [for (final mine in [false,true]) Expanded(child: Container(height: 3, color: _showMine == mine ? scheme.primary : scheme.outlineVariant))]),
+        Expanded(child: ListView(key: PageStorageKey(_showMine ? 'my-groups-list' : 'find-groups-list'), padding: const EdgeInsets.fromLTRB(16,8,16,96), children: [
+        if (_showMine) ..._myGroups(app, now) else ...[
       Row(children: [Text('종목', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)), const Spacer(), TextButton(key: const Key('match-all-sports'), onPressed: _sport == null ? null : () => _chooseSport(null), child: const Text('전체 종목'))]),
       SizedBox(height: 150, child: ListView.separated(scrollDirection: Axis.horizontal, itemCount: RecruitmentMatcher.sports.length, separatorBuilder: (_,_) => const SizedBox(width: 10), itemBuilder: (context,index) {
         final sport = RecruitmentMatcher.sports[index]; final selected = _sport == sport;
@@ -120,21 +192,17 @@ class _DiscoveryState extends State<_Discovery> {
       const SizedBox(height:8),
       Text('작성자 조건은 공개 운동 프로필 기준이며, 정보가 없는 글은 해당 필터에서 제외돼요. 종목별 필터는 종목을 선택하면 표시돼요.',style:Theme.of(context).textTheme.bodySmall?.copyWith(color:scheme.onSurfaceVariant)),
       const SizedBox(height:14),
-      Container(padding:const EdgeInsets.all(12),decoration:BoxDecoration(color:scheme.primaryContainer,borderRadius:BorderRadius.circular(12)),child:Row(crossAxisAlignment:CrossAxisAlignment.start,children:[Icon(Icons.auto_awesome,color:scheme.onPrimaryContainer),const SizedBox(width:8),Expanded(child:Text(filter.active?'선택한 조건을 모두 만족하는 모집글 · 프로필 적합도순':'내 프로필 기반 추천 · 관심 종목, 지역, 시간대 및 종목별 조건을 반영해요.',style:TextStyle(color:scheme.onPrimaryContainer,fontWeight:FontWeight.w600)))])),
-      const SizedBox(height:12),
-      Wrap(spacing:8,runSpacing:6,children:[FilledButton.icon(key:const Key('recruitment-create'),onPressed:_create,icon:const Icon(Icons.add),label:const Text('모집글 작성')),OutlinedButton.icon(key:const Key('match-my-posts'),onPressed:()=>_myPosts(myPosts),icon:const Icon(Icons.article_outlined),label:const Text('내 모집글')),OutlinedButton.icon(onPressed:()=>openMergeInbox(context),icon:const Icon(Icons.inbox),label:const Text('모임 병합 관리')),TextButton.icon(onPressed:()=>context.push(AppRoutes.mates),icon:const Icon(Icons.people_outline),label:const Text('운동 메이트 추천'))]),
-      if(mergeable.isNotEmpty) Card(child:Column(children:[const ListTile(leading:Icon(Icons.call_merge),title:Text('내 모임 병합 추천')),for(final p in mergeable)ListTile(title:Text(p.title),subtitle:Text(p.peopleLabel),trailing:const Icon(Icons.chevron_right),onTap:()=>openMergeRecommendations(context,p.id))])),
-      const SizedBox(height:14),
+      Row(children: [Icon(Icons.auto_awesome, color: scheme.primary, size: 18), const SizedBox(width: 6), Expanded(child: Text(filter.active ? '선택 조건 · 프로필 적합도순' : '내 프로필을 기반으로 추천했어요.', style: TextStyle(color: scheme.primary, fontSize: 12, fontWeight: FontWeight.w600)))]),
+      const SizedBox(height: 14),
       Text('${filter.active?'검색 결과':'추천 모집'} ${results.length}개',style:Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight:FontWeight.w800)),
       if(results.isEmpty)const Padding(padding:EdgeInsets.symmetric(vertical:24),child:Text('조건에 맞는 모집글이 없어요. 종목·날짜·필터를 조정해보세요.')),
       for(final r in results) ...[
         if(r.reasons.isNotEmpty) Padding(padding:const EdgeInsets.fromLTRB(8,8,8,4),child:Text(r.reasons.take(3).join(' · '),style:TextStyle(color:scheme.primary,fontSize:12,fontWeight:FontWeight.w700))),
         RecruitmentCard(post:r.post),
       ],
-      if(ownMatches.isNotEmpty && _sport != null) ...[
-        Text('내 모집글',style:Theme.of(context).textTheme.titleMedium),
-        for(final p in ownMatches) RecruitmentCard(post:p),
-      ],
-    ])));
+        ],
+      ])),
+    ]))),
+    );
   }
 }

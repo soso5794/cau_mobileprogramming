@@ -11,9 +11,9 @@ void openMergeRecommendations(BuildContext context, String postId) =>
         builder: (_) => MergeRecommendations(postId: postId),
       ),
     );
-void openMergeInbox(BuildContext context) => Navigator.of(
+void openMergeInbox(BuildContext context, {String? postId}) => Navigator.of(
   context,
-).push(MaterialPageRoute<void>(builder: (_) => const MergeInbox()));
+).push(MaterialPageRoute<void>(builder: (_) => MergeInbox(postId: postId)));
 
 class MergeRecommendations extends StatelessWidget {
   const MergeRecommendations({super.key, required this.postId});
@@ -236,13 +236,15 @@ class _MergeProposalScreenState extends State<MergeProposalScreen> {
 }
 
 class MergeInbox extends StatelessWidget {
-  const MergeInbox({super.key});
+  const MergeInbox({super.key, this.postId});
+  final String? postId;
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<AppState>().members;
     final id = vm.profile?.id;
     final requests = vm.operations.mergeRequests
-        .where((r) => r.requiredIds.contains(id))
+        .where((r) => r.requiredIds.contains(id) &&
+            (postId == null || r.postIds.contains(postId) || postId == 'merged-${r.id}'))
         .toList();
     String label(MergeRequest r) => switch (r.state) {
       'completed' => '병합 완료',
@@ -501,7 +503,7 @@ class RecruitmentMergeActions extends StatelessWidget {
             ),
           ),
         OutlinedButton(
-          onPressed: () => openMergeInbox(context),
+          onPressed: () => openMergeInbox(context, postId: post.id),
           child: const Text('모임 병합 관리'),
         ),
       ],
