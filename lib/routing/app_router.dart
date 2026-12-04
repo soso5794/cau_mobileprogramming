@@ -320,6 +320,7 @@ GoRouter createAppRouter(AppState app, {String? initialLocation}) {
                       child: LiveWeatherScreen(
                         key: ValueKey(app.loginId),
                         service: app.weatherService,
+                        locationService: app.locationService,
                       ),
                     ),
                   ),

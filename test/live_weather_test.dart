@@ -1,15 +1,32 @@
 import 'dart:async';
 
 import 'package:exercise_assist/main.dart';
+import 'package:exercise_assist/map/location_service.dart';
+import 'package:exercise_assist/map/sport_place.dart';
 import 'package:exercise_assist/models/app_state.dart';
 import 'package:exercise_assist/weather/live_weather_screen.dart';
 import 'package:exercise_assist/weather/weather_forecast.dart';
+import 'package:exercise_assist/weather/weather_region_search.dart';
 import 'package:exercise_assist/weather/weather_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
 import 'support/weather_fixture.dart';
+
+class TestLocationService implements LocationService {
+  TestLocationService({this.pending, this.failure});
+  Future<GeoPoint>? pending;
+  LocationFailure? failure;
+  int requests = 0;
+
+  @override
+  Future<GeoPoint> current() async {
+    requests++;
+    if (failure != null) throw failure!;
+    return pending ?? const GeoPoint(37.5067, 126.9626);
+  }
+}
 
 class ControlledWeatherService implements WeatherService {
   final requests = <(WeatherPlace, Completer<WeatherForecast>)>[];
@@ -35,7 +52,10 @@ Future<void> showWeather(
   WidgetTester tester,
   ControlledWeatherService service, {
   double scale = 1,
+  TestLocationService? location,
 }) async {
+  final regions = WeatherRegionSearch();
+  await tester.runAsync(() => regions.search('서울'));
   tester.view.physicalSize = const Size(360, 740);
   tester.view.devicePixelRatio = 1;
   addTearDown(() {
@@ -54,9 +74,43 @@ Future<void> showWeather(
         ).copyWith(textScaler: TextScaler.linear(scale)),
         child: child!,
       ),
-      home: Scaffold(body: LiveWeatherScreen(service: service)),
+      home: Scaffold(
+        body: LiveWeatherScreen(
+          service: service,
+          locationService: location ?? TestLocationService(),
+          regionSearch: regions,
+        ),
+      ),
     ),
   );
+  await tester.pump();
+}
+
+Future<void> searchRegion(
+  WidgetTester tester,
+  String query, {
+  bool keyboard = false,
+}) async {
+  await tester.scrollUntilVisible(
+    find.byKey(const Key('weather-region-query')),
+    -120,
+    scrollable: find
+        .descendant(
+          of: find.byKey(const Key('live-weather-scroll')),
+          matching: find.byType(Scrollable),
+        )
+        .first,
+  );
+  await tester.enterText(find.byKey(const Key('weather-region-query')), query);
+  if (keyboard) {
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+  } else {
+    await tester.ensureVisible(find.byKey(const Key('weather-region-search')));
+    await tester.tap(find.byKey(const Key('weather-region-search')));
+  }
+  await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 300));
 }
 
 void main() {
@@ -102,14 +156,18 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('인터넷 연결을 확인해주세요.'), findsOneWidget);
       expect(find.byKey(const Key('weather-score')), findsNothing);
+      await tester.ensureVisible(find.text('다시 시도'));
       await tester.tap(find.text('다시 시도'));
       await tester.pump();
       service.succeed(1);
       await tester.pumpAndSettle();
-      expect(find.text('중앙대 서울캠퍼스 주변 · 현재 날씨'), findsOneWidget);
+      expect(find.text('현재 위치 · 현재 날씨'), findsOneWidget);
+      expect(service.requests.first.$1.latitude, 37.5067);
+      await tester.ensureVisible(find.widgetWithText(ChoiceChip, '런닝'));
       await tester.tap(find.widgetWithText(ChoiceChip, '런닝'));
       await tester.pumpAndSettle();
       expect(service.requests, hasLength(2));
+      await tester.ensureVisible(find.byKey(const Key('weather-refresh')));
       await tester.tap(find.byKey(const Key('weather-refresh')));
       await tester.pump();
       expect(service.requests, hasLength(3));
@@ -119,12 +177,24 @@ void main() {
       await tester.scrollUntilVisible(
         find.byKey(const Key('weather-hour-1')),
         200,
+        scrollable: find
+            .descendant(
+              of: find.byKey(const Key('live-weather-scroll')),
+              matching: find.byType(Scrollable),
+            )
+            .first,
       );
       await tester.tap(find.byKey(const Key('weather-hour-1')));
       await tester.pumpAndSettle();
       await tester.scrollUntilVisible(
         find.byKey(const Key('weather-score')),
         -200,
+        scrollable: find
+            .descendant(
+              of: find.byKey(const Key('live-weather-scroll')),
+              matching: find.byType(Scrollable),
+            )
+            .first,
       );
       await tester.pumpAndSettle();
       expect(find.text('64 / 100'), findsOneWidget);
@@ -136,17 +206,36 @@ void main() {
   ) async {
     final service = ControlledWeatherService();
     await showWeather(tester, service);
-    await tester.tap(find.byKey(const Key('weather-place')));
-    await tester.pump(const Duration(milliseconds: 300));
-    await tester.tap(find.text('잠실종합운동장 주변').last);
+    await searchRegion(tester, '서울특별시 동작구 흑석동');
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('weather-region-서울특별시 동작구 흑석동')),
+      120,
+      scrollable: find
+          .descendant(
+            of: find.byKey(const Key('live-weather-scroll')),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tester.tap(find.byKey(const Key('weather-region-서울특별시 동작구 흑석동')));
     await tester.pump(const Duration(milliseconds: 300));
     expect(service.requests, hasLength(2));
     service.succeed(1);
     await tester.pumpAndSettle();
     service.succeed(0);
     await tester.pumpAndSettle();
-    expect(find.text('잠실종합운동장 주변 · 현재 날씨'), findsOneWidget);
-    expect(find.text('중앙대 서울캠퍼스 주변 · 현재 날씨'), findsNothing);
+    await tester.scrollUntilVisible(
+      find.text('서울특별시 동작구 흑석동 · 현재 날씨'),
+      150,
+      scrollable: find
+          .descendant(
+            of: find.byKey(const Key('live-weather-scroll')),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    expect(find.text('서울특별시 동작구 흑석동 · 현재 날씨'), findsOneWidget);
+    expect(find.text('현재 위치 · 현재 날씨'), findsNothing);
     await tester.pumpWidget(const SizedBox.shrink());
     expect(tester.takeException(), isNull);
   });
@@ -167,7 +256,16 @@ void main() {
       await showWeather(tester, service, scale: 2);
       service.succeed(0);
       await tester.pumpAndSettle();
-      await tester.scrollUntilVisible(find.text('지수 산정 이유'), 200);
+      await tester.scrollUntilVisible(
+        find.text('지수 산정 이유'),
+        200,
+        scrollable: find
+            .descendant(
+              of: find.byKey(const Key('live-weather-scroll')),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
       await tester.pumpAndSettle();
       await tester.ensureVisible(find.text('지수 산정 이유'));
       await tester.pumpAndSettle();
@@ -176,6 +274,12 @@ void main() {
       await tester.scrollUntilVisible(
         find.byKey(const Key('weather-hour-23')),
         300,
+        scrollable: find
+            .descendant(
+              of: find.byKey(const Key('live-weather-scroll')),
+              matching: find.byType(Scrollable),
+            )
+            .first,
       );
       expect(tester.takeException(), isNull);
     },
@@ -184,7 +288,10 @@ void main() {
     tester,
   ) async {
     final service = ControlledWeatherService();
-    final app = AppState(weatherService: service);
+    final app = AppState(
+      weatherService: service,
+      locationService: TestLocationService(),
+    );
     await app.members.initialize();
     await app.members.useDemo('demo-basketball');
     await tester.pumpWidget(
@@ -206,5 +313,148 @@ void main() {
     expect(find.text('내정보'), findsWidgets);
     await tester.pumpWidget(const SizedBox.shrink());
     app.dispose();
+  });
+
+  testWidgets('denied location offers region search and GPS retry', (
+    tester,
+  ) async {
+    final service = ControlledWeatherService();
+    final location = TestLocationService(
+      failure: const LocationFailure('위치 권한이 거부되었어요.'),
+    );
+    await showWeather(tester, service, location: location);
+    await tester.pumpAndSettle();
+    expect(service.requests, isEmpty);
+    expect(find.text('위치 권한이 거부되었어요.'), findsOneWidget);
+    await searchRegion(tester, '흑석동');
+    final result = find.byKey(const Key('weather-region-서울특별시 동작구 흑석동'));
+    await tester.scrollUntilVisible(
+      result,
+      120,
+      scrollable: find
+          .descendant(
+            of: find.byKey(const Key('live-weather-scroll')),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tester.tap(result);
+    await tester.pump();
+    expect(service.requests.single.$1.name, '서울특별시 동작구 흑석동');
+    service.succeed(0);
+    await tester.pumpAndSettle();
+    location.failure = null;
+    await tester.ensureVisible(
+      find.byKey(const Key('weather-current-location')),
+    );
+    await tester.tap(find.byKey(const Key('weather-current-location')));
+    await tester.pump();
+    expect(service.requests.last.$1.name, '현재 위치');
+    expect(location.requests, 2);
+    service.succeed(1);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'late GPS does not override region selection or disposed screen',
+    (tester) async {
+      final service = ControlledWeatherService();
+      final gps = Completer<GeoPoint>();
+      await showWeather(
+        tester,
+        service,
+        location: TestLocationService(pending: gps.future),
+      );
+      await searchRegion(tester, '동작구');
+      final result = find.byKey(const Key('weather-region-서울특별시 동작구'));
+      await tester.scrollUntilVisible(
+        result,
+        120,
+        scrollable: find
+            .descendant(
+              of: find.byKey(const Key('live-weather-scroll')),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      await tester.tap(result);
+      await tester.pump();
+      gps.complete(const GeoPoint(35.1, 129.0));
+      await tester.pump();
+      expect(service.requests, hasLength(1));
+      expect(service.requests.single.$1.name, '서울특별시 동작구');
+      service.succeed(0);
+      await tester.pumpAndSettle();
+      final pending = Completer<GeoPoint>();
+      await tester.pumpWidget(const SizedBox.shrink());
+      await showWeather(
+        tester,
+        service,
+        location: TestLocationService(pending: pending.future),
+      );
+      await tester.pumpWidget(const SizedBox.shrink());
+      pending.complete(const GeoPoint(37, 127));
+      await tester.pumpAndSettle();
+      expect(service.requests, hasLength(1));
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('search validation, empty results, input limit and rotation', (
+    tester,
+  ) async {
+    final service = ControlledWeatherService();
+    await showWeather(tester, service);
+    service.succeed(0);
+    await tester.pumpAndSettle();
+    await searchRegion(tester, ' ');
+    expect(find.text('지역명을 2~80자로 입력해주세요.'), findsOneWidget);
+    await searchRegion(tester, '없는지역이름');
+    await tester.scrollUntilVisible(
+      find.text('검색 결과가 없어요. 시·구·동 이름을 확인해주세요.'),
+      120,
+      scrollable: find
+          .descendant(
+            of: find.byKey(const Key('live-weather-scroll')),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    expect(find.text('검색 결과가 없어요. 시·구·동 이름을 확인해주세요.'), findsOneWidget);
+    await searchRegion(tester, '서울특별시 동작구 흑석동' * 30);
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('weather-region-query')),
+      -120,
+      scrollable: find
+          .descendant(
+            of: find.byKey(const Key('live-weather-scroll')),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    final field = tester.widget<TextField>(
+      find.byKey(const Key('weather-region-query')),
+    );
+    expect(field.controller!.text.length, lessThanOrEqualTo(80));
+    await searchRegion(tester, '서울', keyboard: true);
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('weather-region-서울특별시')),
+      120,
+      scrollable: find
+          .descendant(
+            of: find.byKey(const Key('live-weather-scroll')),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    expect(find.byKey(const Key('weather-region-서울특별시')), findsOneWidget);
+    tester.view.physicalSize = const Size(740, 360);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    tester.view.physicalSize = const Size(360, 740);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('weather-region-서울특별시')), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }
