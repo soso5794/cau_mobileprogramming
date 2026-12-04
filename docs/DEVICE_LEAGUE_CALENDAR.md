@@ -1,6 +1,6 @@
 # 12/04 한상민 — 기기별 대회·랭킹과 개인 캘린더
 
-브랜치: `feature/tournament-calendar_sangmin`. `origin/main`의 `1ad0c3b`에서 시작하고 `feature/running-record_leechan`을 병합했습니다. 재경의 지도 보강은 기준 main에 포함되어 있습니다. 이 작업은 main에 병합하지 않았습니다.
+브랜치: `feature/tournament-calendar_sangmin`. `origin/main`의 `1ad0c3b`에서 시작하고 `feature/running-record_leechan`을 병합했습니다. 재경의 지도 보강은 기준 main에 포함되어 있습니다. 이 작업은 사용자 요청으로 2026-12-04 main에 통합했습니다. 통합 기능 커밋은 `ce2e2c8`이며, 재민의 `feature/ai-match-redesign_jaemin`은 이번 통합에 포함하지 않았습니다.
 
 ## 저장 방식
 
