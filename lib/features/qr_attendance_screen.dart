@@ -4,10 +4,10 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:provider/provider.dart';
-import 'package:qr_flutter/qr_flutter.dart';
 
 import '../models/app_state.dart';
 import 'workout_qr_session.dart';
+import 'workout_qr_ticket.dart';
 import 'workout_tier.dart';
 import '../ranking/ranking_data.dart';
 
@@ -48,6 +48,19 @@ class _IssueQrTabState extends State<_IssueQrTab> {
   WorkoutQrSession? _issued;
   bool _creating = false;
 
+  void _openTicket(String id) {
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (context) {
+      final members = context.watch<AppState>().members;
+      final session = members.operations.workoutSessions.where((q) => q.id == id && q.hostId == members.profile?.id).firstOrNull;
+      return Scaffold(
+        appBar: AppBar(title: const Text('운동 인증 티켓')),
+        body: SafeArea(child: session == null
+          ? const Center(child: Text('이 티켓을 확인할 수 없어요.'))
+          : Align(alignment: Alignment.topCenter, child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 500), child: ListView(padding: const EdgeInsets.all(20), children: [WorkoutQrTicket(session: session)])))),
+      );
+    }));
+  }
+
   @override
   Widget build(BuildContext context) {
     final app = context.watch<AppState>();
@@ -58,7 +71,7 @@ class _IssueQrTabState extends State<_IssueQrTab> {
             .where((session) => session.hostId == profile.id)
             .toList()
           ..sort((a, b) => b.issuedAt.compareTo(a.issuedAt));
-    final session = _issued ?? (previous.isEmpty ? null : previous.first);
+    final session = previous.where((q) => q.id == _issued?.id).firstOrNull ?? (previous.isEmpty ? null : previous.first);
     final scheme = Theme.of(context).colorScheme;
 
     return ListView(
@@ -115,6 +128,7 @@ class _IssueQrTabState extends State<_IssueQrTab> {
                         content: Text('QR 발급 완료 · 참가자가 스캔해 인증하면 주최자도 XP를 받아요.'),
                       ),
                     );
+                    if (_issued != null) _openTicket(_issued!.id);
                   } else {
                     final error =
                         context.read<AppState>().members.error ??
@@ -134,6 +148,22 @@ class _IssueQrTabState extends State<_IssueQrTab> {
           label: Text(_creating ? 'QR 발급 중...' : '완료한 운동의 QR 발급'),
         ),
         const SizedBox(height: 16),
+        if (previous.isNotEmpty) ...[
+          Text('발급한 운동 티켓', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
+          for (final q in previous)
+            Card(
+              child: ListTile(
+                key: ValueKey('qr-ticket-${q.id}'),
+                leading: const Icon(Icons.confirmation_number_outlined),
+                title: Text('${q.sport} · ${q.teamName}'),
+                subtitle: Text('${q.matchAt.month}.${q.matchAt.day} · ${q.place}'),
+                trailing: Icon(q.id == session?.id ? Icons.check_circle : Icons.chevron_right),
+                selected: q.id == session?.id,
+                onTap: () { setState(() => _issued = q); _openTicket(q.id); },
+              ),
+            ),
+          const SizedBox(height: 12),
+        ],
         if (session == null)
           Card(
             child: Padding(
@@ -162,54 +192,7 @@ class _IssueQrTabState extends State<_IssueQrTab> {
               padding: const EdgeInsets.all(18),
               child: Column(
                 children: [
-                  Text(
-                    '${session.sport} · ${session.teamName}',
-                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w900,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    '${session.opponentName} · ${session.place}',
-                    style: TextStyle(color: scheme.onSurfaceVariant),
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 14),
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: QrImageView(
-                      data: session.toQrPayload(),
-                      version: QrVersions.auto,
-                      size: 230,
-                      backgroundColor: Colors.white,
-                      errorCorrectionLevel: QrErrorCorrectLevel.M,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    session.resultLabel,
-                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                      fontWeight: FontWeight.w900,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    '참가자 인증 완료 후 XP 지급 · QR은 발급 후 48시간 유효',
-                    style: TextStyle(
-                      color: scheme.onSurfaceVariant,
-                      fontSize: 12,
-                    ),
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 8),
-                  SelectableText(
-                    '인증 코드: ${session.id}',
-                    style: const TextStyle(fontSize: 11, color: Colors.grey),
-                  ),
+                  OutlinedButton.icon(onPressed: () => _openTicket(session.id), icon: const Icon(Icons.qr_code_2), label: const Text('선택한 운동 티켓 열기')),
                   if (app.members.sharedMode &&
                       profile.isDemo &&
                       session.hostId == profile.id &&

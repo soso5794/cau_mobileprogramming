@@ -12,7 +12,7 @@ class HomeShell extends StatelessWidget {
 
   final StatefulNavigationShell navigationShell;
 
-  static const _titles = ['운동 Assist', '커뮤니티', '지도', '랭킹', '내정보'];
+  static const _titles = ['운동 Assist', 'AI 매칭', '지도', '랭킹', '내정보'];
   static const _destinations = [
     NavigationDestination(
       icon: Icon(Icons.home_outlined),
@@ -88,6 +88,8 @@ class HomeAppBar extends StatelessWidget implements PreferredSizeWidget {
     return AppBar(
       title: Text(
         HomeShell._titles[index],
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
         style: const TextStyle(fontWeight: FontWeight.w900),
       ),
       centerTitle: false,
@@ -115,6 +117,8 @@ class HomeAppBar extends StatelessWidget implements PreferredSizeWidget {
           ),
         if (index == 0)
           IconButton(
+            constraints: const BoxConstraints(minWidth: 40, minHeight: 48),
+            padding: EdgeInsets.zero,
             tooltip: '실시간 운동 날씨',
             onPressed: () => context.go(AppRoutes.weatherPage),
             icon: const Icon(Icons.cloud_outlined),
@@ -122,7 +126,16 @@ class HomeAppBar extends StatelessWidget implements PreferredSizeWidget {
         if (app.members.profile?.isDemo == true)
           const Padding(
             padding: EdgeInsets.symmetric(horizontal: 6),
-            child: Text('DEMO'),
+            child: Text('DEMO', style: TextStyle(fontSize: 11)),
+          ),
+        if (index == 0)
+          IconButton(
+            key: const Key('home-qr-attendance'),
+            constraints: const BoxConstraints(minWidth: 40, minHeight: 48),
+            padding: EdgeInsets.zero,
+            tooltip: 'QR 운동 인증',
+            onPressed: () => context.push(AppRoutes.qrAttendance),
+            icon: const Icon(Icons.qr_code_scanner_rounded),
           ),
         if (index == 4)
           IconButton(
@@ -138,6 +151,8 @@ class HomeAppBar extends StatelessWidget implements PreferredSizeWidget {
             icon: const Icon(Icons.refresh_rounded),
           ),
         IconButton(
+          constraints: const BoxConstraints(minWidth: 40, minHeight: 48),
+          padding: EdgeInsets.zero,
           tooltip: isDark ? '라이트 모드' : '다크 모드',
           icon: Icon(
             isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
