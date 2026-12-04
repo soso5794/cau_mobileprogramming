@@ -1,16 +1,20 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import '../models/app_state.dart';
 import '../routing/app_routes.dart';
 import 'running_record.dart';
-import 'running_record_screen.dart';
 import 'running_session_controller.dart';
+import 'running_session_map.dart';
+import 'run_location_source.dart';
 
 class RunningSessionScreen extends StatefulWidget {
   const RunningSessionScreen({super.key});
+  static TileProvider? tileProvider;
   @override
   State<RunningSessionScreen> createState() => _RunningSessionScreenState();
 }
@@ -19,6 +23,9 @@ class _RunningSessionScreenState extends State<RunningSessionScreen>
     with WidgetsBindingObserver {
   final _title = TextEditingController(text: '나의 러닝');
   RunningSessionController? _controller;
+  RunFix? _preview;
+  bool _locating = false;
+  String? _locationError;
   @override
   void initState() {
     super.initState();
@@ -28,9 +35,125 @@ class _RunningSessionScreenState extends State<RunningSessionScreen>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    final first = _controller == null;
     _controller = context.read<AppState>().runningSession;
     _controller!.didChangeAppLifecycleState(
       WidgetsBinding.instance.lifecycleState ?? AppLifecycleState.resumed,
+    );
+    if (first) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _locate();
+      });
+    }
+  }
+
+  Future<void> _locate() async {
+    final c = _controller!;
+    if (_locating || c.running || c.busy) return;
+    setState(() {
+      _locating = true;
+      _locationError = null;
+    });
+    try {
+      final fix = await c.location.prepare();
+      if (!RunSession.usable(fix, c.now())) {
+        throw const RunningFailure('GPS 정확도가 낮아요. 야외에서 내 위치 버튼을 눌러 다시 확인해주세요.');
+      }
+      if (mounted) setState(() => _preview = fix);
+    } on RunningFailure catch (e) {
+      if (mounted) setState(() => _locationError = e.message);
+    } catch (_) {
+      if (mounted) {
+        setState(
+          () => _locationError = '현재 위치를 확인하지 못했어요. 내 위치 버튼으로 다시 시도해주세요.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _locating = false);
+    }
+  }
+
+  Widget _layout(RunningSessionController c, Widget panel) {
+    final s = c.session;
+    final anchor = s?.anchor;
+    final fix =
+        anchor != null &&
+            (_preview == null || !anchor.time.isBefore(_preview!.time))
+        ? anchor
+        : _preview;
+    final last = s?.points.lastOrNull;
+    final position = fix != null
+        ? LatLng(fix.latitude, fix.longitude)
+        : last == null
+        ? null
+        : LatLng(last.latitude, last.longitude);
+    final map = RunningSessionMap(
+      position: position,
+      points: s?.points ?? const [],
+      live:
+          c.running ||
+          (s == null &&
+              fix != null &&
+              c.now().difference(fix.time).inSeconds < 20),
+      locating: _locating,
+      onLocate: _locate,
+      tileProvider: RunningSessionScreen.tileProvider,
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth > constraints.maxHeight) {
+          return Row(
+            children: [
+              Expanded(flex: 6, child: map),
+              Expanded(flex: 5, child: panel),
+            ],
+          );
+        }
+        return Column(
+          children: [
+            Expanded(child: map),
+            ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: constraints.maxHeight * .43,
+              ),
+              child: panel,
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  void _showInfo(RunningSessionController c) {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (context) => SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('휴대폰 GPS 러닝', style: Theme.of(context).textTheme.titleLarge),
+              const SizedBox(height: 12),
+              const Text(
+                '이 화면을 열어둔 동안 측정해요. 화면 잠금·다른 앱 전환·화면 나가기 시 일시정지하며, 돌아와 직접 재개할 수 있어요.',
+              ),
+              const SizedBox(height: 12),
+              const Text(
+                '기록은 현재 계정의 기기에 보관돼요. Android는 앱 데이터, 웹은 현재 브라우저에 저장하며 다른 기기와 동기화하지 않아요.',
+              ),
+              const SizedBox(height: 12),
+              const Text(
+                '운동 시간·평균 페이스는 일시정지를 제외한 시간 기준이에요. 신호 단절·일시정지 구간은 직선으로 연결하지 않아요. 회색 점은 마지막으로 확인한 위치예요.',
+              ),
+              if (c.session != null)
+                Text('오차·중복으로 제외한 위치 ${c.session!.excluded}개'),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
@@ -93,7 +216,6 @@ class _RunningSessionScreenState extends State<RunningSessionScreen>
     final c = app.runningSession;
     final s = c.session;
     final review = s?.phase == RunPhase.review;
-    final current = s?.record(c.elapsed, c.now(), _title.text);
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
@@ -107,165 +229,182 @@ class _RunningSessionScreenState extends State<RunningSessionScreen>
             icon: const Icon(Icons.arrow_back),
             onPressed: c.busy ? null : () => _leave(c),
           ),
+          actions: [
+            IconButton(
+              tooltip: '측정 안내',
+              onPressed: () => _showInfo(c),
+              icon: const Icon(Icons.info_outline),
+            ),
+          ],
         ),
-        body: Align(
-          alignment: Alignment.topCenter,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 760),
-            child: ListView(
-              padding: const EdgeInsets.all(20),
-              children: [
-                const Text(
-                  '워치 없이 휴대폰 GPS로 측정해요.',
-                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(height: 8),
-                const Text(
-                  '이 화면을 열어둔 동안 측정해요. 화면 잠금·다른 앱 전환·화면 나가기 시 일시정지하며, 돌아와 직접 재개할 수 있어요.',
-                ),
-                const SizedBox(height: 8),
-                const Text(
-                  '기록은 현재 계정의 기기에 보관돼요. Android는 앱 데이터, 웹은 현재 브라우저에 저장하며 다른 기기와 동기화하지 않아요.',
-                ),
-                if (c.busy) const LinearProgressIndicator(),
-                if (c.notice != null) _Message(c.notice!),
-                if (c.error != null) _Message(c.error!),
-                if (app.runningRecords.measuredError != null)
-                  _Message(app.runningRecords.measuredError!),
-                if (!c.ready)
-                  OutlinedButton(
-                    onPressed: c.busy ? null : c.retryLoad,
-                    child: const Text('측정 저장소 다시 불러오기'),
-                  ),
-                const SizedBox(height: 24),
-                Semantics(
-                  liveRegion: false,
-                  child: Wrap(
-                    spacing: 24,
-                    runSpacing: 16,
-                    children: [
-                      _Metric(
-                        '운동 시간',
-                        formatRunningDuration(c.elapsed.inSeconds),
+        body: _layout(
+          c,
+          Material(
+            elevation: 8,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+            child: SafeArea(
+              top: false,
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (c.busy) const LinearProgressIndicator(),
+                    if (_locating) const Text('현재 위치를 확인하고 있어요…'),
+                    if (_locationError != null && c.error == null)
+                      _Message(_locationError!),
+                    if (c.notice != null) _Message(c.notice!),
+                    if (c.error != null) _Message(c.error!),
+                    if (app.runningRecords.measuredError != null)
+                      _Message(app.runningRecords.measuredError!),
+                    if (!c.ready)
+                      OutlinedButton(
+                        onPressed: c.busy ? null : c.retryLoad,
+                        child: const Text('측정 저장소 다시 불러오기'),
                       ),
-                      _Metric(
-                        '거리',
-                        '${((s?.meters ?? 0) / 1000).toStringAsFixed(2)} km',
-                      ),
-                      _Metric('평균 페이스', c.paceLabel),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  s == null
-                      ? '시작하면 위치 권한과 GPS를 확인해요.'
-                      : c.running
-                      ? '측정 중'
-                      : review
-                      ? '종료 · 저장 전 확인'
-                      : '일시정지',
-                ),
-                const Text('운동 시간·평균 페이스는 일시정지를 제외한 시간 기준이에요.'),
-                if (s != null)
-                  Text(
-                    '오차·중복으로 제외한 위치 ${s.excluded}개 · 신호 단절·일시정지 구간은 직선으로 연결하지 않아요.',
-                  ),
-                const SizedBox(height: 20),
-                if (review) ...[
-                  TextField(
-                    controller: _title,
-                    key: const Key('running-title'),
-                    maxLength: 60,
-                    inputFormatters: [LengthLimitingTextInputFormatter(60)],
-                    decoration: const InputDecoration(labelText: '기록 제목'),
-                  ),
-                  FilledButton.icon(
-                    key: const Key('save-running-session'),
-                    onPressed: c.busy
-                        ? null
-                        : () async {
-                            final record = await c.save(_title.text);
-                            if (record == null) _showError(c);
-                            if (record != null && context.mounted) {
-                              context.go(
-                                '${AppRoutes.runningRecords}/${Uri.encodeComponent(record.id)}',
-                              );
-                            }
-                          },
-                    icon: const Icon(Icons.save_outlined),
-                    label: const Text('러닝 기록 저장'),
-                  ),
-                  TextButton(
-                    onPressed: c.busy ? null : c.returnToPaused,
-                    child: const Text('측정으로 돌아가기'),
-                  ),
-                ] else ...[
-                  FilledButton.icon(
-                    key: const Key('start-running-session'),
-                    onPressed: c.busy || !c.ready || c.running
-                        ? null
-                        : () async {
-                            await c.startOrResume();
-                            _showError(c);
-                          },
-                    icon: const Icon(Icons.play_arrow),
-                    label: Text(s == null ? '러닝 시작' : '측정 재개'),
-                  ),
-                  if (s != null)
-                    Wrap(
-                      spacing: 12,
-                      runSpacing: 8,
-                      children: [
-                        if (c.running)
-                          OutlinedButton(
-                            onPressed: c.busy ? null : () => c.pause(),
-                            child: const Text('일시정지'),
+                    const SizedBox(height: 8),
+                    Semantics(
+                      liveRegion: false,
+                      child: Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        spacing: 16,
+                        runSpacing: 16,
+                        children: [
+                          _Metric(
+                            '운동 시간',
+                            formatRunningDuration(c.elapsed.inSeconds),
                           ),
-                        OutlinedButton(
-                          key: const Key('finish-running-session'),
-                          onPressed: c.busy ? null : c.finish,
-                          child: const Text('측정 종료'),
-                        ),
-                      ],
+                          _Metric(
+                            '거리',
+                            '${((s?.meters ?? 0) / 1000).toStringAsFixed(2)} km',
+                          ),
+                          _Metric('평균 페이스', c.paceLabel),
+                        ],
+                      ),
                     ),
-                ],
-                if (c.hasDraft)
-                  TextButton(
-                    onPressed: c.busy ? null : () => _discard(c),
-                    child: const Text('기록 버리기'),
-                  ),
-                if (c.error != null)
-                  TextButton(
-                    onPressed: c.busy ? null : c.openSettings,
-                    child: const Text('위치 권한 설정 안내'),
-                  ),
-                const SizedBox(height: 20),
-                if (current != null && current.route.length >= 2)
-                  SizedBox(
-                    height: 300,
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(16),
-                      child: RunningRouteMap(record: current),
+                    const SizedBox(height: 12),
+                    Text(
+                      s == null
+                          ? '준비 · GPS 위치를 확인하고 시작해요.'
+                          : c.running
+                          ? '측정 중'
+                          : review
+                          ? '종료 · 저장 전 확인'
+                          : '일시정지',
                     ),
-                  ),
-                const SizedBox(height: 16),
-                TextButton(
-                  onPressed: c.busy
-                      ? null
-                      : () async {
-                          if (c.running) {
-                            await c.pause(
-                              message: '기록 목록을 열어 일시정지했어요. 돌아와 재개해주세요.',
-                            );
-                          }
-                          if (context.mounted) {
-                            context.go(AppRoutes.runningRecords);
-                          }
-                        },
-                  child: const Text('저장된 러닝 기록 · Health Connect 가져오기'),
+                    const SizedBox(height: 12),
+                    if (review) ...[
+                      TextField(
+                        controller: _title,
+                        key: const Key('running-title'),
+                        maxLength: 60,
+                        inputFormatters: [LengthLimitingTextInputFormatter(60)],
+                        decoration: const InputDecoration(labelText: '기록 제목'),
+                      ),
+                      FilledButton.icon(
+                        key: const Key('save-running-session'),
+                        onPressed: c.busy
+                            ? null
+                            : () async {
+                                final record = await c.save(_title.text);
+                                if (record == null) _showError(c);
+                                if (record != null && context.mounted) {
+                                  context.go(
+                                    '${AppRoutes.runningRecords}/${Uri.encodeComponent(record.id)}',
+                                  );
+                                }
+                              },
+                        icon: const Icon(Icons.save_outlined),
+                        label: const Text('러닝 기록 저장'),
+                      ),
+                      TextButton(
+                        onPressed: c.busy ? null : c.returnToPaused,
+                        child: const Text('측정으로 돌아가기'),
+                      ),
+                    ] else ...[
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          IconButton.filled(
+                            key: Key(
+                              c.running
+                                  ? 'pause-running-session'
+                                  : 'start-running-session',
+                            ),
+                            tooltip: c.running
+                                ? '일시정지'
+                                : s == null
+                                ? '러닝 시작'
+                                : '측정 재개',
+                            style: IconButton.styleFrom(
+                              backgroundColor: const Color(0xFFFC4C02),
+                              foregroundColor: Colors.white,
+                              fixedSize: const Size(80, 80),
+                              shape: const CircleBorder(),
+                            ),
+                            iconSize: 40,
+                            onPressed: c.busy || !c.ready || _locating
+                                ? null
+                                : () async {
+                                    if (c.running) {
+                                      await c.pause();
+                                    } else {
+                                      setState(() => _locationError = null);
+                                      await c.startOrResume();
+                                      _showError(c);
+                                    }
+                                  },
+                            icon: Icon(
+                              c.running ? Icons.pause : Icons.play_arrow,
+                            ),
+                          ),
+                          if (s != null) ...[
+                            const SizedBox(width: 24),
+                            IconButton.filled(
+                              key: const Key('finish-running-session'),
+                              tooltip: '측정 종료',
+                              style: IconButton.styleFrom(
+                                backgroundColor: const Color(0xFF202124),
+                                foregroundColor: Colors.white,
+                                fixedSize: const Size(80, 80),
+                                shape: const CircleBorder(),
+                              ),
+                              iconSize: 36,
+                              onPressed: c.busy ? null : c.finish,
+                              icon: const Icon(Icons.stop_rounded),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ],
+                    if (c.hasDraft)
+                      TextButton(
+                        onPressed: c.busy ? null : () => _discard(c),
+                        child: const Text('기록 버리기'),
+                      ),
+                    if (c.error != null || _locationError != null)
+                      TextButton(
+                        onPressed: c.busy ? null : c.openSettings,
+                        child: const Text('위치 권한 설정 안내'),
+                      ),
+                    TextButton(
+                      onPressed: c.busy
+                          ? null
+                          : () async {
+                              if (c.running) {
+                                await c.pause(
+                                  message: '기록 목록을 열어 일시정지했어요. 돌아와 재개해주세요.',
+                                );
+                              }
+                              if (context.mounted) {
+                                context.go(AppRoutes.runningRecords);
+                              }
+                            },
+                      child: const Text('저장된 러닝 기록 · Health Connect 가져오기'),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
         ),

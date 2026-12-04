@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:exercise_assist/running/running_record_controller.dart';
 import 'package:exercise_assist/running/running_record_screen.dart';
 import 'package:exercise_assist/running/running_session_controller.dart';
+import 'package:exercise_assist/running/running_session_screen.dart';
 import 'package:exercise_assist/running/run_location_source.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -23,6 +24,8 @@ class _Tiles extends TileProvider {
 }
 
 void main() {
+  setUp(() => RunningSessionScreen.tileProvider = _Tiles());
+  tearDown(() => RunningSessionScreen.tileProvider = null);
   testWidgets(
     'home start, rotation, pause, finish and save opens detail and calendar',
     (tester) async {
@@ -54,11 +57,58 @@ void main() {
       final router = await openApp(tester, app);
       await keyTap(tester, 'home-start-running');
       expect(router.routeInformationProvider.value.uri.path, '/running');
+      expect(find.byKey(const Key('running-live-map')), findsOneWidget);
+      expect(find.byKey(const Key('running-location-dot')), findsOneWidget);
+      expect(session.session, isNull);
+      final mapSize = tester.getSize(find.byKey(const Key('running-live-map')));
+      expect(mapSize.height, greaterThan(400));
+      expect(find.byTooltip('러닝 시작'), findsOneWidget);
+      expect(find.byKey(const Key('finish-running-session')), findsNothing);
       await keyTap(tester, 'start-running-session');
+      expect(find.byTooltip('일시정지'), findsOneWidget);
+      expect(find.byKey(const Key('start-running-session')), findsNothing);
+      expect(find.byTooltip('측정 종료'), findsOneWidget);
       time = base.add(const Duration(seconds: 10));
       mono = const Duration(seconds: 10);
       gps.fixes.add(RunFix(37.5002, 127, time, 4));
       await tester.pumpAndSettle();
+      final marker = tester.widget<MarkerLayer>(find.byType(MarkerLayer));
+      expect(marker.markers.single.point.latitude, 37.5002);
+      final map = tester.widget<FlutterMap>(
+        find.byKey(const Key('running-live-map')),
+      );
+      expect(
+        map.mapController!.camera.center.latitude,
+        closeTo(37.5002, .00001),
+      );
+      // The live dot follows a valid fix even below the route sampling distance.
+      time = base.add(const Duration(seconds: 11));
+      gps.fixes.add(RunFix(37.500205, 127, time, 4));
+      await tester.pumpAndSettle();
+      expect(session.session!.points.length, 2);
+      expect(
+        tester
+            .widget<MarkerLayer>(find.byType(MarkerLayer))
+            .markers
+            .single
+            .point
+            .latitude,
+        37.500205,
+      );
+      // Exploring the map stops camera following, but not the live marker.
+      final liveMap = find.byKey(const Key('running-live-map'));
+      await tester.drag(liveMap, const Offset(80, 40));
+      await tester.pumpAndSettle();
+      final explored = map.mapController!.camera.center;
+      time = base.add(const Duration(seconds: 12));
+      gps.fixes.add(RunFix(37.50021, 127, time, 4));
+      await tester.pumpAndSettle();
+      expect(map.mapController!.camera.center, explored);
+      await keyTap(tester, 'running-recenter');
+      expect(
+        map.mapController!.camera.center.latitude,
+        closeTo(37.50021, .00001),
+      );
       final id = session.session!.id;
       tester.view.physicalSize = const Size(844, 390);
       tester.platformDispatcher.textScaleFactorTestValue = 2;
@@ -66,7 +116,19 @@ void main() {
       expect(session.session!.id, id);
       expect(session.elapsed.inSeconds, 10);
       expect(tester.takeException(), isNull);
-      await tap(tester, find.text('일시정지'));
+      await keyTap(tester, 'pause-running-session');
+      expect(find.byTooltip('측정 재개'), findsOneWidget);
+      expect(find.byTooltip('일시정지'), findsNothing);
+      expect(find.byTooltip('측정 종료'), findsOneWidget);
+      expect(
+        tester
+            .widget<MarkerLayer>(find.byType(MarkerLayer))
+            .markers
+            .single
+            .point
+            .latitude,
+        37.50021,
+      );
       time = base.add(const Duration(seconds: 60));
       mono = const Duration(seconds: 60);
       expect(session.elapsed.inSeconds, 10);
@@ -113,6 +175,8 @@ void main() {
         scale: 2,
       );
       addTearDown(() => gps.fixes.close());
+      expect(find.byKey(const Key('running-live-map')), findsOneWidget);
+      expect(find.byKey(const Key('running-location-dot')), findsNothing);
       await keyTap(tester, 'start-running-session');
       expect(app.runningSession.error, contains('위치 권한'));
       expect(find.text('위치 권한을 허용해주세요.'), findsWidgets);
