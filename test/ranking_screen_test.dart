@@ -1,4 +1,7 @@
 import 'dart:async';
+import 'package:exercise_assist/members/member_store.dart';
+import 'package:exercise_assist/running/running_record_controller.dart';
+import 'support/running_test_support.dart';
 import 'dart:convert';
 
 import 'package:exercise_assist/members/member_controller.dart';
@@ -12,6 +15,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'ranking_data_test.dart' show RankingTestAdmin, RankingTestStore;
 import 'support/member_test_support.dart' hide tap, keyTap;
 import 'support/member_test_support.dart' as member_support show tap;
+
+// Keep these legacy ranking fixtures independent from imported running records.
+AppState makeRankingApp({MemberStore? store}) {
+  final running = TestRunningRecords();
+  return makeApp(
+    store: store,
+    runningRecords: RunningRecordController(running, running),
+  );
+}
 
 class DelayedRankingStore extends RankingTestStore {
   Completer<String?>? pending;
@@ -139,7 +151,7 @@ void main() {
   testWidgets(
     'personal summary is compact and precedes the podium on every page',
     (tester) async {
-      final app = makeApp();
+      final app = makeRankingApp();
       await app.members.initialize();
       await app.members.useDemo('demo-basketball');
       await openApp(tester, app, location: '/ranking');
@@ -194,7 +206,7 @@ void main() {
   testWidgets(
     'personal summary retains tied teams, mixed sources and pending guidance',
     (tester) async {
-      final store = RankingTestStore(), app = makeApp(store: store);
+      final store = RankingTestStore(), app = makeRankingApp(store: store);
       await app.members.initialize();
       await app.members.useDemo('demo-basketball');
       await replaceRecords(store, [
@@ -305,7 +317,7 @@ void main() {
   testWidgets(
     'header stays fixed while content and selection follow a drag and cancellation',
     (tester) async {
-      final app = makeApp();
+      final app = makeRankingApp();
       await app.members.initialize();
       await app.members.useDemo('demo-basketball');
       await openApp(tester, app, location: '/ranking');
@@ -353,7 +365,7 @@ void main() {
   testWidgets(
     'running controls stay still between distances and collapse only at sport boundaries',
     (tester) async {
-      final app = makeApp();
+      final app = makeRankingApp();
       await app.members.initialize();
       await app.members.useDemo('demo-running');
       await openApp(tester, app, location: '/ranking');
@@ -429,7 +441,7 @@ void main() {
   testWidgets(
     'distance indicator follows every adjacent swipe and restores a cancelled drag',
     (tester) async {
-      final app = makeApp();
+      final app = makeRankingApp();
       await app.members.initialize();
       await app.members.useDemo('demo-running');
       await openApp(tester, app, location: '/ranking');
@@ -506,7 +518,7 @@ void main() {
   testWidgets(
     'distance buttons jump content and slide the indicator for 240ms',
     (tester) async {
-      final app = makeApp();
+      final app = makeRankingApp();
       await app.members.initialize();
       await app.members.useDemo('demo-running');
       await openApp(tester, app, location: '/ranking');
@@ -538,7 +550,7 @@ void main() {
   testWidgets('sport buttons jump content and slide the indicator for 240ms', (
     tester,
   ) async {
-    final app = makeApp();
+    final app = makeRankingApp();
     await app.members.initialize();
     await app.members.useDemo('demo-basketball');
     await openApp(tester, app, location: '/ranking');
@@ -589,7 +601,7 @@ void main() {
     testWidgets(
       '${isDistance ? 'distance' : 'sport'} selection retargets smoothly and yields to a swipe',
       (tester) async {
-        final app = makeApp();
+        final app = makeRankingApp();
         await app.members.initialize();
         await app.members.useDemo('demo-running');
         await openApp(tester, app, location: '/ranking');
@@ -654,7 +666,7 @@ void main() {
       addTearDown(
         tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
       );
-      final app = makeApp();
+      final app = makeRankingApp();
       await app.members.initialize();
       await app.members.useDemo('demo-basketball');
       await openApp(tester, app, location: '/ranking');
@@ -690,7 +702,7 @@ void main() {
   testWidgets(
     'short landscape header is bounded and every selector remains reachable',
     (tester) async {
-      final app = makeApp();
+      final app = makeRankingApp();
       await app.members.initialize();
       await app.members.useDemo('demo-basketball');
       await openApp(
@@ -729,7 +741,7 @@ void main() {
   testWidgets('mouse dragging supports the same page order in web previews', (
     tester,
   ) async {
-    final app = makeApp();
+    final app = makeRankingApp();
     await app.members.initialize();
     await app.members.useDemo('demo-basketball');
     await openApp(tester, app, location: '/ranking');
@@ -751,7 +763,7 @@ void main() {
   testWidgets(
     'six pages swipe both ways, synchronize selectors and stop at each end without reads',
     (tester) async {
-      final store = DelayedRankingStore(), app = makeApp(store: store);
+      final store = DelayedRankingStore(), app = makeRankingApp(store: store);
       await app.members.initialize();
       await app.members.useDemo('demo-basketball');
       await openApp(tester, app, location: '/ranking');
@@ -777,7 +789,7 @@ void main() {
   testWidgets(
     'direct selection skips pages and running remembers its last distance',
     (tester) async {
-      final app = makeApp();
+      final app = makeRankingApp();
       await app.members.initialize();
       await app.members.useDemo('demo-basketball');
       await openApp(tester, app, location: '/ranking');
@@ -806,7 +818,7 @@ void main() {
   testWidgets(
     'each page restores its vertical position and account changes reset page storage',
     (tester) async {
-      final app = makeApp();
+      final app = makeRankingApp();
       await app.members.initialize();
       await app.members.useDemo('demo-basketball');
       await openApp(tester, app, location: '/ranking');
@@ -844,7 +856,7 @@ void main() {
   testWidgets(
     'empty pages still swipe and pending team guidance is preserved',
     (tester) async {
-      final store = RankingTestStore(), app = makeApp(store: store);
+      final store = RankingTestStore(), app = makeRankingApp(store: store);
       await app.members.initialize();
       await app.members.useDemo('demo-basketball');
       await replaceRecords(store, []);
@@ -875,7 +887,7 @@ void main() {
   testWidgets(
     'podium cards have equal sizes, multiline details and separate remainder',
     (tester) async {
-      final app = makeApp();
+      final app = makeRankingApp();
       await app.members.initialize();
       await app.members.useDemo('demo-running');
       await openApp(tester, app, location: '/ranking');
@@ -926,6 +938,8 @@ void main() {
           expect(find.byKey(Key('ranking-row-${row.entry.id}')), findsNothing);
         }
         await keyTap(tester, 'ranking-row-${rows[3].entry.id}');
+        expect(find.byType(AlertDialog), findsOneWidget);
+        await tap(tester, find.text('닫기'));
         expect(find.text('나머지 순위'), findsNothing);
         expect(
           find.text(switch (sport) {
@@ -946,7 +960,7 @@ void main() {
   testWidgets(
     'all top three places include every tied team and hide empty remainder',
     (tester) async {
-      final store = RankingTestStore(), app = makeApp(store: store);
+      final store = RankingTestStore(), app = makeRankingApp(store: store);
       await app.members.initialize();
       await app.members.useDemo('demo-basketball');
       List<SportRankingEntry> tied(int count) => [
@@ -1009,7 +1023,7 @@ void main() {
   testWidgets(
     'running ties resolve consistently in podium, remainder and personal summary',
     (tester) async {
-      final store = RankingTestStore(), app = makeApp(store: store);
+      final store = RankingTestStore(), app = makeRankingApp(store: store);
       await app.members.initialize();
       await app.members.useDemo('demo-running');
       await replaceRecords(store, [
@@ -1050,7 +1064,7 @@ void main() {
     testWidgets(
       '${sport.name} includes joint third places on narrow screens and rotation',
       (tester) async {
-        final store = RankingTestStore(), app = makeApp(store: store);
+        final store = RankingTestStore(), app = makeRankingApp(store: store);
         await app.members.initialize();
         await app.members.useDemo('demo-basketball');
         final records = [
@@ -1205,7 +1219,7 @@ void main() {
   testWidgets(
     'sport tabs, all four distances, rules and linked personal rankings',
     (tester) async {
-      final app = makeApp();
+      final app = makeRankingApp();
       await app.members.initialize();
       await app.members.useDemo('demo-basketball');
       await openApp(tester, app, location: '/ranking');
@@ -1279,6 +1293,8 @@ void main() {
           );
         }
         await keyTap(tester, 'ranking-row-${mine.id}');
+        expect(find.byType(AlertDialog), findsOneWidget);
+        await tap(tester, find.text('닫기'));
         final row = find.byKey(Key('ranking-row-${mine.id}'));
         expect(
           find.descendant(
@@ -1310,7 +1326,7 @@ void main() {
     'read failure retains rows and retry recovers; loading prevents duplicate reads',
     (tester) async {
       final store = DelayedRankingStore();
-      final actual = makeApp(store: store);
+      final actual = makeRankingApp(store: store);
       await actual.members.initialize();
       await actual.members.useDemo('demo-basketball');
       await openApp(tester, actual, location: '/ranking');
@@ -1343,7 +1359,7 @@ void main() {
     tester,
   ) async {
     final store = RankingTestStore();
-    final actual = makeApp(store: store);
+    final actual = makeRankingApp(store: store);
     await actual.members.initialize();
     await actual.members.useDemo('demo-basketball');
     await replaceRecords(store, []);
@@ -1360,7 +1376,7 @@ void main() {
   testWidgets(
     'account switching never reuses another account personal ranking',
     (tester) async {
-      final app = makeApp();
+      final app = makeRankingApp();
       await app.members.initialize();
       await app.members.useDemo('demo-basketball');
       await openApp(tester, app, location: '/ranking');
@@ -1391,7 +1407,7 @@ void main() {
     testWidgets('large text dark layout, long names and rotation at $size', (
       tester,
     ) async {
-      final store = RankingTestStore(), app = makeApp(store: store);
+      final store = RankingTestStore(), app = makeRankingApp(store: store);
       await app.members.initialize();
       await app.members.useDemo('demo-basketball');
       app.toggleTheme();

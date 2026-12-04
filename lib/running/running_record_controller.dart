@@ -90,7 +90,7 @@ class RunningRecordController extends ChangeNotifier {
     return await _run<bool>((owner, generation) async {
           final available = await service.availability();
           if (!_current(generation)) return false;
-          if (available != RunningAvailability.available)
+          if (available != RunningAvailability.available) {
             throw RunningFailure(
               available == RunningAvailability.updateRequired
                   ? 'Health Connect를 설치하거나 업데이트해주세요.'
@@ -99,13 +99,15 @@ class RunningRecordController extends ChangeNotifier {
                   ? 'update'
                   : 'unsupported',
             );
+          }
           final granted = await service.requestReadPermission();
           if (!_current(generation)) return false;
-          if (!granted)
+          if (!granted) {
             throw const RunningFailure(
               '운동과 거리 읽기 권한이 필요해요. 설정에서 허용한 뒤 다시 시도해주세요.',
               code: 'permission',
             );
+          }
           final found = await service.candidates();
           if (!_current(generation)) return false;
           candidates = found.where((r) => r.validSummary).toList();

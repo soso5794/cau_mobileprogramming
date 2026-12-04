@@ -1,3 +1,4 @@
+import '../league/league_screens.dart';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -38,11 +39,7 @@ class _MateMatchingScreenState extends State<MateMatchingScreen> {
         : (sports.isEmpty ? '' : sports.first);
     final suggestions = selected.isEmpty
         ? const <_MateSuggestion>[]
-        : _buildSuggestions(
-            profile,
-            app.members.matchingProfiles,
-            selected,
-          );
+        : _buildSuggestions(profile, app.members.matchingProfiles, selected);
     final scheme = Theme.of(context).colorScheme;
 
     return Scaffold(
@@ -89,7 +86,11 @@ class _MateMatchingScreenState extends State<MateMatchingScreen> {
                   ChoiceChip(
                     label: Text(sport),
                     selected: sport == selected,
-                    onSelected: (_) => setState(() { _sport = sport; _aiSummary = null; _aiError = null; }),
+                    onSelected: (_) => setState(() {
+                      _sport = sport;
+                      _aiSummary = null;
+                      _aiError = null;
+                    }),
                   ),
               ],
             ),
@@ -116,22 +117,44 @@ class _MateMatchingScreenState extends State<MateMatchingScreen> {
                   ? null
                   : () => _analyzeMatches(app, profile, selected, suggestions),
               icon: _aiAnalyzing
-                  ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
                   : const Icon(Icons.auto_awesome),
-              label: Text(_aiAnalyzing ? 'AI가 메이트를 분석하고 있어요...' : (app.usesLocalAi ? '실제 AI 분석은 서버 모드에서 사용' : 'AI로 메이트 추천 분석')),
+              label: Text(
+                _aiAnalyzing
+                    ? 'AI가 메이트를 분석하고 있어요...'
+                    : (app.usesLocalAi
+                          ? '실제 AI 분석은 서버 모드에서 사용'
+                          : 'AI로 메이트 추천 분석'),
+              ),
             ),
             if (_aiError != null)
-              Padding(padding: const EdgeInsets.only(top: 8), child: Text(_aiError!, style: TextStyle(color: scheme.error, fontSize: 12))),
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(
+                  _aiError!,
+                  style: TextStyle(color: scheme.error, fontSize: 12),
+                ),
+              ),
             if (_aiSummary != null)
               Card(
                 color: scheme.primaryContainer.withAlpha(100),
                 child: Padding(
                   padding: const EdgeInsets.all(14),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    const Text('AI 매칭 분석', style: TextStyle(fontWeight: FontWeight.w800)),
-                    const SizedBox(height: 5),
-                    Text(_aiSummary!, style: const TextStyle(height: 1.4)),
-                  ]),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'AI 매칭 분석',
+                        style: TextStyle(fontWeight: FontWeight.w800),
+                      ),
+                      const SizedBox(height: 5),
+                      Text(_aiSummary!, style: const TextStyle(height: 1.4)),
+                    ],
+                  ),
                 ),
               ),
             const SizedBox(height: 18),
@@ -159,19 +182,14 @@ class _MateMatchingScreenState extends State<MateMatchingScreen> {
               const Card(
                 child: Padding(
                   padding: EdgeInsets.all(20),
-                  child: Text(
-                    '조건에 맞는 다른 회원이 아직 없어요. 관심 종목이나 운동 프로필을 확인해 주세요.',
-                  ),
+                  child: Text('조건에 맞는 다른 회원이 아직 없어요. 관심 종목이나 운동 프로필을 확인해 주세요.'),
                 ),
               ),
             for (final suggestion in suggestions)
               _SuggestionCard(
                 suggestion: suggestion,
-                onOpenMember: () => _showMemberDetails(
-                  context,
-                  suggestion.member,
-                  selected,
-                ),
+                onOpenMember: () =>
+                    _showMemberDetails(context, suggestion.member, selected),
               ),
           ],
           const SizedBox(height: 12),
@@ -351,6 +369,19 @@ $payload''';
                     : '등록된 자기소개가 없어요.',
               ),
               const SizedBox(height: 16),
+              OutlinedButton.icon(
+                onPressed: () {
+                  Navigator.pop(sheetContext);
+                  editLeague(
+                    context,
+                    'meeting',
+                    recipient: member.id,
+                    sport: sport,
+                  );
+                },
+                icon: const Icon(Icons.event_available),
+                label: const Text('운동 약속 제안 · 이 기기'),
+              ),
               FilledButton.icon(
                 onPressed: () async {
                   final text =
@@ -416,9 +447,9 @@ class _MyMatchCriteria extends StatelessWidget {
         children: [
           Text(
             '내 매칭 기준',
-            style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w800,
-                ),
+            style: Theme.of(
+              context,
+            ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 9),
           Wrap(
@@ -432,10 +463,7 @@ class _MyMatchCriteria extends StatelessWidget {
                   materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   backgroundColor: scheme.surface.withAlpha(220),
                   side: BorderSide(color: scheme.outlineVariant),
-                  labelStyle: TextStyle(
-                    color: scheme.onSurface,
-                    fontSize: 12,
-                  ),
+                  labelStyle: TextStyle(color: scheme.onSurface, fontSize: 12),
                 ),
             ],
           ),
@@ -489,10 +517,7 @@ List<_MateSuggestion> _buildSuggestions(
 }
 
 class _SuggestionCard extends StatelessWidget {
-  const _SuggestionCard({
-    required this.suggestion,
-    required this.onOpenMember,
-  });
+  const _SuggestionCard({required this.suggestion, required this.onOpenMember});
 
   final _MateSuggestion suggestion;
   final VoidCallback onOpenMember;

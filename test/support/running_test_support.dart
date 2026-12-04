@@ -50,8 +50,9 @@ class TestRunningRecords implements RunningRecordService, RunningRecordStore {
   Future<void> importRecord(String owner, String id) async {
     if (delayed != null) await delayed!.future;
     if (owner != scope) throw const RunningFailure('계정이 바뀌었어요.');
-    if (!routeGranted)
+    if (!routeGranted) {
       throw const RunningFailure('GPS 경로 접근을 허용하지 않아 저장하지 않았어요.');
+    }
     if (failSave) throw const RunningFailure('기록을 저장하지 못했어요.');
     final r = available.firstWhere((r) => r.id == id);
     if (!r.validRoute) throw const RunningFailure('GPS 경로가 없어요.');

@@ -1,3 +1,4 @@
+import 'league/local_league.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:go_router/go_router.dart';
@@ -30,11 +31,17 @@ Future<void> main() async {
           adminGateway: LocalAdminGateway(),
         );
   final app = AppState(
+    league: LocalLeague(
+      store: PreferencesMemberStore(
+        storageKey: 'exercise_assist_device_league_v1',
+      ),
+    ),
     members: MemberController(repository),
     notifications: NotificationCenter(
       store: PreferencesMemberStore(storageKey: 'exercise_assist_inbox_v1'),
     ),
   );
+  await app.league.restore();
   await app.notifications.restore();
   await app.members.initialize();
   if (!useServer) {

@@ -1,3 +1,4 @@
+import '../league/league_screens.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -62,14 +63,16 @@ class _WorkoutCalendarState extends State<WorkoutCalendar> {
       '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
   @override
   Widget build(BuildContext context) {
-    final vm = context.watch<AppState>().members;
+    final app = context.watch<AppState>();
+    final vm = app.members;
+    final allEvents = app.calendarEvents;
     final p = vm.profile;
     if (p == null) return const SizedBox.shrink();
     final scheme = Theme.of(context).colorScheme;
     final count = DateTime(month.year, month.month + 1, 0).day;
     final offset = month.weekday % 7;
     final cells = ((count + offset) / 7).ceil() * 7;
-    final events = p.events.where((e) => e.occursOn(selected)).toList()
+    final events = allEvents.where((e) => e.occursOn(selected)).toList()
       ..sort((a, b) => a.start.compareTo(b.start));
     return SectionCard(
       child: Column(
@@ -85,6 +88,22 @@ class _WorkoutCalendarState extends State<WorkoutCalendar> {
                       ? '개인·모집 일정 · DEMO 서버 작업 공간'
                       : '개인·모집 일정 · 공용 서버에 저장')
                 : '개인·모집 일정 · 이 기기에 저장',
+          ),
+          const Text(
+            '대회·약속·러닝 연결 기록은 이 기기에 저장됩니다.',
+            style: TextStyle(fontSize: 12),
+          ),
+          Wrap(
+            children: [
+              TextButton(
+                onPressed: () => openLeague(context, kind: 'meetings'),
+                child: const Text('운동 약속'),
+              ),
+              TextButton(
+                onPressed: () => openLeague(context, kind: 'activity'),
+                child: const Text('내 운동 이력'),
+              ),
+            ],
           ),
           Row(
             children: [
@@ -132,7 +151,7 @@ class _WorkoutCalendarState extends State<WorkoutCalendar> {
               if (day < 1 || day > count) return const SizedBox.shrink();
               final date = DateTime(month.year, month.month, day);
               final active = date == selected;
-              final hasEvents = p.events.any((e) => e.occursOn(date));
+              final hasEvents = allEvents.any((e) => e.occursOn(date));
               final today = DateUtils.isSameDay(date, DateTime.now());
               return Semantics(
                 label: '${month.month}월 $day일${hasEvents ? ', 일정 있음' : ''}',
@@ -217,7 +236,7 @@ class _WorkoutCalendarState extends State<WorkoutCalendar> {
                         style: TextStyle(fontWeight: FontWeight.bold),
                       ),
                     if (e.notes.isNotEmpty) Text(e.notes),
-                    if (p.events.any(e.overlaps))
+                    if (allEvents.any(e.overlaps))
                       Text(
                         '같은 시간에 겹치는 일정이 있어요. 참가할 모임을 확인해주세요.',
                         style: TextStyle(color: scheme.error),
@@ -235,12 +254,18 @@ class _WorkoutCalendarState extends State<WorkoutCalendar> {
                         FilterChip(
                           label: Text(e.completed ? '운동 완료' : '예정'),
                           selected: e.completed,
-                          onSelected: vm.busy
+                          onSelected:
+                              vm.busy ||
+                                  app.league.busy ||
+                                  e.id.startsWith('running-') ||
+                                  e.id.startsWith('league-g-')
                               ? null
-                              : (v) => vm.saveEvent(
-                                  e.withCompleted(v),
-                                  ownerId: p.id,
-                                ),
+                              : (v) => e.id.startsWith('league-')
+                                    ? app.league.complete(e.id, v)
+                                    : vm.saveEvent(
+                                        e.withCompleted(v),
+                                        ownerId: p.id,
+                                      ),
                         ),
                         if (e.recruitmentId != null)
                           TextButton.icon(
@@ -251,13 +276,29 @@ class _WorkoutCalendarState extends State<WorkoutCalendar> {
                             icon: const Icon(Icons.groups_outlined),
                             label: const Text('모집 상세'),
                           ),
-                        if (!e.isRecruitment)
+                        if (e.id.startsWith('running-'))
+                          TextButton(
+                            onPressed: () => context.push(
+                              '/me/running-records/${Uri.encodeComponent(e.id.substring(8))}',
+                            ),
+                            child: const Text('러닝 상세'),
+                          ),
+                        if (e.id.startsWith('league-'))
+                          TextButton(
+                            onPressed: () => openLinkedEvent(context, e.id),
+                            child: const Text('연결 상세'),
+                          ),
+                        if (!e.isRecruitment &&
+                            !e.id.startsWith('league-') &&
+                            !e.id.startsWith('running-'))
                           IconButton(
                             tooltip: '일정 수정',
                             onPressed: vm.busy ? null : () => edit(e),
                             icon: const Icon(Icons.edit_outlined),
                           ),
-                        if (!e.isRecruitment)
+                        if (!e.isRecruitment &&
+                            !e.id.startsWith('league-') &&
+                            !e.id.startsWith('running-'))
                           IconButton(
                             tooltip: '일정 삭제',
                             onPressed: vm.busy ? null : () => remove(e),

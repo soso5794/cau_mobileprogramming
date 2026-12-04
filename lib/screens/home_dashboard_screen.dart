@@ -22,7 +22,10 @@ class HomeDashboardScreen extends StatelessWidget {
     final app = context.watch<AppState>();
     final profile = app.members.profile;
     final scheme = Theme.of(context).colorScheme;
-    final events = upcomingEvents(profile?.events ?? [], DateTime.now());
+    final events = upcomingEvents(
+      context.watch<AppState>().calendarEvents,
+      DateTime.now(),
+    );
     final posts = recommendedRecruitments(
       app.selectedSports,
       profile?.favorites ?? {},

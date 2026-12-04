@@ -18,12 +18,13 @@ class RunningRecordScreen extends StatelessWidget {
     RunningRecordController controller,
   ) async {
     final ok = await controller.findCandidates();
-    if (ok && context.mounted)
+    if (ok && context.mounted) {
       await Navigator.of(context).push<void>(
         MaterialPageRoute(
           builder: (_) => _ImportScreen(controller: controller),
         ),
       );
+    }
   }
 
   @override
@@ -114,10 +115,11 @@ class _ImportScreenState extends State<_ImportScreen> {
     return AnimatedBuilder(
       animation: c,
       builder: (context, _) {
-        if (c.scope != scope)
+        if (c.scope != scope) {
           return const Scaffold(
             body: Center(child: Text('계정이 바뀌었어요. 기록 화면을 다시 열어주세요.')),
           );
+        }
         return Scaffold(
           appBar: AppBar(title: const Text('기록 가져오기')),
           body: ListView(
@@ -164,8 +166,9 @@ class _ImportScreenState extends State<_ImportScreen> {
                       ? null
                       : () async {
                           final ok = await c.importRecord(r.id);
-                          if (mounted && c.scope == scope)
+                          if (mounted && c.scope == scope) {
                             setState(() => message = ok ? '기록을 저장했어요.' : null);
+                          }
                         },
                 ),
             ],
@@ -212,10 +215,11 @@ class _RunningRecordDetailScreenState extends State<RunningRecordDetailScreen> {
     body: FutureBuilder<RunningRecord?>(
       future: record,
       builder: (context, snap) {
-        if (snap.connectionState != ConnectionState.done)
+        if (snap.connectionState != ConnectionState.done) {
           return const Center(child: CircularProgressIndicator());
+        }
         final r = snap.data;
-        if (r == null)
+        if (r == null) {
           return Center(
             child: Padding(
               padding: const EdgeInsets.all(24),
@@ -232,6 +236,7 @@ class _RunningRecordDetailScreenState extends State<RunningRecordDetailScreen> {
               ),
             ),
           );
+        }
         return ListView(
           padding: const EdgeInsets.all(20),
           children: [
@@ -373,10 +378,11 @@ class _RouteMapState extends State<_RouteMap> {
               urlTemplate: mapTileUrl,
               userAgentPackageName: 'com.exerciseassist.team',
               errorTileCallback: (_, _, _) {
-                if (!failed)
+                if (!failed) {
                   WidgetsBinding.instance.addPostFrameCallback((_) {
                     if (mounted && !failed) setState(() => failed = true);
                   });
+                }
               },
             ),
             PolylineLayer(

@@ -170,7 +170,7 @@ void main() {
       messenger.setMockMethodCallHandler(AndroidRunningRecords.channel, (
         call,
       ) async {
-        if (call.method == 'list')
+        if (call.method == 'list') {
           return [
             null,
             {'id': 'broken'},
@@ -184,8 +184,10 @@ void main() {
               'meters': 10.0,
             },
           ];
-        if (call.method == 'import')
+        }
+        if (call.method == 'import') {
           throw PlatformException(code: 'no_route', message: 'GPS 경로가 없어요.');
+        }
         return null;
       });
       addTearDown(() {

@@ -1,3 +1,4 @@
+import '../league/league_screens.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -78,6 +79,11 @@ class _AdminScreenState extends State<AdminScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          FilledButton.icon(
+            onPressed: () => openLeague(context),
+            icon: const Icon(Icons.emoji_events_outlined),
+            label: const Text('기기 대회·경기 결과 확정'),
+          ),
           MemberHeading(
             '운영자 대시보드',
             vm.sharedMode
@@ -95,7 +101,7 @@ class _AdminScreenState extends State<AdminScreen> {
           ),
           const SizedBox(height: 12),
           const Text(
-            '운영자 저장 작업은 서버 인증 후 반영됩니다. 랭킹은 수동 관리 데이터이며, 모집글 등록이 실제 참가 신청이나 예약을 생성하지는 않습니다.',
+            '회원·모집 관리는 현재 로그인 모드를 따릅니다. 대회·경기 결과와 종목별 랭킹은 이 기기에 저장됩니다. 모집 등록은 장소 예약을 생성하지 않습니다.',
           ),
           const SizedBox(height: 16),
           Wrap(
@@ -127,17 +133,18 @@ class _AdminScreenState extends State<AdminScreen> {
               section == 0 ? _memberCard(p) : _eventsCard(p),
           ],
           if (section == 2) ...[
-            FilledButton.tonalIcon(
-              key: const Key('admin-sport-rankings'),
-              onPressed: vm.busy
-                  ? null
-                  : () => showDialog<void>(
-                      context: context,
-                      builder: (_) => const SportRankingManager(),
-                    ),
-              icon: const Icon(Icons.emoji_events_outlined),
-              label: const Text('종목별 성적 관리'),
-            ),
+            if (!vm.sharedMode)
+              FilledButton.tonalIcon(
+                key: const Key('admin-sport-rankings'),
+                onPressed: vm.busy
+                    ? null
+                    : () => showDialog<void>(
+                        context: context,
+                        builder: (_) => const SportRankingManager(),
+                      ),
+                icon: const Icon(Icons.emoji_events_outlined),
+                label: const Text('기존 기기 성적 관리'),
+              ),
             const SizedBox(height: 16),
             const Text(
               '기존 주간 활동 랭킹',

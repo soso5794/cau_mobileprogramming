@@ -66,8 +66,9 @@ class RunningRecord {
           p.longitude.abs() > 180 ||
           p.time.isBefore(start) ||
           p.time.isAfter(end) ||
-          (i > 0 && !p.time.isAfter(route[i - 1].time)))
+          (i > 0 && !p.time.isAfter(route[i - 1].time))) {
         return false;
+      }
     }
     return route.any(
       (p) =>
