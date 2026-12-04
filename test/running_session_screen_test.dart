@@ -62,6 +62,7 @@ void main() {
       expect(session.session, isNull);
       final mapSize = tester.getSize(find.byKey(const Key('running-live-map')));
       expect(mapSize.height, greaterThan(400));
+      expect(find.byKey(const Key('running-compass')), findsOneWidget);
       expect(find.byTooltip('러닝 시작'), findsOneWidget);
       expect(find.byKey(const Key('finish-running-session')), findsNothing);
       await keyTap(tester, 'start-running-session');
@@ -101,7 +102,7 @@ void main() {
       await tester.pumpAndSettle();
       final explored = map.mapController!.camera.center;
       time = base.add(const Duration(seconds: 12));
-      gps.fixes.add(RunFix(37.50021, 127, time, 4));
+      gps.fixes.add(RunFix(37.50021, 127, time, 4, heading: 90, speed: 2));
       await tester.pumpAndSettle();
       expect(map.mapController!.camera.center, explored);
       await keyTap(tester, 'running-recenter');
@@ -109,12 +110,16 @@ void main() {
         map.mapController!.camera.center.latitude,
         closeTo(37.50021, .00001),
       );
+      expect(map.mapController!.camera.rotation % 360, closeTo(270, .01));
+      await keyTap(tester, 'running-compass');
+      expect(map.mapController!.camera.rotation % 360, closeTo(0, .01));
       final id = session.session!.id;
       tester.view.physicalSize = const Size(844, 390);
       tester.platformDispatcher.textScaleFactorTestValue = 2;
       await tester.pumpAndSettle();
       expect(session.session!.id, id);
       expect(session.elapsed.inSeconds, 10);
+      expect(find.byTooltip('정북 고정 · 진행 방향으로 전환'), findsOneWidget);
       expect(tester.takeException(), isNull);
       await keyTap(tester, 'pause-running-session');
       expect(find.byTooltip('측정 재개'), findsOneWidget);

@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/widgets.dart';
 import 'package:geolocator/geolocator.dart';
 import 'run_location_source.dart';
+import 'run_direction.dart';
 import 'running_record.dart';
 import 'running_record_controller.dart';
 
@@ -165,6 +166,8 @@ class RunningSessionController extends ChangeNotifier {
   final Stopwatch _watch = Stopwatch();
   late final Duration Function() ticks;
   RunSession? session;
+  final _direction = RunDirection();
+  double? get heading => _direction.degrees;
   String? error, notice;
   bool busy = false, ready = false, _disposed = false;
   bool _foreground = true;
@@ -202,6 +205,7 @@ class RunningSessionController extends ChangeNotifier {
     _freeze();
     final previous = session;
     session = null;
+    _direction.reset();
     ready = false;
     busy = true;
     error = null;
@@ -275,6 +279,7 @@ class RunningSessionController extends ChangeNotifier {
       s.end = null;
       s.breakRoute = true;
       s.accept(first, now());
+      _direction.start(first);
       s.phase = RunPhase.running;
       _startedAt = ticks();
       _lastSignal = now();
@@ -298,6 +303,7 @@ class RunningSessionController extends ChangeNotifier {
           final accepted = s.accept(fix, now());
           if (RunSession.usable(fix, now()) && s.anchor?.time == fix.time) {
             _lastSignal = now();
+            _direction.update(fix);
           }
           if (accepted || !RunSession.usable(fix, now())) {
             notice = accepted
@@ -436,6 +442,7 @@ class RunningSessionController extends ChangeNotifier {
     busy = false;
     if (ok) {
       session = null;
+      _direction.reset();
       notice = null;
     } else {
       error = '저장하지 못했어요. 기록은 남아 있어요. 다시 저장해주세요.';
@@ -464,6 +471,7 @@ class RunningSessionController extends ChangeNotifier {
     busy = false;
     if (ok) {
       session = null;
+      _direction.reset();
       error = null;
       notice = null;
     } else {

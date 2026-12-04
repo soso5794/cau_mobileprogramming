@@ -79,6 +79,29 @@ void main() {
     },
   );
   test(
+    'only accepted fixes change course; pause retains course and discard resets it',
+    () async {
+      await c.startOrResume();
+      expect(c.heading, isNull);
+      await move(5, 37.5001);
+      expect(c.heading, closeTo(0, .01));
+      time = base.add(const Duration(seconds: 6));
+      gps.fixes.add(RunFix(37.50011, 127, time, 4, heading: 90, speed: 2));
+      expect(c.heading, 90);
+      time = base.add(const Duration(seconds: 7));
+      gps.fixes.add(RunFix(37.50012, 127, time, 100, heading: 180, speed: 2));
+      expect(c.heading, 90);
+      gps.fixes.add(RunFix(38, 127, time, 4, heading: 180, speed: 2));
+      expect(c.heading, 90);
+      await c.pause();
+      time = base.add(const Duration(seconds: 8));
+      gps.fixes.add(RunFix(37.50012, 127, time, 4, heading: 180, speed: 2));
+      expect(c.heading, 90);
+      await c.discard();
+      expect(c.heading, isNull);
+    },
+  );
+  test(
     'permission denial never creates a running session and retry works',
     () async {
       gps.denied = true;

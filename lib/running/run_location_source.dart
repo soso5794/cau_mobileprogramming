@@ -4,8 +4,16 @@ import 'package:geolocator/geolocator.dart';
 import 'running_record.dart';
 
 class RunFix {
-  const RunFix(this.latitude, this.longitude, this.time, this.accuracy);
+  const RunFix(
+    this.latitude,
+    this.longitude,
+    this.time,
+    this.accuracy, {
+    this.heading,
+    this.speed,
+  });
   final double latitude, longitude, accuracy;
+  final double? heading, speed;
   final DateTime time;
 }
 
@@ -16,8 +24,21 @@ abstract interface class RunLocationSource {
 }
 
 class GeolocatorRunLocationSource implements RunLocationSource {
-  RunFix _fix(Position p) =>
-      RunFix(p.latitude, p.longitude, p.timestamp, p.accuracy);
+  RunFix _fix(Position p) => RunFix(
+    p.latitude,
+    p.longitude,
+    p.timestamp,
+    p.accuracy,
+    heading:
+        p.hasHeading &&
+            (!p.hasHeadingAccuracy ||
+                (p.headingAccuracy.isFinite &&
+                    p.headingAccuracy >= 0 &&
+                    p.headingAccuracy <= 45))
+        ? p.heading
+        : null,
+    speed: p.hasSpeed ? p.speed : null,
+  );
   LocationSettings get _settings => const LocationSettings(
     accuracy: LocationAccuracy.best,
     distanceFilter: 0,

@@ -25,6 +25,7 @@ class _RunningSessionScreenState extends State<RunningSessionScreen>
   RunningSessionController? _controller;
   RunFix? _preview;
   bool _locating = false;
+  bool _northUp = false;
   String? _locationError;
   @override
   void initState() {
@@ -89,6 +90,9 @@ class _RunningSessionScreenState extends State<RunningSessionScreen>
         : LatLng(last.latitude, last.longitude);
     final map = RunningSessionMap(
       position: position,
+      heading: c.heading,
+      northUp: _northUp,
+      onToggleOrientation: () => setState(() => _northUp = !_northUp),
       points: s?.points ?? const [],
       live:
           c.running ||
@@ -147,6 +151,10 @@ class _RunningSessionScreenState extends State<RunningSessionScreen>
               const SizedBox(height: 12),
               const Text(
                 '운동 시간·평균 페이스는 일시정지를 제외한 시간 기준이에요. 신호 단절·일시정지 구간은 직선으로 연결하지 않아요. 회색 점은 마지막으로 확인한 위치예요.',
+              ),
+              const SizedBox(height: 12),
+              const Text(
+                '나침반 버튼으로 진행 방향·정북 고정을 전환해요. 이동 방향을 확인하기 전에는 북쪽을 위로 표시해요. 지도를 직접 조작하면 마지막 조작 후 5초 뒤 내 위치로 복귀해요.',
               ),
               if (c.session != null)
                 Text('오차·중복으로 제외한 위치 ${c.session!.excluded}개'),
