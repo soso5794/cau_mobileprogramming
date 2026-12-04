@@ -23,6 +23,7 @@ abstract final class AppRoutes {
   static const map = '/map';
   static const ranking = '/ranking';
   static const me = '/me';
+  static const runningRecords = '/me/running-records';
 
   // 기존 기능 경로는 하위 페이지로 유지한다.
   static const plan = '/plan';
@@ -107,6 +108,7 @@ abstract final class AppRoutes {
       map,
       ranking,
       me,
+      runningRecords,
       plan,
       analysis,
       ai,
@@ -122,6 +124,7 @@ abstract final class AppRoutes {
       applications,
     ];
     if (staticPaths.contains(uri.path) ||
+        RegExp(r'^/me/running-records/[^/]+$').hasMatch(uri.path) ||
         RegExp(r'^/sports/[^/]+/(locations|setup)$').hasMatch(uri.path) ||
         RegExp(
           r'^/community/(posts/[^/]+|[^/]+(?:/create)?)$',

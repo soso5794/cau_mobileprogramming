@@ -31,7 +31,7 @@ class PersonalRankingSummary extends StatelessWidget {
         ? '예시 · 운영자 입력'
         : entries.every((e) => e.isDemo)
         ? '예시'
-        : '운영자 입력';
+        : '기기 기록';
     return Container(
       key: const Key('ranking-mine-summary'),
       constraints: const BoxConstraints(minHeight: 56),
@@ -78,7 +78,7 @@ class PersonalRankingSummary extends StatelessWidget {
               if (mine.isNotEmpty || i > 0) const SizedBox(height: 6),
               Tooltip(
                 message:
-                    '${pending[i].name} · ${pending[i].detailLabel} · ${pending[i].isDemo ? '예시' : '운영자 입력'}',
+                    '${pending[i].name} · ${pending[i].detailLabel} · ${pending[i].isDemo ? '예시' : '기기 기록'}',
                 child: Text(
                   '${pending[i].name} · 집계 대기\n${sport == RankingSport.basketball ? '최소 5경기부터 순위에 포함돼요.' : '첫 경기 성적이 등록되면 표시돼요.'}',
                   style: const TextStyle(fontSize: 13),
@@ -115,14 +115,14 @@ class _PersonalRankingLine extends StatelessWidget {
         TextSpan(text: entry.valueLabel),
         TextSpan(
           text:
-              ' · $detail${showSource ? ' · ${entry.isDemo ? '예시' : '운영자 입력'}' : ''}',
+              ' · $detail${showSource ? ' · ${entry.isDemo ? '예시' : '기기 기록'}' : ''}',
           style: const TextStyle(fontSize: 12, fontWeight: FontWeight.normal),
         ),
       ],
     );
     return Tooltip(
       message:
-          '$name · ${entry.valueLabel} · ${entry.detailLabel}$pace · ${entry.isDemo ? '예시' : '운영자 입력'}',
+          '$name · ${entry.valueLabel} · ${entry.detailLabel}$pace · ${entry.isDemo ? '예시' : '기기 기록'}',
       child: LayoutBuilder(
         builder: (context, constraints) {
           double textWidth(InlineSpan text) {
@@ -165,7 +165,13 @@ class _PersonalRankingLine extends StatelessWidget {
 }
 
 class RankingPodium extends StatelessWidget {
-  const RankingPodium({super.key, required this.rows, this.accountId});
+  const RankingPodium({
+    super.key,
+    required this.rows,
+    this.accountId,
+    this.onOpen,
+  });
+  final void Function(SportRankingEntry)? onOpen;
   final List<RankedSportEntry> rows;
   final String? accountId;
   @override
@@ -189,9 +195,12 @@ class RankingPodium extends StatelessWidget {
             for (final row in ordered)
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
-                child: _PodiumCard(
-                  row: row,
-                  mine: row.entry.belongsTo(accountId),
+                child: InkWell(
+                  onTap: onOpen == null ? null : () => onOpen!(row.entry),
+                  child: _PodiumCard(
+                    row: row,
+                    mine: row.entry.belongsTo(accountId),
+                  ),
                 ),
               ),
           ],
@@ -205,9 +214,12 @@ class RankingPodium extends StatelessWidget {
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 3),
-                  child: _PodiumCard(
-                    row: row,
-                    mine: row.entry.belongsTo(accountId),
+                  child: InkWell(
+                    onTap: onOpen == null ? null : () => onOpen!(row.entry),
+                    child: _PodiumCard(
+                      row: row,
+                      mine: row.entry.belongsTo(accountId),
+                    ),
                   ),
                 ),
               ),
@@ -292,7 +304,7 @@ class _PodiumCard extends StatelessWidget {
             ),
           ],
           Text(
-            row.entry.isDemo ? '예시' : '운영자 입력',
+            row.entry.isDemo ? '예시' : '기기 기록',
             style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
           ),
         ],
@@ -327,7 +339,7 @@ class SportRankingRow extends StatelessWidget {
               ),
               const SizedBox(height: 4),
               Text(
-                '${row.entry.sport == RankingSport.running ? row.entry.averagePaceLabel : row.entry.detailLabel} · ${row.entry.isDemo ? '예시' : '운영자 입력'}',
+                '${row.entry.sport == RankingSport.running ? row.entry.averagePaceLabel : row.entry.detailLabel} · ${row.entry.isDemo ? '예시' : '기기 기록'}',
                 style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
               ),
             ],

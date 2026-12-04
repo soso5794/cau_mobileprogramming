@@ -1,3 +1,4 @@
+import '../league/league_screens.dart';
 import '../members/email_verification_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -142,7 +143,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
               ),
             const SizedBox(height: 12),
-            _stats(p, scheme),
+            _stats(context, p, scheme),
             const SizedBox(height: 14),
             _tierCard(context, p, scheme),
             const SizedBox(height: 24),
@@ -152,11 +153,29 @@ class _ProfileScreenState extends State<ProfileScreen> {
             _weekSummary(context, p, scheme),
             const SizedBox(height: 16),
             WorkoutCalendar(key: ValueKey('calendar-${p.id}')),
+            Wrap(
+              children: [
+                TextButton(
+                  onPressed: () => openLeague(context),
+                  child: const Text('내 대회·팀 관리'),
+                ),
+                TextButton(
+                  onPressed: () => openLeague(context, kind: 'activity'),
+                  child: const Text('전체 운동 이력'),
+                ),
+              ],
+            ),
             MemberError(vm),
             const SizedBox(height: 24),
             const _Heading('내 활동'),
             _MenuGroup(
               items: [
+                _MenuItem(
+                  Icons.directions_run,
+                  '러닝 기록',
+                  '나의 러닝 기록과 GPS 경로 보기',
+                  () => context.push(AppRoutes.runningRecords),
+                ),
                 _MenuItem(
                   Icons.groups_outlined,
                   '내 팀·크루',
@@ -335,9 +354,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   // ───────────── 참여 / 완료 ─────────────
-  Widget _stats(MemberProfile p, ColorScheme scheme) {
-    final joined = p.events.length;
-    final done = p.events.where((e) => e.completed).length;
+  Widget _stats(BuildContext context, MemberProfile p, ColorScheme scheme) {
+    final joined = context.watch<AppState>().calendarEvents.length;
+    final done = context
+        .watch<AppState>()
+        .calendarEvents
+        .where((e) => e.completed)
+        .length;
     Widget cell(String label, int n) => Expanded(
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 12),
@@ -521,7 +544,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
               ),
               const SizedBox(height: 4),
-              const Text('브론즈부터 챌린저까지 5개 티어, 각 티어는 V~I 5단계예요. 다른 회원의 참가 인증이 완료된 경우에만 경험치를 얻어요.'),
+              const Text(
+                '브론즈부터 챌린저까지 5개 티어, 각 티어는 V~I 5단계예요. 다른 회원의 참가 인증이 완료된 경우에만 경험치를 얻어요.',
+              ),
               const SizedBox(height: 14),
               for (var index = 0; index < WorkoutTier.all.length; index++)
                 Builder(
@@ -716,7 +741,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final today = DateTime(now.year, now.month, now.day);
     final weekStart = today.subtract(Duration(days: today.weekday - 1));
     final weekEnd = weekStart.add(const Duration(days: 7));
-    final week = p.events
+    final week = context
+        .watch<AppState>()
+        .calendarEvents
         .where((e) => !e.start.isBefore(weekStart) && e.start.isBefore(weekEnd))
         .toList();
     final done = week.where((e) => e.completed).toList();
@@ -725,7 +752,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final progress = goal == 0 ? 0.0 : (done.length / goal).clamp(0.0, 1.0);
 
     final upcoming =
-        p.events.where((e) => !e.completed && e.end.isAfter(now)).toList()
+        context
+            .watch<AppState>()
+            .calendarEvents
+            .where((e) => !e.completed && e.end.isAfter(now))
+            .toList()
           ..sort((a, b) => a.start.compareTo(b.start));
     final next = upcoming.isEmpty ? null : upcoming.first;
 
@@ -950,10 +981,10 @@ class _MenuGroup extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final dark = Theme.of(context).brightness == Brightness.dark;
-    return Container(
-      decoration: BoxDecoration(
-        color: dark ? scheme.surfaceContainerHigh : Colors.white,
-        border: Border.all(color: scheme.outlineVariant),
+    return Material(
+      color: dark ? scheme.surfaceContainerHigh : Colors.white,
+      shape: RoundedRectangleBorder(
+        side: BorderSide(color: scheme.outlineVariant),
         borderRadius: BorderRadius.circular(14),
       ),
       clipBehavior: Clip.antiAlias,

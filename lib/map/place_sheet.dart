@@ -498,7 +498,7 @@ class _PlaceDetails extends StatelessWidget {
           child: AspectRatio(
             aspectRatio: 16 / 7,
             child: place.photoUrl.isEmpty
-                ? _PhotoPlaceholder(
+                ? const _PhotoPlaceholder(
                     icon: Icons.image_not_supported_outlined,
                     text: '등록된 사진 없음',
                   )

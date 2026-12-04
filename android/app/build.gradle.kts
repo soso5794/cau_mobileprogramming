@@ -29,7 +29,7 @@ extensions.configure<ApplicationExtension>("android") {
 
     defaultConfig {
         applicationId = "com.example.exercise_assist"
-        minSdk = flutterMinSdk
+        minSdk = maxOf(flutterMinSdk, 26)
         targetSdk = flutterTargetSdk
         versionCode = flutterVersionCode
         versionName = flutterVersionName
@@ -39,6 +39,9 @@ extensions.configure<ApplicationExtension>("android") {
         release {
             signingConfig = signingConfigs.getByName("debug")
         }
+    }
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
     }
 }
 
@@ -51,4 +54,12 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+dependencies {
+    implementation("androidx.health.connect:connect-client:1.1.0")
+    implementation("androidx.fragment:fragment-ktx:1.8.6")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.robolectric:robolectric:4.14.1")
 }
