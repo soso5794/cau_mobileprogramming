@@ -348,18 +348,6 @@ class _ProfileTabsState extends State<_ProfileTabs>
                   () => context.push(AppRoutes.applications),
                 ),
                 _MenuItem(
-                  Icons.qr_code_scanner_rounded,
-                  'QR 운동 인증',
-                  'QR 인증으로 나의 경험치와 티어 올리기',
-                  () => context.push(AppRoutes.qrAttendance),
-                ),
-                _MenuItem(
-                  Icons.auto_awesome_rounded,
-                  'AI 메이트 매칭',
-                  '실력·지역·시간이 맞는 운동 상대 찾기',
-                  () => context.push(AppRoutes.mates),
-                ),
-                _MenuItem(
                   Icons.smart_toy_outlined,
                   'AI 운동 도우미',
                   '운동 질문과 훈련 방법 상담',
