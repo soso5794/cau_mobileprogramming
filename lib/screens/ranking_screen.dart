@@ -378,9 +378,20 @@ class _RankingPanel extends StatelessWidget {
     final source = app.localRankings;
     final rows = rankSportEntries(source, _sport, distance: _distance);
     final mine = rows.where((r) => r.entry.belongsTo(profile?.id)).toList();
-    // Team entries are ranked immediately; there is no minimum-game waiting
-    // state for basketball or soccer.
-    const pending = <SportRankingEntry>[];
+    // 농구 5경기 미만, 축구 0경기인 내 팀은 '집계 대기'로 보여준다.
+    final pending = source
+        .where(
+          (e) =>
+              e.sport == _sport &&
+              e.belongsTo(profile?.id) &&
+              e.validate() == null &&
+              (_sport == RankingSport.basketball
+                  ? e.games < 5
+                  : _sport == RankingSport.soccer
+                  ? e.games == 0
+                  : false),
+        )
+        .toList();
     final scheme = Theme.of(context).colorScheme;
     final running = _sport == RankingSport.running;
     return Align(

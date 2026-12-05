@@ -1019,9 +1019,10 @@ class LocalLeague extends ChangeNotifier {
       return true;
     });
     return [
+      // 공식 순위는 공인된 경기를 치른 팀만 넣는다 (경기가 없는 팀은 제외).
       for (final team in teams.where(
         (t) =>
-            tournament == null ||
+            (tournament == null && !officialOnly) ||
             games.any((g) => g['home'] == t['id'] || g['away'] == t['id']),
       ))
         _standing(team, games),
