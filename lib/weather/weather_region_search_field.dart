@@ -88,8 +88,7 @@ class _WeatherRegionSearchFieldState extends State<WeatherRegionSearchField> {
           decoration: InputDecoration(
             labelText: '지역 검색 (시·군·구·읍·면·동)',
             hintText: '서울특별시 동작구 흑석동',
-            helperText: '2자 이상 입력하면 추천 지역이 표시돼요. 예: 서울 / 동작구 / 흑석동',
-            helperMaxLines: 3,
+            counterText: '',
             suffixIcon: IconButton.filledTonal(
               key: const Key('weather-region-search'),
               tooltip: '지역 검색',
