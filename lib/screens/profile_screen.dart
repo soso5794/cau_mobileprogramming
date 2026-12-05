@@ -38,6 +38,9 @@ class _ProfileTabsState extends State<_ProfileTabs>
   String? _selectedSport;
   late final TabController _tabs;
   final _scrollStorage = PageStorageBucket();
+  final _infoScroll = ScrollController();
+  final _calendarScroll = ScrollController();
+  int? _lastScrollRequest;
 
   @override
   void initState() {
@@ -49,9 +52,31 @@ class _ProfileTabsState extends State<_ProfileTabs>
   void _updateTab() => setState(() {});
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final request = ProfileScrollRequest.of(context);
+    if (_lastScrollRequest != null && request != _lastScrollRequest) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        final scroll = _tabs.index == 0 ? _infoScroll : _calendarScroll;
+        if (scroll.hasClients) {
+          scroll.animateTo(
+            0,
+            duration: const Duration(milliseconds: 400),
+            curve: Curves.easeOutCubic,
+          );
+        }
+      });
+    }
+    _lastScrollRequest = request;
+  }
+
+  @override
   void dispose() {
     _tabs.removeListener(_updateTab);
     _tabs.dispose();
+    _infoScroll.dispose();
+    _calendarScroll.dispose();
     super.dispose();
   }
 
@@ -151,6 +176,7 @@ class _ProfileTabsState extends State<_ProfileTabs>
       constraints: const BoxConstraints(maxWidth: 760),
       child: ListView(
         key: const PageStorageKey('profile-calendar-scroll'),
+        controller: _calendarScroll,
         primary: false,
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
         children: [
@@ -272,6 +298,7 @@ class _ProfileTabsState extends State<_ProfileTabs>
         constraints: const BoxConstraints(maxWidth: 760),
         child: ListView(
           key: const PageStorageKey('profile-info-scroll'),
+          controller: _infoScroll,
           primary: false,
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
           children: [

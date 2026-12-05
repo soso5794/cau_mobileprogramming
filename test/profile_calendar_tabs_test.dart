@@ -59,6 +59,63 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  for (final page in ['info', 'calendar']) {
+    testWidgets('bottom profile navigation scrolls $page to the top', (
+      tester,
+    ) async {
+      final app = makeApp();
+      await app.members.initialize();
+      await app.members.useDemo('demo-basketball');
+      final router = await openApp(tester, app, location: '/me');
+      if (page == 'calendar') {
+        await keyTap(tester, 'profile-tab-calendar');
+        await keyTap(tester, 'calendar-next');
+      }
+      final profileButton = find.widgetWithText(NavigationDestination, '내정보');
+
+      // Reselecting the current destination scrolls the active inner tab.
+      await tester.drag(_scroll(page), const Offset(0, -300));
+      await tester.pumpAndSettle();
+      expect(_offset(tester, page), greaterThan(0));
+      final startOffset = _offset(tester, page);
+      await tester.tap(profileButton);
+      await tester.pump();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 120));
+      expect(_offset(tester, page), greaterThan(0));
+      expect(_offset(tester, page), lessThan(startOffset));
+      await tester.pumpAndSettle();
+      expect(_offset(tester, page), 0);
+
+      // Returning through bottom navigation also resets the saved position.
+      await tester.drag(_scroll(page), const Offset(0, -300));
+      await tester.pumpAndSettle();
+      await tap(tester, find.widgetWithText(NavigationDestination, '홈'));
+      await tap(tester, profileButton);
+      expect(_offset(tester, page), 0);
+
+      // A nested feature page returns to the profile root before scrolling.
+      await tester.drag(_scroll(page), const Offset(0, -300));
+      await tester.pumpAndSettle();
+      router.go(page == 'info' ? '/me/ai' : '/me/plan');
+      await tester.pumpAndSettle();
+      await tap(tester, profileButton);
+      expect(router.routeInformationProvider.value.uri.path, '/me');
+      expect(_offset(tester, page), 0);
+      if (page == 'calendar') {
+        final nextMonth = DateTime(
+          DateTime.now().year,
+          DateTime.now().month + 1,
+        );
+        expect(
+          find.text('${nextMonth.year}년 ${nextMonth.month}월'),
+          findsOneWidget,
+        );
+      }
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   testWidgets(
     'date, month and separate scroll positions survive tabs and settings',
     (tester) async {

@@ -7,10 +7,19 @@ import '../routing/app_routes.dart';
 import '../notifications/notification_screen.dart';
 
 /// 앱 전체에서 유지되는 5개 기본 탭: 홈·커뮤니티·지도·랭킹·내정보.
-class HomeShell extends StatelessWidget {
+class HomeShell extends StatefulWidget {
   const HomeShell({super.key, required this.navigationShell});
 
   final StatefulNavigationShell navigationShell;
+
+  @override
+  State<HomeShell> createState() => _HomeShellState();
+}
+
+class _HomeShellState extends State<HomeShell> {
+  int _profileScrollRequest = 0;
+
+  StatefulNavigationShell get navigationShell => widget.navigationShell;
 
   static const _titles = ['운동 Assist', '커뮤니티', '지도', '랭킹', '내정보'];
   static const _destinations = [
@@ -62,17 +71,44 @@ class HomeShell extends StatelessWidget {
       appBar: isFeaturePage || index == 3 || index == 4
           ? null
           : HomeAppBar(index: index),
-      body: navigationShell,
+      body: ProfileScrollRequest(
+        count: _profileScrollRequest,
+        child: navigationShell,
+      ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: index,
-        onDestinationSelected: (i) => navigationShell.goBranch(
-          i,
-          initialLocation: i == navigationShell.currentIndex,
-        ),
+        onDestinationSelected: (i) {
+          navigationShell.goBranch(
+            i,
+            initialLocation: i == navigationShell.currentIndex,
+          );
+          if (i == 4) setState(() => _profileScrollRequest++);
+        },
         destinations: _destinations,
       ),
     );
   }
+}
+
+/// Signals an explicit bottom-navigation tap without resetting profile state.
+class ProfileScrollRequest extends InheritedWidget {
+  const ProfileScrollRequest({
+    super.key,
+    required this.count,
+    required super.child,
+  });
+
+  final int count;
+
+  static int of(BuildContext context) =>
+      context
+          .dependOnInheritedWidgetOfExactType<ProfileScrollRequest>()
+          ?.count ??
+      0;
+
+  @override
+  bool updateShouldNotify(ProfileScrollRequest oldWidget) =>
+      count != oldWidget.count;
 }
 
 /// Shared appearance and account/theme actions for the main tabs.
@@ -103,7 +139,7 @@ class HomeAppBar extends StatelessWidget implements PreferredSizeWidget {
       title:
           title ??
           Text(
-            HomeShell._titles[index],
+            _HomeShellState._titles[index],
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(fontWeight: FontWeight.w900),
