@@ -53,7 +53,7 @@ class HomeDashboardScreen extends StatelessWidget {
         constraints: const BoxConstraints(maxWidth: 1000),
         child: ListView(
           key: const PageStorageKey('home-dashboard'),
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+          padding: const EdgeInsets.fromLTRB(18, 12, 18, 36),
           children: [
             // ── 1. 큰 사진 배너: 인사 + 러닝 시작 / 모집 찾기 ──
             PhotoHeroBanner(

@@ -8,6 +8,7 @@ import '../ranking/ranking_data.dart';
 import '../ranking/ranking_widgets.dart';
 import '../ranking/ranking_header.dart';
 import '../design/photo_cards.dart';
+import '../design/app_section_switcher.dart';
 import '../theme/app_theme.dart';
 import 'home_shell.dart';
 
@@ -217,33 +218,33 @@ class _RankingPagerState extends State<_RankingPager>
             padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 850),
-              child: SizedBox(
-                width: double.infinity,
-                child: SegmentedButton<String>(
-                  key: const Key('ranking-team-switcher'),
-                  showSelectedIcon: false,
-                  segments: const [
-                    ButtonSegment<String>(
-                      value: 'ranking',
-                      icon: Icon(Icons.emoji_events_outlined),
-                      label: Text('랭킹'),
-                    ),
-                    ButtonSegment<String>(
-                      value: 'team',
-                      icon: Icon(Icons.groups_outlined),
-                      label: Text('팀'),
-                    ),
-                    ButtonSegment<String>(
-                      value: 'tournament',
-                      icon: Icon(Icons.calendar_month_outlined),
-                      label: Text('대회'),
-                    ),
-                  ],
-                  selected: {_selectedSection},
-                  onSelectionChanged: (selected) {
-                    setState(() => _selectedSection = selected.first);
-                  },
-                ),
+              child: AppSectionSwitcher(
+                key: const Key('ranking-team-switcher'),
+                selectedIndex: switch (_selectedSection) {
+                  'team' => 1,
+                  'tournament' => 2,
+                  _ => 0,
+                },
+                onSelected: (index) => setState(() {
+                  _selectedSection = ['ranking', 'team', 'tournament'][index];
+                }),
+                options: const [
+                  SectionTabOption(
+                    label: '랭킹',
+                    icon: Icons.emoji_events_outlined,
+                    key: Key('ranking-section-ranking'),
+                  ),
+                  SectionTabOption(
+                    label: '팀',
+                    icon: Icons.groups_outlined,
+                    key: Key('ranking-section-team'),
+                  ),
+                  SectionTabOption(
+                    label: '대회',
+                    icon: Icons.calendar_month_outlined,
+                    key: Key('ranking-section-tournament'),
+                  ),
+                ],
               ),
             ),
           ),

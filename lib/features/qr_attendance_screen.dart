@@ -10,6 +10,7 @@ import 'workout_qr_session.dart';
 import 'workout_qr_ticket.dart';
 import 'workout_tier.dart';
 import '../ranking/ranking_data.dart';
+import '../design/app_section_switcher.dart';
 
 class QrAttendanceScreen extends StatelessWidget {
   const QrAttendanceScreen({super.key});
@@ -18,20 +19,45 @@ class QrAttendanceScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return DefaultTabController(
       length: 3,
-      child: Scaffold(
-        appBar: AppBar(
-          title: const Text('QR 운동 인증'),
-          bottom: const TabBar(
-            tabs: [
-              Tab(icon: Icon(Icons.qr_code_2_rounded), text: 'QR 발급'),
-              Tab(icon: Icon(Icons.qr_code_scanner_rounded), text: 'QR 스캔'),
-              Tab(icon: Icon(Icons.history_rounded), text: '인증 내역'),
-            ],
-          ),
-        ),
-        body: const TabBarView(
-          children: [_IssueQrTab(), _ScanQrTab(), _QrHistoryTab()],
-        ),
+      child: Builder(
+        builder: (context) {
+          final controller = DefaultTabController.of(context);
+          return Scaffold(
+            appBar: AppBar(
+              title: const Text('QR 운동 인증'),
+              bottom: PreferredSize(
+                preferredSize: const Size.fromHeight(72),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+                  child: AnimatedBuilder(
+                    animation: controller,
+                    builder: (context, _) => AppSectionSwitcher(
+                      selectedIndex: controller.index,
+                      onSelected: (index) => controller.animateTo(index),
+                      options: const [
+                        SectionTabOption(
+                          label: 'QR 발급',
+                          icon: Icons.qr_code_2_rounded,
+                        ),
+                        SectionTabOption(
+                          label: 'QR 스캔',
+                          icon: Icons.qr_code_scanner_rounded,
+                        ),
+                        SectionTabOption(
+                          label: '인증 내역',
+                          icon: Icons.history_rounded,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            body: const TabBarView(
+              children: [_IssueQrTab(), _ScanQrTab(), _QrHistoryTab()],
+            ),
+          );
+        },
       ),
     );
   }

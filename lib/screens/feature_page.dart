@@ -17,6 +17,11 @@ class FeaturePage extends StatelessWidget {
       ),
       title: Text(title, style: const TextStyle(fontWeight: FontWeight.w800)),
     ),
-    body: child,
+    body: Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 920),
+        child: SizedBox.expand(child: child),
+      ),
+    ),
   );
 }

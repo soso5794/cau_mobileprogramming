@@ -114,15 +114,15 @@ class AppTheme {
 
     // 둥근 모서리를 앱 전체에서 같은 값으로 맞춘다
     final rounded = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(16),
     );
     final cardShape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(18),
-      side: BorderSide(color: scheme.outlineVariant),
+      borderRadius: BorderRadius.circular(20),
+      side: BorderSide(color: scheme.outlineVariant.withAlpha(190)),
     );
     final background = isDark
         ? const Color(0xFF0A0E14)
-        : const Color(0xFFF3F5F9);
+        : const Color(0xFFF4F6FB);
 
     return ThemeData(
       useMaterial3: true,
@@ -138,7 +138,13 @@ class AppTheme {
         surfaceTintColor: Colors.transparent,
         scrolledUnderElevation: 0,
         elevation: 0,
-        titleTextStyle: text.titleLarge?.copyWith(fontSize: 20),
+        toolbarHeight: 62.0,
+        titleSpacing: 20,
+        titleTextStyle: text.titleLarge?.copyWith(
+          fontSize: 20,
+          fontWeight: FontWeight.w900,
+          letterSpacing: -0.45,
+        ),
       ),
       cardTheme: CardThemeData(
         color: isDark ? scheme.surfaceContainer : Colors.white,
@@ -153,6 +159,8 @@ class AppTheme {
         ),
         subtitleTextStyle: text.bodySmall?.copyWith(fontSize: 13),
         iconColor: scheme.primary,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+        minVerticalPadding: 10,
       ),
       chipTheme: ChipThemeData(
         shape: const StadiumBorder(),
@@ -163,11 +171,25 @@ class AppTheme {
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       ),
       navigationBarTheme: NavigationBarThemeData(
+        height: 72,
         backgroundColor: isDark ? scheme.surface : Colors.white,
         surfaceTintColor: Colors.transparent,
         indicatorColor: scheme.primaryContainer,
+        indicatorShape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+        ),
+        labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+        iconTheme: WidgetStateProperty.resolveWith(
+          (states) => IconThemeData(
+            size: 22,
+            color: states.contains(WidgetState.selected)
+                ? scheme.primary
+                : scheme.onSurfaceVariant,
+          ),
+        ),
         labelTextStyle: WidgetStateProperty.resolveWith(
           (states) => text.labelMedium?.copyWith(
+            fontSize: 11,
             fontWeight: states.contains(WidgetState.selected)
                 ? FontWeight.w800
                 : FontWeight.w600,
@@ -205,30 +227,69 @@ class AppTheme {
           borderRadius: BorderRadius.circular(14),
           borderSide: BorderSide(color: scheme.primary, width: 2),
         ),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+        hintStyle: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
+        labelStyle: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
       ),
 
       // [10강] 컴포넌트 테마: 앱 안의 모든 FilledButton / OutlinedButton 모양을 한 번에 정한다
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          minimumSize: const Size(64, 50),
+          minimumSize: const Size(64, 48),
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
           shape: rounded,
-          textStyle: text.titleSmall?.copyWith(fontSize: 16),
+          textStyle: text.titleSmall?.copyWith(fontSize: 15),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          minimumSize: const Size(64, 50),
+          minimumSize: const Size(64, 48),
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
           shape: rounded,
-          side: BorderSide(color: scheme.outline),
-          textStyle: text.titleSmall?.copyWith(fontSize: 16),
+          side: BorderSide(color: scheme.outlineVariant),
+          textStyle: text.titleSmall?.copyWith(fontSize: 15),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
-        style: TextButton.styleFrom(textStyle: text.labelLarge),
+        style: TextButton.styleFrom(
+          minimumSize: const Size(44, 42),
+          shape: rounded,
+          textStyle: text.labelLarge,
+        ),
+      ),
+      iconButtonTheme: IconButtonThemeData(
+        style: IconButton.styleFrom(
+          minimumSize: const Size(42, 42),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(13),
+          ),
+          foregroundColor: scheme.onSurfaceVariant,
+        ),
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: scheme.surface,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(22),
+        ),
+        titleTextStyle: text.titleLarge?.copyWith(color: scheme.onSurface),
+        contentTextStyle: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
+      ),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: scheme.surface,
+        surfaceTintColor: Colors.transparent,
+        modalBackgroundColor: scheme.surface,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+        showDragHandle: true,
       ),
       sliderTheme: const SliderThemeData(trackHeight: 5),
-      snackBarTheme: const SnackBarThemeData(
+      snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
+        backgroundColor: isDark ? scheme.surfaceContainerHigh : const Color(0xFF172338),
+        contentTextStyle: text.bodyMedium?.copyWith(color: Colors.white),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
     );
   }
@@ -294,7 +355,7 @@ class SectionCard extends StatelessWidget {
   const SectionCard({
     super.key,
     required this.child,
-    this.padding = const EdgeInsets.all(16),
+    this.padding = const EdgeInsets.all(18),
     this.color,
   });
 
@@ -307,15 +368,15 @@ class SectionCard extends StatelessWidget {
       padding: padding,
       decoration: BoxDecoration(
         color: color ?? (isDark ? scheme.surfaceContainer : Colors.white),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: scheme.outlineVariant),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: scheme.outlineVariant.withAlpha(190)),
         boxShadow: isDark
             ? null // 다크모드에선 그림자가 잘 안 보여서 생략
             : [
                 BoxShadow(
-                  color: Colors.black.withAlpha(15),
-                  blurRadius: 16,
-                  offset: const Offset(0, 6),
+                  color: Colors.black.withAlpha(11),
+                  blurRadius: 18,
+                  offset: const Offset(0, 7),
                 ),
               ],
       ),
@@ -336,8 +397,16 @@ class SectionTitle extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     return Row(
       children: [
-        Icon(icon, size: 20, color: scheme.primary),
-        const SizedBox(width: 6),
+        Container(
+          width: 34,
+          height: 34,
+          decoration: BoxDecoration(
+            color: scheme.primaryContainer,
+            borderRadius: BorderRadius.circular(11),
+          ),
+          child: Icon(icon, size: 19, color: scheme.primary),
+        ),
+        const SizedBox(width: 10),
         Expanded(
           child: Text(
             text,

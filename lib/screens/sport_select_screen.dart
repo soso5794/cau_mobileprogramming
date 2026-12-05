@@ -36,6 +36,7 @@ class _Discovery extends StatefulWidget {
 class _DiscoveryState extends State<_Discovery> {
   bool _showMine = false;
   bool _showMates = false;
+  bool _showFilters = false;
   String? _sport;
   DateTime? _date;
   final _values = <String, String>{};
@@ -131,6 +132,284 @@ class _DiscoveryState extends State<_Discovery> {
     ];
   }
 
+  Widget _sectionHeading(String title, String subtitle, {Widget? action}) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.3,
+                ),
+              ),
+              const SizedBox(height: 3),
+              Text(
+                subtitle,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (action != null) action,
+      ],
+    );
+  }
+
+  Widget _dateSection(DateTime now, List<DateTime> days, ColorScheme scheme) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _sectionHeading(
+          '운동 날짜',
+          _date == null
+              ? '날짜를 선택하지 않으면 모든 일정이 표시돼요.'
+              : '${_date!.year}년 ${_date!.month}월 ${_date!.day}일 선택됨',
+          action: TextButton.icon(
+            key: const Key('match-other-date'),
+            onPressed: () async {
+              final picked = await showDatePicker(
+                context: context,
+                firstDate: DateTime(now.year, now.month, now.day),
+                lastDate: DateTime(now.year + 2, 12, 31),
+                initialDate: _date ?? now,
+              );
+              if (mounted && picked != null) setState(() => _date = picked);
+            },
+            icon: const Icon(Icons.calendar_month_rounded, size: 17),
+            label: const Text('날짜 선택'),
+          ),
+        ),
+        const SizedBox(height: 10),
+        SizedBox(
+          height: 68,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: days.length + 1,
+            separatorBuilder: (_, _) => const SizedBox(width: 7),
+            itemBuilder: (context, index) {
+              final isAll = index == 0;
+              final day = isAll ? null : days[index - 1];
+              final selected = isAll
+                  ? _date == null
+                  : _date != null && RecruitmentMatcher.sameDay(day!, _date!);
+              final dayColor = selected
+                  ? scheme.onPrimary
+                  : day?.weekday == DateTime.sunday
+                      ? scheme.error
+                      : day?.weekday == DateTime.saturday
+                          ? Colors.blue.shade600
+                          : scheme.onSurface;
+              return Semantics(
+                button: true,
+                selected: selected,
+                label: isAll
+                    ? '전체 날짜'
+                    : '${day!.month}월 ${day.day}일 ${AppState.weekdays[day.weekday - 1]}요일',
+                child: InkWell(
+                  key: isAll
+                      ? const Key('match-all-dates')
+                      : Key('match-date-${day!.year}-${day.month}-${day.day}'),
+                  borderRadius: BorderRadius.circular(14),
+                  onTap: () => setState(() => _date = isAll || selected ? null : day),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 160),
+                    width: isAll ? 62 : 60,
+                    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: selected ? scheme.primary : scheme.surfaceContainerLow,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: selected
+                            ? scheme.primary
+                            : scheme.outlineVariant.withAlpha(120),
+                      ),
+                      boxShadow: selected
+                          ? [
+                              BoxShadow(
+                                color: scheme.primary.withAlpha(28),
+                                blurRadius: 8,
+                                offset: const Offset(0, 3),
+                              ),
+                            ]
+                          : null,
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          isAll ? '전체' : '${day!.month}.${day.day}',
+                          maxLines: 1,
+                          style: TextStyle(
+                            color: dayColor,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          isAll ? '날짜' : AppState.weekdays[day!.weekday - 1],
+                          style: TextStyle(
+                            color: dayColor,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _filterPanel({
+    required Map<String, List<String>> options,
+    required AppState app,
+    required RecruitmentFilter filter,
+    required ColorScheme scheme,
+  }) {
+    final profile = app.members.profile;
+    final count = _values.length;
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: scheme.outlineVariant.withAlpha(135)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          InkWell(
+            key: const Key('match-filter-toggle'),
+            borderRadius: BorderRadius.circular(12),
+            onTap: () => setState(() => _showFilters = !_showFilters),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 2),
+              child: Row(
+                children: [
+                  Container(
+                    width: 38,
+                    height: 38,
+                    decoration: BoxDecoration(
+                      color: scheme.primaryContainer,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Icon(
+                      Icons.tune_rounded,
+                      color: scheme.onPrimaryContainer,
+                      size: 20,
+                    ),
+                  ),
+                  const SizedBox(width: 11),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Text(
+                              '상세 조건',
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .titleSmall
+                                  ?.copyWith(fontWeight: FontWeight.w800),
+                            ),
+                            if (count > 0) ...[
+                              const SizedBox(width: 7),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 7,
+                                  vertical: 2,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: scheme.primary,
+                                  borderRadius: BorderRadius.circular(20),
+                                ),
+                                child: Text(
+                                  '$count',
+                                  style: TextStyle(
+                                    color: scheme.onPrimary,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          count > 0
+                              ? '조건 $count개 적용 중'
+                              : '지역 · 장소 · 시간 · 운동 강도 등',
+                          style: Theme.of(context)
+                              .textTheme
+                              .bodySmall
+                              ?.copyWith(color: scheme.onSurfaceVariant),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (filter.active)
+                    TextButton(
+                      key: const Key('match-reset'),
+                      onPressed: () => setState(() {
+                        _sport = null;
+                        _date = null;
+                        _values.clear();
+                      }),
+                      child: const Text('초기화'),
+                    ),
+                  Icon(
+                    _showFilters
+                        ? Icons.expand_less_rounded
+                        : Icons.expand_more_rounded,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ],
+              ),
+            ),
+          ),
+          if (_showFilters) ...[
+            const SizedBox(height: 13),
+            Divider(height: 1, color: scheme.outlineVariant.withAlpha(125)),
+            const SizedBox(height: 13),
+            Wrap(
+              spacing: 7,
+              runSpacing: 1,
+              children: [
+                _chip('지역', () => _textFilter('지역', profile?.common['region'])),
+                _chip('장소', () => _textFilter('장소', profile?.common['place'])),
+                for (final entry in options.entries)
+                  _chip(entry.key, () => _options(entry.key, entry.value)),
+              ],
+            ),
+            const SizedBox(height: 7),
+            Text(
+              '작성자 조건은 공개 운동 프로필을 기준으로 적용돼요. 종목별 조건은 종목을 선택하면 추가로 표시됩니다.',
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                    height: 1.35,
+                  ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final app = context.watch<AppState>();
@@ -140,63 +419,237 @@ class _DiscoveryState extends State<_Discovery> {
     final now = DateTime.now();
     final posts = vm.operations.posts;
     final filter = RecruitmentFilter(sport: _sport, date: _date, values: _values);
-    final results = RecruitmentMatcher.search(posts: posts, filter: filter, me: profile, profiles: vm.matchingProfiles, now: now);
-    final days = List.generate(30, (i) => DateTime(now.year,now.month,now.day+i));
-    final specific = sportFields[_sport] ?? const <String,List<String>>{};
-    final options = <String,List<String>>{
+    final results = RecruitmentMatcher.search(
+      posts: posts,
+      filter: filter,
+      me: profile,
+      profiles: vm.matchingProfiles,
+      now: now,
+    );
+    final days = List.generate(
+      14,
+      (i) => DateTime(now.year, now.month, now.day + i),
+    );
+    final specific = sportFields[_sport] ?? const <String, List<String>>{};
+    final options = <String, List<String>>{
       '시간대': RecruitmentMatcher.times,
       '운동 시간': RecruitmentMatcher.durations,
-      '운동 강도': const ['가볍게','보통','강하게'],
+      '운동 강도': const ['가볍게', '보통', '강하게'],
       '작성자 운동 목적': RecruitmentMatcher.purposes,
       '작성자 운동 횟수': RecruitmentMatcher.frequencies,
-      if (_sport == '농구' || _sport == '축구') ...{'작성자 실력': RecruitmentMatcher.skills, '작성자 선수 경험': RecruitmentMatcher.backgrounds},
+      if (_sport == '농구' || _sport == '축구') ...{
+        '작성자 실력': RecruitmentMatcher.skills,
+        '작성자 선수 경험': RecruitmentMatcher.backgrounds,
+      },
       ...specific,
-      if (_sport == '축구') ...{'작성자 선호 형태': const ['축구','풋살','둘 다'], if (!vm.sharedMode) '작성자 주발': const ['오른발','왼발','양발']},
+      if (_sport == '축구') ...{
+        '작성자 선호 형태': const ['축구', '풋살', '둘 다'],
+        if (!vm.sharedMode) '작성자 주발': const ['오른발', '왼발', '양발'],
+      },
     };
+
     return Scaffold(
       floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
-      floatingActionButton: _showMates ? null : SizedBox(width: 62, height: 62, child: FloatingActionButton(
-        key: const Key('recruitment-create'), heroTag: null,
-        shape: const CircleBorder(), backgroundColor: scheme.primary,
-        foregroundColor: scheme.onPrimary, tooltip: '모집글 작성',
-        onPressed: _create, child: const Icon(Icons.add, size: 28))),
-      body: Align(alignment: Alignment.topCenter, child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 1000), child: Column(children: [
-        CommunityCategories(showMates: _showMates, onChanged: (value) => setState(() => _showMates = value)),
-        Expanded(child: IndexedStack(index: _showMates ? 1 : 0, children: [
-          Column(children: [
-            CommunitySubtabs(labels: const ['모임 찾기', '내 모임'], keys: const ['match-find-posts', 'match-my-posts'], second: _showMine, onChanged: (value) => setState(() => _showMine = value)),
-        Expanded(child: ListView(key: PageStorageKey(_showMine ? 'my-groups-list' : 'find-groups-list'), padding: const EdgeInsets.fromLTRB(16,8,16,96), children: [
-        if (_showMine) ..._myGroups(app, now) else ...[
-      Row(children: [Text('종목', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)), const Spacer(), TextButton(key: const Key('match-all-sports'), onPressed: _sport == null ? null : () => _chooseSport(null), child: const Text('전체 종목'))]),
-      SportPhotoStrip(sports: RecruitmentMatcher.sports, selected: _sport, keyPrefix: 'community-sport', onSelected: (sport) => _chooseSport(_sport == sport ? null : sport)),
-      const SizedBox(height: 12),
-      Row(children:[Text('날짜',style:Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight:FontWeight.bold)),const Spacer(),TextButton(key:const Key('match-all-dates'),onPressed:_date == null ? null : () => setState(()=>_date=null),child:const Text('전체 날짜'))]),
-      SizedBox(height: 42 + MediaQuery.textScalerOf(context).scale(40), child: ListView.separated(scrollDirection:Axis.horizontal,itemCount:days.length,separatorBuilder:(_,_)=>const SizedBox(width:6),itemBuilder:(context,i){
-        final d=days[i]; final selected=_date != null && RecruitmentMatcher.sameDay(d,_date!); final color=selected?scheme.onPrimary:d.weekday==7?scheme.error:d.weekday==6?Colors.blue:scheme.onSurface;
-        return Semantics(button:true,selected:selected,label:'${d.month}월 ${d.day}일',child: InkWell(key:Key('match-date-${d.year}-${d.month}-${d.day}'),borderRadius:BorderRadius.circular(12),onTap:()=>setState(()=>_date=selected?null:d),child: Container(width:76,padding:const EdgeInsets.symmetric(vertical:8,horizontal:4),decoration:BoxDecoration(color:selected?scheme.primary:scheme.surfaceContainerLow,borderRadius:BorderRadius.circular(12)),child:Column(mainAxisAlignment:MainAxisAlignment.center,children:[Text('${d.month}.${d.day}',maxLines:1,style:TextStyle(color:color,fontWeight:FontWeight.bold)),Text(AppState.weekdays[d.weekday-1],style:TextStyle(color:color))]))));
-      })),
-      if (_date != null && !days.any((d)=>RecruitmentMatcher.sameDay(d,_date!))) Text('선택: ${_date!.year}.${_date!.month}.${_date!.day}'),
-      Align(alignment:Alignment.centerRight,child: TextButton.icon(onPressed:() async { final picked=await showDatePicker(context:context,firstDate:DateTime(now.year,now.month,now.day),lastDate:DateTime(now.year+2,12,31),initialDate:_date??now); if(mounted&&picked!=null)setState(()=>_date=picked); }, icon:const Icon(Icons.calendar_month,size:18),label:const Text('다른 날짜'))),
-      Row(children:[const Icon(Icons.tune,size:20),const SizedBox(width:6),const Text('필터',style:TextStyle(fontWeight:FontWeight.bold)),const Spacer(),if(filter.active)TextButton(key:const Key('match-reset'),onPressed:()=>setState((){_sport=null;_date=null;_values.clear();}),child:const Text('초기화'))]),
-      SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [_chip('지역',()=>_textFilter('지역',profile?.common['region'])), const SizedBox(width: 6), _chip('장소',()=>_textFilter('장소',profile?.common['place'])), for(final entry in options.entries) ...[const SizedBox(width:6), _chip(entry.key,()=>_options(entry.key,entry.value))]])),
-      if (_values.isNotEmpty) Padding(padding: const EdgeInsets.only(top:8), child: Text(_values.entries.map((e)=>'${e.key}: ${e.value}').join(' · '))),
-      const SizedBox(height:8),
-      Text('작성자 조건은 공개 운동 프로필 기준이며, 정보가 없는 글은 해당 필터에서 제외돼요. 종목별 필터는 종목을 선택하면 표시돼요.',style:Theme.of(context).textTheme.bodySmall?.copyWith(color:scheme.onSurfaceVariant)),
-      const SizedBox(height:14),
-      Row(children: [Icon(Icons.auto_awesome, color: scheme.primary, size: 18), const SizedBox(width: 6), Expanded(child: Text(filter.active ? '선택 조건 · 프로필 적합도순' : '내 프로필을 기반으로 추천했어요.', style: TextStyle(color: scheme.primary, fontSize: 12, fontWeight: FontWeight.w600)))]),
-      const SizedBox(height: 14),
-      Text('${filter.active?'검색 결과':'추천 모집'} ${results.length}개',style:Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight:FontWeight.w800)),
-      if(results.isEmpty)const Padding(padding:EdgeInsets.symmetric(vertical:24),child:Text('조건에 맞는 모집글이 없어요. 종목·날짜·필터를 조정해보세요.')),
-      for(final r in results) ...[
-        if(r.reasons.isNotEmpty) Padding(padding:const EdgeInsets.fromLTRB(8,8,8,4),child:Text(r.reasons.take(3).join(' · '),style:TextStyle(color:scheme.primary,fontSize:12,fontWeight:FontWeight.w700))),
-        RecruitmentCard(post:r.post),
-      ],
-        ],
-      ])),
-          ]),
-          const MateMatchingScreen(embedded: true),
-        ])),
-    ]))),
+      floatingActionButton: _showMates
+          ? null
+          : SizedBox(
+              width: 58,
+              height: 58,
+              child: FloatingActionButton(
+                key: const Key('recruitment-create'),
+                heroTag: null,
+                shape: const CircleBorder(),
+                backgroundColor: scheme.primary,
+                foregroundColor: scheme.onPrimary,
+                tooltip: '모집글 작성',
+                onPressed: _create,
+                child: const Icon(Icons.add_rounded, size: 27),
+              ),
+            ),
+      body: Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1000),
+          child: Column(
+            children: [
+              CommunityCategories(
+                showMates: _showMates,
+                onChanged: (value) => setState(() => _showMates = value),
+              ),
+              Expanded(
+                child: IndexedStack(
+                  index: _showMates ? 1 : 0,
+                  children: [
+                    Column(
+                      children: [
+                        CommunitySubtabs(
+                          labels: const ['모임 찾기', '내 모임'],
+                          keys: const ['match-find-posts', 'match-my-posts'],
+                          second: _showMine,
+                          onChanged: (value) => setState(() => _showMine = value),
+                        ),
+                        Expanded(
+                          child: ListView(
+                            key: PageStorageKey(
+                              _showMine ? 'my-groups-list' : 'find-groups-list',
+                            ),
+                            padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
+                            children: [
+                              if (_showMine) ..._myGroups(app, now) else ...[
+                                _sectionHeading(
+                                  '운동 종목',
+                                  '함께 운동하고 싶은 종목을 선택해보세요.',
+                                  action: TextButton(
+                                    key: const Key('match-all-sports'),
+                                    onPressed: _sport == null
+                                        ? null
+                                        : () => _chooseSport(null),
+                                    child: const Text('전체 종목'),
+                                  ),
+                                ),
+                                const SizedBox(height: 10),
+                                SportPhotoStrip(
+                                  sports: RecruitmentMatcher.sports,
+                                  selected: _sport,
+                                  keyPrefix: 'community-sport',
+                                  compact: true,
+                                  onSelected: (sport) => _chooseSport(
+                                    _sport == sport ? null : sport,
+                                  ),
+                                ),
+                                const SizedBox(height: 22),
+                                _dateSection(now, days, scheme),
+                                const SizedBox(height: 18),
+                                _filterPanel(
+                                  options: options,
+                                  app: app,
+                                  filter: filter,
+                                  scheme: scheme,
+                                ),
+                                const SizedBox(height: 22),
+                                Row(
+                                  crossAxisAlignment: CrossAxisAlignment.center,
+                                  children: [
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            filter.active ? '조건에 맞는 모임' : '추천 모임',
+                                            style: Theme.of(context)
+                                                .textTheme
+                                                .titleLarge
+                                                ?.copyWith(
+                                                  fontWeight: FontWeight.w900,
+                                                  letterSpacing: -0.4,
+                                                ),
+                                          ),
+                                          const SizedBox(height: 3),
+                                          Text(
+                                            filter.active
+                                                ? '선택한 조건을 기준으로 모았어요.'
+                                                : '내 운동 프로필과 가까운 모임을 추천해요.',
+                                            style: Theme.of(context)
+                                                .textTheme
+                                                .bodySmall
+                                                ?.copyWith(
+                                                  color: scheme.onSurfaceVariant,
+                                                ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 11,
+                                        vertical: 7,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: scheme.primaryContainer,
+                                        borderRadius: BorderRadius.circular(20),
+                                      ),
+                                      child: Text(
+                                        '${results.length}개',
+                                        style: TextStyle(
+                                          color: scheme.onPrimaryContainer,
+                                          fontWeight: FontWeight.w800,
+                                          fontSize: 12,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 12),
+                                if (results.isEmpty)
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 18,
+                                      vertical: 26,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: scheme.surfaceContainerLow,
+                                      borderRadius: BorderRadius.circular(18),
+                                    ),
+                                    child: Column(
+                                      children: [
+                                        Icon(
+                                          Icons.search_off_rounded,
+                                          size: 34,
+                                          color: scheme.onSurfaceVariant,
+                                        ),
+                                        const SizedBox(height: 9),
+                                        Text(
+                                          '조건에 맞는 모집글이 없어요.',
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .titleSmall
+                                              ?.copyWith(
+                                                fontWeight: FontWeight.w800,
+                                              ),
+                                        ),
+                                        const SizedBox(height: 4),
+                                        Text(
+                                          '종목이나 날짜, 상세 조건을 바꿔 다시 찾아보세요.',
+                                          textAlign: TextAlign.center,
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .bodySmall
+                                              ?.copyWith(
+                                                color: scheme.onSurfaceVariant,
+                                              ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                for (final result in results) ...[
+                                  if (result.reasons.isNotEmpty)
+                                    Padding(
+                                      padding: const EdgeInsets.fromLTRB(8, 8, 8, 4),
+                                      child: Text(
+                                        result.reasons.take(3).join(' · '),
+                                        style: TextStyle(
+                                          color: scheme.primary,
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ),
+                                  RecruitmentCard(post: result.post),
+                                ],
+                              ],
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const MateMatchingScreen(embedded: true),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
