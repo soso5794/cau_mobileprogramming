@@ -562,3 +562,19 @@ class InkBand extends StatelessWidget {
     ),
   );
 }
+
+/// 그라데이션 카드 뒤에 깔 종목 사진 (어둡게 눌러서 흰 글씨가 잘 읽히게).
+/// 사진이 없는 종목은 null → 기존 그라데이션만 보인다.
+DecorationImage? sportBackdrop(String sport, {double darken = 0.55}) {
+  final asset = sportPhotoAsset(sport);
+  if (asset == null) return null;
+  return DecorationImage(
+    image: AssetImage(asset),
+    fit: BoxFit.cover,
+    filterQuality: FilterQuality.medium,
+    colorFilter: ColorFilter.mode(
+      Colors.black.withValues(alpha: darken),
+      BlendMode.darken,
+    ),
+  );
+}
