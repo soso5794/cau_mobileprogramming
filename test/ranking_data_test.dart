@@ -152,21 +152,25 @@ void main() {
     }
   });
 
-  test('basketball has no minimum-game threshold and keeps exact win-rate ties', () {
+  test('basketball eligibility, exact win rate, shared ranks and gaps', () {
     final rows = rankSportEntries([
-      team('a', wins: 1, losses: 0), // One game is enough to be ranked.
+      team('a', wins: 1, losses: 0), // Below five games.
       team('b', wins: 6, losses: 4),
       team('bb', wins: 6, losses: 4),
       team('c', wins: 3, losses: 2),
       team('d', wins: 2, losses: 4),
       team('e', wins: 8, losses: 2),
-      team('zero', wins: 0, losses: 0),
     ], RankingSport.basketball);
-    expect(rows.map((r) => r.entry.id), ['a', 'e', 'b', 'bb', 'c', 'd', 'zero']);
-    expect(rows.map((r) => r.rank), [1, 2, 3, 3, 3, 6, 7]);
-    expect(rows[2].rankLabel, '공동 3위');
+    expect(rows.map((r) => r.entry.id), ['e', 'b', 'bb', 'c', 'd']);
+    expect(rows.map((r) => r.rank), [1, 2, 2, 4, 5]);
+    expect(rows[1].rankLabel, '공동 2위');
     expect(rows[2].entry.winRate, 60);
-    expect(rows.last.entry.winRate, 0);
+    expect(
+      rankSportEntries([
+        team('zero', wins: 0, losses: 0),
+      ], RankingSport.basketball),
+      isEmpty,
+    );
   });
 
   test('soccer points, goal difference, goals scored and shared ranks', () {
@@ -187,8 +191,8 @@ void main() {
       soccer('e', 1, 1, wins: 4),
       team('zero', sport: RankingSport.soccer, wins: 0, losses: 0),
     ], RankingSport.soccer);
-    expect(rows.map((r) => r.entry.id), ['e', 'b', 'c', 'd', 'a', 'zero']);
-    expect(rows.map((r) => r.rank), [1, 2, 3, 3, 5, 6]);
+    expect(rows.map((r) => r.entry.id), ['e', 'b', 'c', 'd', 'a']);
+    expect(rows.map((r) => r.rank), [1, 2, 3, 3, 5]);
     expect(rows.first.entry.points, 13);
   });
 

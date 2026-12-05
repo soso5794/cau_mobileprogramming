@@ -438,7 +438,7 @@ class _RankingPanel extends StatelessWidget {
                       children: [
                         Text(
                           switch (_sport) {
-                            RankingSport.basketball => '승률 기준 · 경기 수 제한 없음',
+                            RankingSport.basketball => '승률 기준 · 최소 5경기',
                             RankingSport.soccer => '승점 기준 · 승 3 / 무 1 / 패 0',
                             RankingSport.running => '전체 기간 · 개인 최고 기록',
                           },

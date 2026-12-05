@@ -80,7 +80,7 @@ class PersonalRankingSummary extends StatelessWidget {
                 message:
                     '${pending[i].name} · ${pending[i].detailLabel} · ${pending[i].isDemo ? '예시' : '기기 기록'}',
                 child: Text(
-                  '${pending[i].name} · 경기 기록을 확인하고 있어요.',
+                  '${pending[i].name} · 집계 대기\n${sport == RankingSport.basketball ? '최소 5경기부터 순위에 포함돼요.' : '첫 경기 성적이 등록되면 표시돼요.'}',
                   style: const TextStyle(fontSize: 13),
                 ),
               ),

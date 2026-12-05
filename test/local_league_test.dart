@@ -278,7 +278,10 @@ void main() {
 
     bind(l, 'guest');
     expect(await l.createTeam('원정 축구팀', RankingSport.soccer), isTrue);
-    final away = l.list('teams').single['id'] as String;
+    // 같은 기기의 팀은 모든 계정에 보이므로 이름으로 찾는다.
+    final away =
+        l.list('teams').singleWhere((t) => t['name'] == '원정 축구팀')['id']
+            as String;
 
     bind(l, 'host');
     expect(
@@ -346,7 +349,8 @@ void main() {
     final home = l.list('teams').single['id'] as String;
     bind(l, 'guest');
     await l.createTeam('원정 팀', RankingSport.soccer);
-    final away = l.list('teams').single['id'] as String;
+    final away =
+        l.list('teams').singleWhere((t) => t['name'] == '원정 팀')['id'] as String;
     bind(l, 'host');
     await l.saveTournament({...cup('rank-pending'), 'sport': 'soccer', 'tournamentType': 'ranking'});
     await l.saveGame({
@@ -533,12 +537,16 @@ void main() {
       expect(await l.participate('upcoming', true), isTrue);
       final t = l.list('tournaments').firstWhere((t) => t['id'] == 'upcoming');
       final later = DateTime.now().add(const Duration(days: 5));
-      await l.saveTournament({
-        ...t,
-        'start': later.toIso8601String(),
-        'endDate': DateTime(later.year, later.month, later.day)
-            .toIso8601String(),
-      });
+      // 종료 일시는 시작 이후여야 하므로 같은 날 23:59로 둔다.
+      expect(
+        await l.saveTournament({
+          ...t,
+          'start': later.toIso8601String(),
+          'endDate': DateTime(later.year, later.month, later.day, 23, 59)
+              .toIso8601String(),
+        }),
+        isTrue,
+      );
       expect(
         l.events().singleWhere((e) => e.id == 'league-t-upcoming').start,
         later,

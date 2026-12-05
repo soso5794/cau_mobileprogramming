@@ -122,12 +122,36 @@ void main() {
     final app = makeApp();
     await app.members.initialize();
     await app.members.useDemo('demo-soccer');
+    // 팀 가입 신청은 랭킹·팀의 팀 관리 화면(내 신청 탭)에서 관리한다.
+    await app.league.restore();
+    await app.league.seedDemo();
+    final actor = app.league.actor!;
+    expect(
+      await app.league.requestTeamJoin('demo-basketball-1', applicantName: '신청자'),
+      isTrue,
+    );
+    expect(
+      await app.league.requestTeamJoin('demo-soccer-1', applicantName: '신청자'),
+      isTrue,
+    );
+    final approved = app.league.applicationsForActor().firstWhere(
+      (a) => a['teamId'] == 'demo-basketball-1',
+    );
+    expect(
+      await app.league.simulateDemoTeamApplication(
+        'demo-basketball-1',
+        approved['id'] as String,
+        approve: true,
+      ),
+      isTrue,
+    );
     await openApp(tester, app, location: '/me/applications');
-    await keyTap(tester, 'cancel-application');
+    await tap(tester, find.textContaining('내 신청'));
     await tap(tester, find.text('신청 취소'));
-    expect(find.text('상태: 취소'), findsOneWidget);
-    expect(find.text('상태: 승인'), findsOneWidget);
-    expect(app.members.profile!.cancelledApplications, {'pending'});
+    // 대기 중이던 신청만 취소되고, 이미 승인된 신청은 그대로다.
+    expect(app.league.teamApplicationStatus('demo-soccer-1', actor), 'cancelled');
+    expect(app.league.teamApplicationStatus('demo-basketball-1', actor), 'approved');
+    expect(find.text('신청 취소'), findsNothing);
   });
   testWidgets('new local member starts at Bronze V with no fabricated XP or teams', (
     tester,

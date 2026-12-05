@@ -142,7 +142,7 @@ void main() {
         tester,
         const LeagueScreen(kind: 'game', id: 'game-basketball-5'),
       );
-      await tap(tester, find.text('경기 결과 입력·정정'));
+      await tap(tester, find.text('경기 결과 입력 · 정정'));
       await tester.enterText(find.byKey(const Key('league-homeScore')), '55');
       await tester.enterText(find.byKey(const Key('league-awayScore')), '41');
       await tap(tester, find.byKey(const Key('league-save')));
@@ -166,7 +166,7 @@ void main() {
         app.calendarEvents.where((e) => e.id == 'league-t-upcoming').length,
         1,
       );
-      await tap(tester, find.text('개인 참가 취소'));
+      await tap(tester, find.text('참가 취소'));
       expect(
         app.calendarEvents.where((e) => e.id == 'league-t-upcoming'),
         isEmpty,
@@ -225,10 +225,14 @@ void main() {
     },
   );
 
-  testWidgets('hub creates persistent team using dialog validation', (
+  testWidgets('team panel creates persistent team using dialog validation', (
     tester,
   ) async {
-    final app = await mountLeague(tester, const LeagueScreen(kind: 'hub'));
+    // 팀 만들기는 대회 허브가 아니라 랭킹·팀의 팀 패널로 옮겨졌다.
+    final app = await mountLeague(
+      tester,
+      const Scaffold(body: TeamManagementPanel()),
+    );
     await tap(tester, find.text('팀 만들기'));
     await tester.enterText(find.byKey(const Key('league-name')), '시연 신생팀');
     await tap(tester, find.byKey(const Key('league-save')));

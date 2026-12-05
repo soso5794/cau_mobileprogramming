@@ -305,7 +305,7 @@ void main() {
           of: summary,
           matching: find.textContaining('최소 5경기부터 순위에 포함돼요.'),
         ),
-        findsNothing,
+        findsOneWidget,
       );
       expect(
         tester.getBottomLeft(summary).dy,
@@ -377,7 +377,7 @@ void main() {
       final core = find.byKey(const Key('ranking-header-core'));
       final indicator = find.byKey(const Key('ranking-sport-indicator'));
       final beforeHeader = tester.getRect(core);
-      final beforeContent = tester.getTopLeft(find.text('승률 기준 · 경기 수 제한 없음'));
+      final beforeContent = tester.getTopLeft(find.text('승률 기준 · 최소 5경기'));
       final beforeIndicator = tester.getTopLeft(indicator);
       final gesture = await tester.startGesture(
         tester.getCenter(find.byKey(const Key('ranking-pages'))),
@@ -387,7 +387,7 @@ void main() {
       await tester.pump();
       expect(tester.getRect(core), beforeHeader);
       expect(
-        tester.getTopLeft(find.text('승률 기준 · 경기 수 제한 없음')).dx,
+        tester.getTopLeft(find.text('승률 기준 · 최소 5경기')).dx,
         lessThan(beforeContent.dx),
       );
       expect(tester.getTopLeft(indicator).dx, greaterThan(beforeIndicator.dx));
@@ -907,7 +907,7 @@ void main() {
   );
 
   testWidgets(
-    'empty pages still swipe and teams rank immediately without a game threshold',
+    'empty pages still swipe and pending team guidance is preserved',
     (tester) async {
       final store = RankingTestStore(), app = makeRankingApp(store: store);
       await app.members.initialize();
@@ -932,9 +932,8 @@ void main() {
       ]);
       await keyTap(tester, 'ranking-refresh');
       await keyTap(tester, 'ranking-mine-title');
-      expect(find.textContaining('최소 5경기부터 순위에 포함돼요.'), findsNothing);
-      expect(find.textContaining('1위 · 집계 대기 팀'), findsOneWidget);
-      expect(find.byKey(const Key('ranking-podium-pending-team')), findsOneWidget);
+      expect(find.textContaining('최소 5경기부터 순위에 포함돼요.'), findsOneWidget);
+      expect(find.byKey(const Key('ranking-row-pending-team')), findsNothing);
       expect(tester.takeException(), isNull);
     },
   );
