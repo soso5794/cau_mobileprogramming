@@ -7,70 +7,242 @@ import '../models/sport_icons.dart';
 import '../members/member_widgets.dart';
 import '../routing/app_routes.dart';
 import 'community_data.dart';
+import '../design/photo_cards.dart';
+import '../map/recruitment_pins.dart' show isRecruitmentOpen;
 
+/// 커뮤니티 모집글 카드: 위쪽 종목 사진(제목·장소를 사진 위에) + 아래 정보 줄.
+/// 참고 시안의 "Featured" 카드처럼 사진이 먼저 보이고, 글은 큰 대비로 읽히게 했다.
 class RecruitmentCard extends StatelessWidget {
   const RecruitmentCard({super.key, required this.post});
   final RecruitmentPreview post;
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final open = isRecruitmentOpen(post, DateTime.now());
     return Card(
-      margin: const EdgeInsets.only(bottom: 12),
+      margin: const EdgeInsets.only(bottom: 14),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         key: Key('recruitment-${post.id}'),
         onTap: () => context.push('/community/posts/${post.id}'),
-        child: Padding(
-          padding: const EdgeInsets.all(18),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Icon(sportIcon(post.sport), color: scheme.primary),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      post.sport,
-                      style: TextStyle(
-                        color: scheme.primary,
-                        fontWeight: FontWeight.bold,
-                      ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // ── 사진 + 사진 위 글씨 ──
+            Stack(
+              children: [
+                Positioned.fill(child: SportPhoto(sport: post.sport)),
+                const Positioned.fill(child: PhotoShade(strength: 0.78)),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 128),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          children: [
+                            _GlassTag(
+                              icon: sportIcon(post.sport),
+                              text: sportDisplayName(post.sport),
+                            ),
+                            _GlassTag(text: post.sourceLabel),
+                            _GlassTag(
+                              text: open ? '모집중' : '마감',
+                              color: open ? scheme.primary : Colors.black54,
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 18),
+                        Text(
+                          post.title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 19,
+                            height: 1.25,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Row(
+                          children: [
+                            const Icon(
+                              Icons.place_outlined,
+                              size: 14,
+                              color: Colors.white70,
+                            ),
+                            const SizedBox(width: 3),
+                            Expanded(
+                              child: Text(
+                                post.place,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: Colors.white70,
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
                     ),
                   ),
-                  Text(post.sourceLabel, style: const TextStyle(fontSize: 12)),
+                ),
+              ],
+            ),
+            // ── 아래 정보 줄: 시간 · 조건 / 인원 · 참가하기 ──
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.schedule_rounded,
+                        size: 16,
+                        color: scheme.primary,
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          post.time,
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            _PlainTag(text: post.condition),
+                            _PlainTag(
+                              icon: Icons.group_outlined,
+                              text: post.peopleLabel,
+                              strong: true,
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        open ? '참가하기' : '자세히',
+                        style: TextStyle(
+                          color: scheme.primary,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      Icon(
+                        Icons.arrow_forward_rounded,
+                        size: 18,
+                        color: scheme.primary,
+                      ),
+                    ],
+                  ),
                 ],
               ),
-              const SizedBox(height: 12),
-              Text(
-                post.title,
-                style: const TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w800,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 사진 위 반투명 태그 (종목 · 출처 · 모집 상태)
+class _GlassTag extends StatelessWidget {
+  const _GlassTag({required this.text, this.icon, this.color});
+  final String text;
+  final IconData? icon;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: color ?? Colors.white.withValues(alpha: 0.18),
+      borderRadius: BorderRadius.circular(99),
+      border: Border.all(color: Colors.white24),
+    ),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon != null) ...[
+            Icon(icon, size: 13, color: Colors.white),
+            const SizedBox(width: 4),
+          ],
+          Text(
+            text,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// 카드 아래쪽 정보 태그
+class _PlainTag extends StatelessWidget {
+  const _PlainTag({required this.text, this.icon, this.strong = false});
+  final String text;
+  final IconData? icon;
+  final bool strong;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: strong ? scheme.primaryContainer : scheme.surfaceContainer,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (icon != null) ...[
+              Icon(
+                icon,
+                size: 14,
+                color: strong
+                    ? scheme.onPrimaryContainer
+                    : scheme.onSurfaceVariant,
+              ),
+              const SizedBox(width: 4),
+            ],
+            Flexible(
+              child: Text(
+                text,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: strong ? FontWeight.w800 : FontWeight.w600,
+                  color: strong ? scheme.onPrimaryContainer : scheme.onSurface,
                 ),
               ),
-              const SizedBox(height: 8),
-              Text(
-                '${post.time} · ${post.place}',
-                style: TextStyle(color: scheme.onSurfaceVariant),
-              ),
-              const SizedBox(height: 12),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  Chip(
-                    label: Text(post.condition),
-                    visualDensity: VisualDensity.compact,
-                  ),
-                  Chip(
-                    label: Text(post.peopleLabel),
-                    visualDensity: VisualDensity.compact,
-                  ),
-                ],
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

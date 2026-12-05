@@ -54,7 +54,7 @@ class _LoginScreenState extends State<LoginScreen> {
               const Icon(
                 Icons.sports_basketball_rounded,
                 size: 56,
-                color: Color(0xFF075B3D),
+                color: Color(0xFF2F6BFF), // AppTheme.seed
               ),
               const SizedBox(height: 24),
               const MemberHeading('함께 뛰는 일상', '나에게 맞는 운동 메이트를 만나보세요.'),

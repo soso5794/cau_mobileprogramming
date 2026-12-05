@@ -1,6 +1,67 @@
 import 'package:flutter/material.dart';
 import 'ranking_data.dart';
 
+/// 종목 색: 농구 주황 · 축구 초록 · 러닝 파랑 (랭킹 화면 강조색)
+Color rankingSportColor(RankingSport sport) => switch (sport) {
+  RankingSport.basketball => const Color(0xFFF97316),
+  RankingSport.soccer => const Color(0xFF16A34A),
+  RankingSport.running => const Color(0xFF2F6BFF),
+};
+
+/// 메달 색 (1위 금 · 2위 은 · 3위 동). 4위부터는 null.
+(Color, Color)? medalColors(int rank) => switch (rank) {
+  1 => (const Color(0xFFF5B301), const Color(0xFFFFE08A)),
+  2 => (const Color(0xFF8E9AAF), const Color(0xFFDCE2EA)),
+  3 => (const Color(0xFFC2702F), const Color(0xFFF2C39C)),
+  _ => null,
+};
+
+/// 순위 숫자 배지. 1~3위는 메달 색 그라데이션, 그 아래는 회색.
+class RankBadge extends StatelessWidget {
+  const RankBadge({super.key, required this.rank, this.size = 34});
+  final int rank;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final medal = medalColors(rank);
+    return Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: medal == null
+            ? null
+            : LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [medal.$2, medal.$1],
+              ),
+        color: medal == null ? scheme.surfaceContainerHigh : null,
+      ),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Padding(
+          padding: const EdgeInsets.all(4),
+          child: Text(
+            '$rank',
+            style: TextStyle(
+              fontWeight: FontWeight.w900,
+              fontSize: size * 0.45,
+              color: medal == null ? scheme.onSurface : Colors.white,
+              shadows: medal == null
+                  ? null
+                  : const [Shadow(color: Colors.black26, blurRadius: 2)],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 IconData rankingSportIcon(RankingSport sport) => switch (sport) {
   RankingSport.basketball => Icons.sports_basketball_outlined,
   RankingSport.soccer => Icons.sports_soccer,
@@ -22,7 +83,6 @@ class PersonalRankingSummary extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     final entries = [...mine.map((row) => row.entry), ...pending];
     final mixed = entries.any((e) => e.isDemo) && entries.any((e) => !e.isDemo);
     final source = entries.isEmpty
@@ -32,16 +92,25 @@ class PersonalRankingSummary extends StatelessWidget {
         : entries.every((e) => e.isDemo)
         ? '예시'
         : '기기 기록';
+    final accent = rankingSportColor(sport);
     return Container(
       key: const Key('ranking-mine-summary'),
       constraints: const BoxConstraints(minHeight: 56),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
       decoration: BoxDecoration(
-        color: scheme.primaryContainer,
-        borderRadius: BorderRadius.circular(12),
+        // 종목 색 그라데이션 + 흰 글씨 (대비가 충분하도록 진한 쪽을 바탕으로)
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            Color.lerp(accent, Colors.black, 0.35)!,
+            Color.lerp(accent, Colors.black, 0.1)!,
+          ],
+        ),
+        borderRadius: BorderRadius.circular(16),
       ),
       child: DefaultTextStyle.merge(
-        style: TextStyle(color: scheme.onPrimaryContainer),
+        style: const TextStyle(color: Colors.white),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -237,37 +306,43 @@ class _PodiumCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final medal = medalColors(row.rank);
+    final accent = rankingSportColor(row.entry.sport);
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    // 메달 색을 옅게 깐 카드: 위쪽은 메달 색, 아래로 갈수록 카드 바탕색
+    final tint = medal == null
+        ? scheme.surfaceContainerLow
+        : Color.lerp(medal.$2, scheme.surface, dark ? 0.75 : 0.35)!;
     return Container(
       key: Key('ranking-podium-${row.entry.id}'),
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
       decoration: BoxDecoration(
-        color: row.rank == 1
-            ? scheme.primaryContainer
-            : scheme.surfaceContainerLow,
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [tint, scheme.surface],
+        ),
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
-          color: mine ? scheme.primary : Colors.transparent,
-          width: 2,
+          color: mine
+              ? scheme.primary
+              : (medal?.$1.withValues(alpha: 0.55) ?? scheme.outlineVariant),
+          width: mine ? 2.5 : 1.2,
         ),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(
-            Icons.emoji_events_rounded,
-            color: row.rank == 1
-                ? const Color(0xFFBD8A18)
-                : scheme.onSurfaceVariant,
-            size: 24,
-          ),
+          RankBadge(rank: row.rank, size: row.rank == 1 ? 40 : 34),
+          const SizedBox(height: 4),
           Text(
             row.rankLabel,
             style: const TextStyle(fontWeight: FontWeight.w900),
           ),
           const SizedBox(height: 8),
           CircleAvatar(
-            backgroundColor: scheme.surface,
-            foregroundColor: scheme.primary,
+            backgroundColor: accent.withValues(alpha: 0.15),
+            foregroundColor: accent,
             child: Icon(rankingSportIcon(row.entry.sport)),
           ),
           const SizedBox(height: 8),
@@ -322,11 +397,15 @@ class SportRankingRow extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     return Container(
       key: Key('ranking-row-${row.entry.id}'),
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
-      margin: const EdgeInsets.only(bottom: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+      margin: const EdgeInsets.only(bottom: 8),
       decoration: BoxDecoration(
         color: mine ? scheme.primaryContainer : scheme.surface,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: mine ? scheme.primary : scheme.outlineVariant,
+          width: mine ? 1.6 : 1,
+        ),
       ),
       child: LayoutBuilder(
         builder: (context, constraints) {
@@ -357,6 +436,8 @@ class SportRankingRow extends StatelessWidget {
           }
           return Row(
             children: [
+              RankBadge(rank: row.rank, size: 32),
+              const SizedBox(width: 12),
               Expanded(child: content),
               const SizedBox(width: 12),
               value,
