@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import '../calendar/workout_event.dart';
 import '../community/community_data.dart';
-import '../community/recruitment_card.dart';
+import '../design/photo_cards.dart';
 import '../models/app_state.dart';
 import '../routing/app_routes.dart';
 import '../theme/app_theme.dart';
@@ -31,99 +31,95 @@ class HomeDashboardScreen extends StatelessWidget {
       profile?.favorites ?? {},
       source: app.members.operations.posts,
     );
+    // 관심 종목을 앞에 두고 나머지 기본 종목을 뒤에 둔다 (사진 타일 순서)
+    final tileSports = [
+      ...app.selectedSports.where(_homeSports.contains),
+      ..._homeSports.where((s) => !app.selectedSports.contains(s)),
+    ];
+    final now = DateTime.now();
+    int openCount(String sport) => app.members.operations.posts
+        .where(
+          (p) =>
+              p.sport == sport &&
+              (p.recruitmentInput?.end.isAfter(now) ?? true),
+        )
+        .length;
+    final heroSport = app.selectedSports.isEmpty
+        ? '런닝'
+        : app.selectedSports.first;
     return Align(
       alignment: Alignment.topCenter,
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 1000),
         child: ListView(
           key: const PageStorageKey('home-dashboard'),
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
           children: [
-            Text(
-              '${app.userName ?? ''}님, 반가워요',
-              style: TextStyle(color: scheme.onSurfaceVariant),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              '오늘도 함께, 한 걸음.',
-              style: Theme.of(
-                context,
-              ).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w900),
-            ),
-            const SizedBox(height: 20),
-            Card(
-              child: ListTile(
-                key: const Key('home-start-running'),
-                contentPadding: const EdgeInsets.all(16),
-                leading: const Icon(Icons.directions_run, size: 32),
-                title: Text(
-                  app.runningSession.hasDraft ? '진행 중인 러닝 확인' : '러닝 시작',
-                  style: const TextStyle(fontWeight: FontWeight.bold),
+            // ── 1. 큰 사진 배너: 인사 + 러닝 시작 / 모집 찾기 ──
+            PhotoHeroBanner(
+              sport: heroSport,
+              overline: '${app.userName ?? ''}님, 반가워요',
+              title: '오늘도 함께,\n한 걸음.',
+              subtitle: app.selectedSports.isEmpty
+                  ? '함께할 운동을 골라보세요'
+                  : '관심 종목 ${app.selectedSports.length}개 · 함께할 메이트 찾기',
+              actions: [
+                PhotoPillButton(
+                  key: const Key('home-start-running'),
+                  icon: Icons.directions_run_rounded,
+                  label: app.runningSession.hasDraft ? '진행 중인 러닝 확인' : '러닝 시작',
+                  onPressed: () => context.push(AppRoutes.runningSession),
                 ),
-                subtitle: const Text('워치 없이 휴대폰으로 시간·거리·페이스 측정'),
-                trailing: const Icon(Icons.arrow_forward),
-                onTap: () => context.push(AppRoutes.runningSession),
-              ),
+                PhotoPillButton(
+                  key: const Key('home-community'),
+                  filled: false,
+                  icon: Icons.groups_rounded,
+                  label: '모집 찾기',
+                  onPressed: () => context.go(AppRoutes.community),
+                ),
+              ],
             ),
-            const SizedBox(height: 16),
-            Material(
-              color: scheme.primary,
-              borderRadius: BorderRadius.circular(22),
-              clipBehavior: Clip.antiAlias,
-              child: InkWell(
-                key: const Key('home-community'),
-                onTap: () => context.go(AppRoutes.community),
-                child: Padding(
-                  padding: const EdgeInsets.all(20),
-                  child: Row(
-                    children: [
-                      Icon(
-                        Icons.groups_rounded,
-                        size: 36,
-                        color: scheme.onPrimary,
-                      ),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              '내 관심 종목 커뮤니티',
-                              style: TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.w800,
-                                color: scheme.onPrimary,
-                              ),
-                            ),
-                            const SizedBox(height: 5),
-                            Text(
-                              app.selectedSports.isEmpty
-                                  ? '함께할 운동을 골라보세요'
-                                  : '관심 종목 ${app.selectedSports.length}개 · 함께할 메이트 찾기',
-                              style: TextStyle(color: scheme.onPrimary),
-                            ),
-                          ],
+            const SizedBox(height: 28),
+
+            // ── 2. 종목 사진 타일: 누르면 그 종목 커뮤니티로 바로 이동 ──
+            const PhotoSectionHeading(
+              overline: 'SPORTS',
+              title: '어떤 운동을 함께할까요?',
+            ),
+            LayoutBuilder(
+              builder: (context, constraints) => Row(
+                children: [
+                  for (var i = 0; i < tileSports.length; i++) ...[
+                    if (i > 0) const SizedBox(width: 10),
+                    Expanded(
+                      child: SportPhotoTile(
+                        key: Key('home-sport-${tileSports[i]}'),
+                        sport: tileSports[i],
+                        caption: '모집 ${openCount(tileSports[i])}개',
+                        highlighted: app.selectedSports.contains(tileSports[i]),
+                        aspectRatio: constraints.maxWidth >= 600 ? 1.35 : 0.82,
+                        onTap: () => context.push(
+                          '${AppRoutes.community}/${AppRoutes.sportId(tileSports[i])}',
                         ),
                       ),
-                      Icon(
-                        Icons.arrow_forward_rounded,
-                        color: scheme.onPrimary,
-                      ),
-                    ],
-                  ),
-                ),
+                    ),
+                  ],
+                ],
               ),
             ),
             const SizedBox(height: 28),
+
+            // ── 3. 이번 주 TOP 3 · 다가오는 일정 ──
             LayoutBuilder(
               builder: (context, constraints) {
                 final ranking = Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    DashboardHeading(
+                    PhotoSectionHeading(
+                      overline: 'RANKING',
                       title: '이번 주 TOP 3',
                       action: '전체 랭킹',
-                      onTap: () => context.go(AppRoutes.ranking),
+                      onAction: () => context.go(AppRoutes.ranking),
                     ),
                     const RankingSpotlight(),
                   ],
@@ -131,10 +127,11 @@ class HomeDashboardScreen extends StatelessWidget {
                 final schedule = Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    DashboardHeading(
+                    PhotoSectionHeading(
+                      overline: 'SCHEDULE',
                       title: '다가오는 일정',
                       action: '내 캘린더',
-                      onTap: () => context.go(AppRoutes.me),
+                      onAction: () => context.go(AppRoutes.me),
                     ),
                     if (events.isEmpty)
                       SectionCard(
@@ -185,17 +182,15 @@ class HomeDashboardScreen extends StatelessWidget {
                 );
               },
             ),
-            const SizedBox(height: 24),
-            DashboardHeading(
+            const SizedBox(height: 28),
+
+            // ── 4. 나에게 맞는 모집: 왼쪽 사진 · 오른쪽 정보 카드 ──
+            PhotoSectionHeading(
+              overline: 'FOR YOU · 관심 종목 기준 · 즐겨찾는 운동 우선',
               title: '나에게 맞는 모집',
               action: '커뮤니티',
-              onTap: () => context.go(AppRoutes.community),
+              onAction: () => context.go(AppRoutes.community),
             ),
-            Text(
-              '관심 종목 기준 · 즐겨찾는 운동 우선',
-              style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
-            ),
-            const SizedBox(height: 12),
             if (posts.isEmpty)
               SectionCard(
                 child: Column(
@@ -225,11 +220,46 @@ class HomeDashboardScreen extends StatelessWidget {
                     for (final post in posts)
                       SizedBox(
                         width: width,
-                        child: RecruitmentCard(post: post),
+                        child: PhotoListCard(
+                          inkKey: Key('recruitment-${post.id}'),
+                          sport: post.sport,
+                          overline:
+                              '${sportDisplayName(post.sport)} · ${post.sourceLabel}',
+                          title: post.title,
+                          chips: [
+                            (Icons.schedule_rounded, post.time),
+                            (Icons.group_outlined, post.peopleLabel),
+                          ],
+                          footer: post.place,
+                          onTap: () =>
+                              context.push('/community/posts/${post.id}'),
+                        ),
                       ),
                   ],
                 );
               },
+            ),
+            const SizedBox(height: 20),
+
+            // ── 5. 어두운 안내 띠: 근처 코트 찾기 / 모집글 쓰기 ──
+            InkBand(
+              overline: 'FIND YOUR COURT',
+              title: '근처에서 같이 운동할 곳 찾기',
+              actions: [
+                PhotoPillButton(
+                  key: const Key('home-find-courts'),
+                  icon: Icons.map_outlined,
+                  label: '지도에서 코트 찾기',
+                  onPressed: () => context.go(AppRoutes.map),
+                ),
+                PhotoPillButton(
+                  key: const Key('home-community-browse'),
+                  filled: false,
+                  icon: Icons.campaign_outlined,
+                  label: '모집글 둘러보기',
+                  onPressed: () => context.go(AppRoutes.community),
+                ),
+              ],
             ),
           ],
         ),
@@ -237,6 +267,9 @@ class HomeDashboardScreen extends StatelessWidget {
     );
   }
 }
+
+/// 홈 종목 타일에 항상 보여줄 기본 종목 (사진이 있는 종목)
+const _homeSports = ['농구', '축구', '런닝'];
 
 class DashboardHeading extends StatelessWidget {
   const DashboardHeading({
@@ -456,26 +489,95 @@ class _ScheduleCard extends StatelessWidget {
           ),
         ),
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(18),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              scheduleTime(event),
-              style: TextStyle(
-                color: Theme.of(context).colorScheme.primary,
-                fontWeight: FontWeight.bold,
+            // 왼쪽 날짜 블록 (월 / 일 / 요일)
+            ColoredBox(
+              color: Theme.of(context).colorScheme.primaryContainer,
+              child: SizedBox(
+                width: 72,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        '${event.start.month}월',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: Theme.of(
+                            context,
+                          ).colorScheme.onPrimaryContainer,
+                        ),
+                      ),
+                      Text(
+                        '${event.start.day}',
+                        style: TextStyle(
+                          fontSize: 26,
+                          fontWeight: FontWeight.w900,
+                          color: Theme.of(
+                            context,
+                          ).colorScheme.onPrimaryContainer,
+                        ),
+                      ),
+                      Text(
+                        const [
+                          '월',
+                          '화',
+                          '수',
+                          '목',
+                          '금',
+                          '토',
+                          '일',
+                        ][event.start.weekday - 1],
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Theme.of(
+                            context,
+                          ).colorScheme.onPrimaryContainer,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
             ),
-            const SizedBox(height: 8),
-            Text(
-              event.title,
-              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              '${event.sport} · ${event.place.isEmpty ? '장소 미정' : event.place}',
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      scheduleTime(event),
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.primary,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      event.title,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '${event.sport} · ${event.place.isEmpty ? '장소 미정' : event.place}',
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
           ],
         ),
