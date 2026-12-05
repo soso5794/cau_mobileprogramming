@@ -149,6 +149,59 @@ void expectRankingPage(WidgetTester tester, int index) {
 
 void main() {
   testWidgets(
+    'Ranking, team and tournament tabs expose separate workflows',
+    (tester) async {
+      final app = makeRankingApp();
+      await app.members.initialize();
+      await app.members.useDemo('demo-basketball');
+      await openApp(tester, app, location: '/ranking');
+
+      expect(find.byKey(const Key('ranking-team-switcher')), findsOneWidget);
+      expect(find.text('랭킹'), findsWidgets);
+      await tester.tap(find.text('팀').first);
+      await tester.pumpAndSettle();
+
+      expect(find.text('운동 팀을 만들고 함께 성장해보세요'), findsOneWidget);
+      expect(find.text('팀 만들기'), findsOneWidget);
+      expect(find.text('팀 찾기'), findsOneWidget);
+      expect(find.byKey(const Key('team-search')), findsOneWidget);
+      expect(find.byKey(const Key('ranking-pages')), findsNothing);
+
+      expect(find.byKey(const Key('team-management-open')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('team-management-open')));
+      await tester.pumpAndSettle();
+      expect(find.text('내 팀 (0)'), findsOneWidget);
+      expect(find.text('받은 신청 (0)'), findsOneWidget);
+      expect(find.text('내 신청 (0)'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+
+      expect(find.text('대회 목록'), findsNothing);
+      expect(find.text('경기 일정'), findsNothing);
+
+      await tester.tap(find.text('대회').first);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('tournament-create')), findsOneWidget);
+      expect(find.text('대회 목록'), findsOneWidget);
+      final tournamentScroll = find.descendant(
+        of: find.byKey(const PageStorageKey<String>('ranking-tournament-panel')),
+        matching: find.byWidgetPredicate(
+          (widget) => widget is Scrollable && widget.axisDirection == AxisDirection.down,
+        ),
+      ).first;
+      await tester.scrollUntilVisible(
+        find.text('경기 일정'),
+        250,
+        scrollable: tournamentScroll,
+      );
+      expect(find.text('경기 일정'), findsOneWidget);
+      expect(find.byKey(const Key('team-search')), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
     'personal summary is compact and precedes the podium on every page',
     (tester) async {
       final app = makeRankingApp();
@@ -252,7 +305,7 @@ void main() {
           of: summary,
           matching: find.textContaining('최소 5경기부터 순위에 포함돼요.'),
         ),
-        findsOneWidget,
+        findsNothing,
       );
       expect(
         tester.getBottomLeft(summary).dy,
@@ -324,7 +377,7 @@ void main() {
       final core = find.byKey(const Key('ranking-header-core'));
       final indicator = find.byKey(const Key('ranking-sport-indicator'));
       final beforeHeader = tester.getRect(core);
-      final beforeContent = tester.getTopLeft(find.text('승률 기준 · 최소 5경기'));
+      final beforeContent = tester.getTopLeft(find.text('승률 기준 · 경기 수 제한 없음'));
       final beforeIndicator = tester.getTopLeft(indicator);
       final gesture = await tester.startGesture(
         tester.getCenter(find.byKey(const Key('ranking-pages'))),
@@ -334,7 +387,7 @@ void main() {
       await tester.pump();
       expect(tester.getRect(core), beforeHeader);
       expect(
-        tester.getTopLeft(find.text('승률 기준 · 최소 5경기')).dx,
+        tester.getTopLeft(find.text('승률 기준 · 경기 수 제한 없음')).dx,
         lessThan(beforeContent.dx),
       );
       expect(tester.getTopLeft(indicator).dx, greaterThan(beforeIndicator.dx));
@@ -854,7 +907,7 @@ void main() {
   );
 
   testWidgets(
-    'empty pages still swipe and pending team guidance is preserved',
+    'empty pages still swipe and teams rank immediately without a game threshold',
     (tester) async {
       final store = RankingTestStore(), app = makeRankingApp(store: store);
       await app.members.initialize();
@@ -879,8 +932,9 @@ void main() {
       ]);
       await keyTap(tester, 'ranking-refresh');
       await keyTap(tester, 'ranking-mine-title');
-      expect(find.textContaining('최소 5경기부터 순위에 포함돼요.'), findsOneWidget);
-      expect(find.byKey(const Key('ranking-row-pending-team')), findsNothing);
+      expect(find.textContaining('최소 5경기부터 순위에 포함돼요.'), findsNothing);
+      expect(find.textContaining('1위 · 집계 대기 팀'), findsOneWidget);
+      expect(find.byKey(const Key('ranking-podium-pending-team')), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );

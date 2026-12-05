@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createAiServer, extractReply, validateMessages} from './index.mjs';
+import {createAiServer, extractReply, validateMessages, DEFAULT_OPENROUTER_MODEL} from './index.mjs';
 
 const messages = [{role:'user',content:'농구 패스 연습 방법 알려줘'}];
 const completion = {choices:[{index:0,message:{role:'assistant',content:'두 명이 마주 보고 체스트 패스를 연습하세요.'},finish_reason:'stop'}]};
@@ -19,21 +19,57 @@ test('missing OpenRouter key is explicit; never calls provider or returns a fake
 });
 test('chat request uses OpenRouter Chat Completions API and keeps system prompt server-side',async t=>{
   let captured;
-  const {post}=await fixture(t,{apiKey:'unit-test-key',model:'baidu/ernie-5.5-flash-preview:free',openRouterBaseUrl:'https://openrouter.example/api/v1',fetchImpl:async (url,options)=>{
+  const {post}=await fixture(t,{apiKey:'unit-test-key',model:'deepseek/deepseek-v4.1-flash',openRouterBaseUrl:'https://openrouter.example/api/v1',fetchImpl:async (url,options)=>{
     captured={url,...options}; return new Response(JSON.stringify(completion),{status:200});
   }});
   const r=await post(); assert.equal(r.status,200);
-  const result=await r.json(); assert.equal(result.reply,completion.choices[0].message.content); assert.equal(result.model,'baidu/ernie-5.5-flash-preview:free');
+  const result=await r.json(); assert.equal(result.reply,completion.choices[0].message.content); assert.equal(result.model,'deepseek/deepseek-v4.1-flash');
   assert.equal(captured.url,'https://openrouter.example/api/v1/chat/completions');
   assert.equal(captured.headers.Authorization,'Bearer unit-test-key');
   assert.equal(captured.headers['Content-Type'],'application/json');
   const body=JSON.parse(captured.body);
-  assert.equal(body.model,'baidu/ernie-5.5-flash-preview:free');
+  assert.equal(body.model,'deepseek/deepseek-v4.1-flash');
   assert.equal(body.messages[0].role,'system');
   assert.equal(body.messages[1].content,messages[0].content);
   assert.equal(body.max_tokens,1200);
   assert.equal(body.store,undefined);
   assert.ok(!JSON.stringify(result).includes('unit-test-key'));
+});
+
+test('the default model is DeepSeek V4.1 Flash for every AI feature', async t => {
+  const {base} = await fixture(t, {apiKey:'unit-test-key', fetchImpl:async()=>new Response(JSON.stringify(completion))});
+  const health = await (await fetch(base + '/health')).json();
+  assert.equal(DEFAULT_OPENROUTER_MODEL, 'deepseek/deepseek-v4.1-flash');
+  assert.equal(health.model, DEFAULT_OPENROUTER_MODEL);
+  assert.equal(health.recruitmentModel, DEFAULT_OPENROUTER_MODEL);
+  assert.equal(health.mergeModel, DEFAULT_OPENROUTER_MODEL);
+});
+
+test('mate-match requests use a dedicated prompt, longer input allowance and non-reasoning output', async t => {
+  let captured;
+  const {post} = await fixture(t, {
+    apiKey:'unit-test-key',
+    fetchImpl:async (url, options) => {
+      captured = {url, ...options};
+      return new Response(JSON.stringify(completion), {status:200});
+    },
+  });
+  const prompt = '공개 프로필 기반 메이트 분석 '.repeat(250).trim();
+  const response = await post({purpose:'mate-match', messages:[{role:'user', content:prompt}]});
+  assert.equal(response.status, 200);
+  const request = JSON.parse(captured.body);
+  assert.equal(request.model, DEFAULT_OPENROUTER_MODEL);
+  assert.equal(request.messages[0].content.includes('운동 메이트 분석 코치'), true);
+  assert.equal(request.messages[1].content, prompt);
+  assert.equal(request.max_tokens, 1800);
+  assert.deepEqual(request.reasoning, {effort:'none'});
+});
+
+test('mate-match rejects oversized or malformed purpose-specific requests before provider call', async t => {
+  const {post} = await fixture(t, {apiKey:'unit-test-key', fetchImpl:()=>assert.fail('provider must not be called')});
+  assert.equal((await post({purpose:'mate-match', messages:[{role:'user',content:'x'.repeat(8001)}]})).status, 400);
+  assert.equal((await post({purpose:'mate-match', messages:[{role:'assistant',content:'wrong role'}]})).status, 400);
+  assert.equal((await post({purpose:'unknown', messages})).status, 400);
 });
 
 test('Nemotron Super VL reasoning is disabled so final content is not consumed by reasoning tokens',async t=>{
@@ -48,7 +84,7 @@ test('Nemotron Super VL reasoning is disabled so final content is not consumed b
 });
 test('reasoning override is not added to models that do not need it',async t=>{
   let captured;
-  const {post}=await fixture(t,{apiKey:'unit-test-key',model:'baidu/ernie-5.5-flash-preview:free',fetchImpl:async(url,options)=>{
+  const {post}=await fixture(t,{apiKey:'unit-test-key',model:'deepseek/deepseek-v4.1-flash',fetchImpl:async(url,options)=>{
     captured={url,...options}; return new Response(JSON.stringify(completion),{status:200});
   }});
   assert.equal((await post()).status,200);

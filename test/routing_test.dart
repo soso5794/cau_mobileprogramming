@@ -20,7 +20,7 @@ void main() {
     for (final item in {
       '커뮤니티': '/community',
       '지도': '/map',
-      '랭킹': '/ranking',
+      '랭킹·팀': '/ranking',
       '내정보': '/me',
     }.entries) {
       await tap(tester, find.widgetWithText(NavigationDestination, item.key));

@@ -16,6 +16,14 @@
 
 [구현 범위·저장 정책·시연 순서·검증](docs/DEVICE_LEAGUE_CALENDAR.md)
 
+## 랭킹·팀 메뉴와 팀 관리
+
+하단 메뉴의 **랭킹**을 **랭킹·팀**으로 통합했습니다. 랭킹 화면 상단의 `랭킹` / `팀` 전환 버튼으로 종목별 개인·팀 랭킹과 팀 관리 화면을 이동할 수 있습니다. 팀 화면에서는 팀 생성, 종목·지역별 팀 찾기, 가입 신청·취소, 팀장 승인·거절, 내 팀 상세, 팀 정보 수정, 팀원 탈퇴·내보내기, 팀 해산, 기존 대회·경기 관리 기능을 제공합니다. `팀 만들기`·`대회 만들기` 옆의 `팀 관리`에는 `내 팀`, `받은 신청`, `내 신청`을 모았습니다.
+
+대회 생성 시 `랭킹전` / `일반 대회`를 선택합니다. 일반 대회는 대회 내부 순위만 제공하며 공식 랭킹에 반영하지 않습니다. 랭킹전은 대회 주최자 또는 각 팀장이 경기 결과를 제출하고 주최자가 대회를 종료한 뒤, 운영자 1명이 대회 전체 결과를 한 번에 최종 승인하면 공식 종목별 랭킹에 반영됩니다. 경기별 별도 운영자 확정 단계는 없습니다. 거절된 대회는 주최자가 재심사를 요청할 수 있으며, 공인 이력을 저장합니다. 현재 랭킹전은 농구·축구에 한정됩니다.
+
+팀과 대회 데이터는 기존 `LocalLeague` 저장소를 재사용합니다. 현재는 **기기별 저장**이며 다른 기기·브라우저로 자동 동기화되지 않습니다. `USE_SERVER=true`여도 팀·대회·경기·공인 심사 데이터는 서버 DB와 동기화되지 않으므로 운영자 심사는 해당 저장 공간을 공유하는 동일 기기에서만 가능합니다. 실제 여러 기기에서 운영하려면 별도 서버 API·DB와 서버 측 운영자 권한 검증이 필요합니다. 같은 기기에서 사용하는 계정은 일반 계정 작업 공간을 공유하고, DEMO 작업 공간은 계정별로 분리됩니다.
+
 ## 12/02 팀 통합 · main 반영
 
 `feature/calendar-team-integration_sangmin`은 `feature/group-integration_sangmin`에서 출발해 재경의 로컬 모드·지도, 지한의 OpenRouter AI·공용 DEMO, 재민의 알림·작성자 삭제, 이찬의 랭킹 레이아웃, 상민의 이메일 인증을 합친 통합 브랜치입니다. **2026-12-02 main에 통합했습니다.** 통합 대상은 `21a6c9d`이며 이메일·닉네임 중복 확인, 개인 캘린더 자동 등록, 이찬의 최신 종목별 순위·공동 순위 규칙까지 포함합니다.
@@ -208,7 +216,7 @@ http://127.0.0.1:8787/health
 {
   "configured": true,
   "provider": "OpenRouter",
-  "model": "baidu/ernie-5.5-flash-preview:free"
+  "model": "deepseek/deepseek-v4.1-flash"
 }
 ```
 
@@ -257,16 +265,12 @@ flutter run -d chrome --dart-define=USE_SERVER=true
 ```dotenv
 OPENROUTER_API_KEY=여기에_새_API_키_입력
 OPENROUTER_BASE_URL=https://openrouter.ai/api/v1
-OPENROUTER_MODEL=baidu/ernie-5.5-flash-preview:free
-OPENROUTER_RECRUITMENT_MODEL=baidu/ernie-5.5-flash-preview:free
-OPENROUTER_MERGE_MODEL=baidu/ernie-5.5-flash-preview:free
+OPENROUTER_MODEL=deepseek/deepseek-v4.1-flash
 PORT=8787
 BIND_HOST=127.0.0.1
 ```
 
-- `OPENROUTER_MODEL`: 채팅·메이트 매칭·주간 계획 등 기본 AI 모델
-- `OPENROUTER_RECRUITMENT_MODEL`: 모집글 제목·본문 생성 모델. 비워두면 기본 모델 사용
-- `OPENROUTER_MERGE_MODEL`: 모임 병합 검토 모델. 비워두면 기본 모델 사용
+- `OPENROUTER_MODEL`: 운동 도우미·메이트 매칭·주간 계획·모집글 생성·모임 병합 검토에 공통으로 사용하는 DeepSeek V4.1 Flash 모델
 - 모델을 바꾸려면 OpenRouter가 제공하는 정확한 모델 ID를 입력하고 서버를 재시작합니다.
 - 무료 모델의 이용 가능 여부, 제공자 상태와 계정별 요청 제한은 바뀔 수 있습니다. [OpenRouter 모델 목록](https://openrouter.ai/models)과 [사용량](https://openrouter.ai/activity)을 확인하세요.
 - API 키는 Node.js 서버에서만 읽습니다. Flutter 코드, `--dart-define`, Git 커밋, README, 스크린샷, 공유 ZIP에 넣지 마세요.

@@ -44,6 +44,7 @@ class LocalLeague extends ChangeNotifier {
       final raw = await store.read();
       if (raw != null) {
         final loaded = Map<String, dynamic>.from(jsonDecode(raw) as Map);
+        _migrateLegacySnapshot(loaded);
         _validateSnapshot(loaded);
         _root = loaded;
       }
@@ -55,6 +56,71 @@ class LocalLeague extends ChangeNotifier {
       error = '기기 대회 저장소를 읽지 못했어요. 원본을 보존했습니다. 다시 시도해주세요.';
     }
     _notify();
+  }
+
+  /// Keeps existing device snapshots usable after tournament end dates and
+  /// the built-in DEMO ranking example were introduced.
+  void _migrateLegacySnapshot(LeagueRow root) {
+    for (final workspaceId in root.keys.toList()) {
+      final workspace = Map<String, dynamic>.from(root[workspaceId] as Map);
+      final tournaments = rows(workspace['tournaments']);
+      var changed = false;
+      for (final tournament in tournaments) {
+        final rawEndDate = tournament['endDate'] as String?;
+        final hasDateTimeEnd = tournament['endDateTimeVersion'] == 2;
+        if (rawEndDate == null) {
+          final start = dateOf(tournament);
+          tournament['endDate'] = DateTime(
+            start.year,
+            start.month,
+            start.day,
+            23,
+            59,
+          ).toIso8601String();
+          changed = true;
+        } else if (!hasDateTimeEnd) {
+          final oldEnd = DateTime.parse(rawEndDate).toLocal();
+          // The previous date-only editor saved 00:00. Treat that as the end
+          // of the selected day so legacy tournaments keep their old meaning.
+          if (oldEnd.hour == 0 &&
+              oldEnd.minute == 0 &&
+              oldEnd.second == 0) {
+            tournament['endDate'] = DateTime(
+              oldEnd.year,
+              oldEnd.month,
+              oldEnd.day,
+              23,
+              59,
+            ).toIso8601String();
+          }
+          tournament['endDateTimeVersion'] = 2;
+          changed = true;
+        }
+        if (tournament['endDateTimeVersion'] != 2) {
+          tournament['endDateTimeVersion'] = 2;
+          changed = true;
+        }
+        final isLegacyDemoSoccerCup =
+            workspaceId.startsWith('demo:') &&
+            tournament['demo'] == true &&
+            tournament['id'] == 'cup-soccer' &&
+            tournament['status'] == 'finished';
+        if (isLegacyDemoSoccerCup &&
+            (tournament['tournamentType'] == null ||
+                tournament['tournamentType'] == 'general')) {
+          tournament['tournamentType'] = 'ranking';
+          if (tournament['certificationStatus'] == null ||
+              tournament['certificationStatus'] == 'not_required') {
+            tournament['certificationStatus'] = 'pending';
+          }
+          changed = true;
+        }
+      }
+      if (changed) {
+        workspace['tournaments'] = tournaments;
+        root[workspaceId] = workspace;
+      }
+    }
   }
 
   void _validateSnapshot(LeagueRow root) {
@@ -76,19 +142,37 @@ class LocalLeague extends ChangeNotifier {
               '팀 데이터 오류',
             );
             ids(r['members']);
+            for (final application in rows(r['applications'])) {
+              require(
+                application['id'] is String &&
+                    application['applicant'] is String &&
+                    ['pending', 'approved', 'rejected', 'cancelled'].contains(
+                      application['status'],
+                    ),
+                '팀 가입 신청 데이터 오류',
+              );
+            }
           } else {
             dateOf(r);
             require(r['minutes'] is int && r['place'] is String, '일정 데이터 오류');
           }
           if (key == 'tournaments') {
+            final tournamentType = r['tournamentType'] ?? 'general';
+            final certificationStatus = r['certificationStatus'] ??
+                (tournamentType == 'ranking' ? 'pending' : 'not_required');
             require(
               r['name'] is String &&
                   r['host'] is String &&
                   ['basketball', 'soccer', 'running'].contains(r['sport']) &&
-                  ['open', 'finished', 'cancelled'].contains(r['status']),
+                  ['open', 'finished', 'cancelled'].contains(r['status']) &&
+                  ['ranking', 'general'].contains(tournamentType) &&
+                  ['not_required', 'pending', 'approved', 'rejected'].contains(
+                    certificationStatus,
+                  ),
               '대회 데이터 오류',
             );
             ids(r['participants']);
+            rows(r['certificationHistory']);
           }
           if (key == 'games') {
             require(
@@ -197,13 +281,24 @@ class LocalLeague extends ChangeNotifier {
       );
   bool canManage(LeagueRow tournament) =>
       operator || tournament['host'] == actor;
-  Future<bool> createTeam(String name, RankingSport sport) => change((d) {
+  Future<bool> createTeam(
+    String name,
+    RankingSport sport, {
+    String intro = '',
+    String region = '',
+    int maxMembers = 20,
+  }) => change((d) {
     require(
       sport != RankingSport.running &&
           name.trim().length >= 2 &&
           name.trim().length <= 30,
       '팀 이름은 2~30자, 종목은 농구·축구를 선택해주세요.',
     );
+    require(
+      intro.trim().length <= 300 && region.trim().length <= 40,
+      '팀 소개는 300자, 활동 지역은 40자 이내로 입력해주세요.',
+    );
+    require(maxMembers >= 2 && maxMembers <= 100, '팀 정원은 2~100명으로 설정해주세요.');
     require(
       !rows(
         d['teams'],
@@ -216,25 +311,265 @@ class LocalLeague extends ChangeNotifier {
       'sport': sport.name,
       'captain': actor,
       'members': [actor],
+      'intro': intro.trim(),
+      'region': region.trim(),
+      'maxMembers': maxMembers,
+      'applications': <LeagueRow>[],
+      'createdAt': DateTime.now().toIso8601String(),
       'demo': demo,
     });
   });
-  Future<bool> joinTeam(String id, bool join) => change((d) {
-    final t = getRow(d, 'teams', id);
-    final members = ids(t['members']);
-    require(t['captain'] != actor || join, '팀장은 팀에서 탈퇴할 수 없어요.');
+
+  Future<bool> updateTeam(
+    String id, {
+    required String name,
+    required String intro,
+    required String region,
+    required int maxMembers,
+  }) => change((d) {
+    final team = getRow(d, 'teams', id);
+    require(team['captain'] == actor || operator, '팀장만 팀 정보를 수정할 수 있어요.');
+    final cleanName = name.trim();
+    final cleanIntro = intro.trim();
+    final cleanRegion = region.trim();
+    final members = ids(team['members']);
+    require(cleanName.length >= 2 && cleanName.length <= 30, '팀 이름은 2~30자로 입력해주세요.');
+    require(cleanIntro.length <= 300 && cleanRegion.length <= 40, '팀 소개는 300자, 활동 지역은 40자 이내로 입력해주세요.');
+    require(maxMembers >= 2 && maxMembers <= 100, '팀 정원은 2~100명으로 설정해주세요.');
+    require(maxMembers >= members.length, '현재 팀원 수보다 적은 정원으로 변경할 수 없어요.');
+    require(
+      !rows(d['teams']).any((t) => t['id'] != id && t['name'] == cleanName && t['sport'] == team['sport']),
+      '같은 종목에 같은 팀 이름이 있어요.',
+    );
     put(d, 'teams', {
-      ...t,
-      'members': join
-          ? {...members, actor!}.toList()
-          : members.where((v) => v != actor).toList(),
+      ...team,
+      'name': cleanName,
+      'intro': cleanIntro,
+      'region': cleanRegion,
+      'maxMembers': maxMembers,
+      'updatedAt': DateTime.now().toIso8601String(),
     });
+  });
+
+  List<LeagueRow> applicationsForActor({bool incoming = false}) {
+    if (actor == null) return const [];
+    final result = <LeagueRow>[];
+    for (final team in list('teams')) {
+      for (final application in rows(team['applications'])) {
+        final relevant = incoming
+            ? team['captain'] == actor && application['status'] == 'pending'
+            : application['applicant'] == actor;
+        if (relevant) {
+          result.add({
+            ...application,
+            'teamId': team['id'],
+            'teamName': team['name'],
+            'teamSport': team['sport'],
+            'teamCaptain': team['captain'],
+          });
+        }
+      }
+    }
+    result.sort((a, b) =>
+        ((b['createdAt'] as String?) ?? '').compareTo(
+          (a['createdAt'] as String?) ?? '',
+        ));
+    return result;
+  }
+
+  String? teamApplicationStatus(String teamId, String applicantId) {
+    final team = list('teams').where((t) => t['id'] == teamId).firstOrNull;
+    if (team == null) return null;
+    final applications = rows(team['applications'])
+        .where((a) => a['applicant'] == applicantId)
+        .toList();
+    return applications.isEmpty ? null : applications.last['status'] as String?;
+  }
+
+  Future<bool> requestTeamJoin(
+    String id, {
+    required String applicantName,
+    String message = '',
+  }) => change((d) {
+    final team = getRow(d, 'teams', id);
+    final members = ids(team['members']);
+    final applications = rows(team['applications']);
+    final capacity = team['maxMembers'] as int? ?? 30;
+    require(!members.contains(actor), '이미 가입한 팀이에요.');
+    require(team['captain'] != actor, '내가 만든 팀이에요.');
+    require(members.length < capacity, '팀 정원이 가득 찼어요.');
+    require(
+      !applications.any(
+        (a) => a['applicant'] == actor && a['status'] == 'pending',
+      ),
+      '이미 가입 신청을 보냈어요.',
+    );
+    require(applicantName.trim().isNotEmpty, '신청자 이름을 확인해주세요.');
+    require(message.trim().length <= 200, '가입 메시지는 200자 이내로 입력해주세요.');
+    put(d, 'teams', {
+      ...team,
+      'applications': [
+        ...applications,
+        {
+          'id': newId('team-application'),
+          'applicant': actor,
+          'applicantName': applicantName.trim(),
+          'message': message.trim(),
+          'createdAt': DateTime.now().toIso8601String(),
+          'status': 'pending',
+        },
+      ],
+    });
+  });
+
+  Future<bool> respondTeamApplication(
+    String teamId,
+    String applicationId, {
+    required bool approve,
+  }) => change((d) {
+    final team = getRow(d, 'teams', teamId);
+    require(team['captain'] == actor || operator, '팀장만 가입 신청을 처리할 수 있어요.');
+    final applications = rows(team['applications']);
+    final index = applications.indexWhere((a) => a['id'] == applicationId);
+    require(index >= 0, '가입 신청을 찾을 수 없어요.');
+    final application = applications[index];
+    require(application['status'] == 'pending', '이미 처리된 신청이에요.');
+    final members = ids(team['members']);
+    if (approve) {
+      require(!members.contains(application['applicant']), '이미 팀에 가입한 회원이에요.');
+      require(
+        members.length < (team['maxMembers'] as int? ?? 30),
+        '팀 정원이 가득 차서 승인할 수 없어요.',
+      );
+      members.add(application['applicant'] as String);
+    }
+    applications[index] = {
+      ...application,
+      'status': approve ? 'approved' : 'rejected',
+      'handledAt': DateTime.now().toIso8601String(),
+      'handledBy': actor,
+    };
+    put(d, 'teams', {
+      ...team,
+      'members': members,
+      'applications': applications,
+    });
+  });
+
+  Future<bool> simulateDemoTeamApplication(
+    String teamId,
+    String applicationId, {
+    required bool approve,
+  }) => change((d) {
+    require(demo, 'DEMO 계정에서만 상대 응답을 시뮬레이션할 수 있어요.');
+    final team = getRow(d, 'teams', teamId);
+    require(
+      team['demo'] == true && team['captain'] != actor,
+      '시연용 상대 팀의 신청만 시뮬레이션할 수 있어요.',
+    );
+    final applications = rows(team['applications']);
+    final index = applications.indexWhere((a) => a['id'] == applicationId);
+    require(index >= 0, '가입 신청을 찾을 수 없어요.');
+    final application = applications[index];
+    require(
+      application['applicant'] == actor && application['status'] == 'pending',
+      '내가 보낸 대기 중인 신청만 시뮬레이션할 수 있어요.',
+    );
+    final members = ids(team['members']);
+    if (approve) {
+      require(
+        members.length < (team['maxMembers'] as int? ?? 30),
+        '팀 정원이 가득 찼어요.',
+      );
+      if (!members.contains(actor)) members.add(actor!);
+    }
+    applications[index] = {
+      ...application,
+      'status': approve ? 'approved' : 'rejected',
+      'handledAt': DateTime.now().toIso8601String(),
+      'handledBy': 'DEMO 상대 시뮬레이션',
+      'simulatedResponse': true,
+    };
+    put(d, 'teams', {
+      ...team,
+      'members': members,
+      'applications': applications,
+    });
+  });
+
+  Future<bool> cancelTeamApplication(String teamId, String applicationId) =>
+      change((d) {
+        final team = getRow(d, 'teams', teamId);
+        final applications = rows(team['applications']);
+        final index = applications.indexWhere((a) => a['id'] == applicationId);
+        require(index >= 0, '가입 신청을 찾을 수 없어요.');
+        final application = applications[index];
+        require(application['applicant'] == actor, '본인의 신청만 취소할 수 있어요.');
+        require(application['status'] == 'pending', '대기 중인 신청만 취소할 수 있어요.');
+        applications[index] = {
+          ...application,
+          'status': 'cancelled',
+          'handledAt': DateTime.now().toIso8601String(),
+        };
+        put(d, 'teams', {...team, 'applications': applications});
+      });
+
+  Future<bool> leaveTeam(String id) => change((d) {
+    final team = getRow(d, 'teams', id);
+    final members = ids(team['members']);
+    require(members.contains(actor), '가입한 팀이 아니에요.');
+    require(team['captain'] != actor, '팀장은 탈퇴 전에 팀장 권한을 넘기거나 팀을 해산해야 해요.');
+    put(d, 'teams', {
+      ...team,
+      'members': members.where((v) => v != actor).toList(),
+    });
+  });
+
+  Future<bool> removeTeamMember(String id, String memberId) => change((d) {
+    final team = getRow(d, 'teams', id);
+    require(team['captain'] == actor || operator, '팀장만 팀원을 내보낼 수 있어요.');
+    require(memberId != team['captain'], '팀장은 팀원 내보내기 대상이 될 수 없어요.');
+    final members = ids(team['members']);
+    require(members.contains(memberId), '해당 회원은 팀원이 아니에요.');
+    put(d, 'teams', {
+      ...team,
+      'members': members.where((member) => member != memberId).toList(),
+    });
+  });
+
+  // Compatibility for older callers: joining now creates an application,
+  // while leaving remains an explicit membership change.
+  Future<bool> joinTeam(String id, bool join) => join
+      ? requestTeamJoin(id, applicantName: actor ?? '회원')
+      : leaveTeam(id);
+
+  Future<bool> deleteTeam(String id) => change((d) {
+    final team = getRow(d, 'teams', id);
+    require(team['captain'] == actor || operator, '팀장만 팀을 해산할 수 있어요.');
+    require(
+      !rows(d['games']).any((g) => g['home'] == id || g['away'] == id),
+      '경기 이력이 있는 팀은 해산할 수 없어요.',
+    );
+    d['teams'] = rows(d['teams']).where((t) => t['id'] != id).toList();
   });
   Future<bool> saveTournament(LeagueRow value) => change((d) {
     final existing = rows(
       d['tournaments'],
     ).where((t) => t['id'] == value['id']).firstOrNull;
     require(existing == null || canManage(existing), '주최자 또는 운영자만 변경할 수 있어요.');
+    final tournamentType =
+        (value['tournamentType'] as String?) ??
+        (existing?['tournamentType'] as String?) ??
+        'general';
+    require(
+      ['ranking', 'general'].contains(tournamentType),
+      '대회 유형을 선택해주세요.',
+    );
+    require(
+      existing == null ||
+          tournamentType == (existing['tournamentType'] as String? ?? 'general'),
+      '대회 유형은 생성 후 변경할 수 없어요. 공인 심사 이력을 보호하기 위한 제한입니다.',
+    );
     require(
       (value['name'] as String).trim().length >= 2 &&
           (value['name'] as String).length <= 60,
@@ -243,6 +578,10 @@ class LocalLeague extends ChangeNotifier {
     require(
       ['basketball', 'soccer', 'running'].contains(value['sport']),
       '종목을 확인해주세요.',
+    );
+    require(
+      tournamentType != 'ranking' || value['sport'] != 'running',
+      '현재 공식 랭킹전은 농구·축구만 지원합니다. 러닝 대회는 일반 대회로 등록해주세요.',
     );
     require(
       (value['place'] as String).trim().isNotEmpty &&
@@ -255,13 +594,19 @@ class LocalLeague extends ChangeNotifier {
       '방식·참가 조건은 각각 500자 이내로 입력해주세요.',
     );
     final start = dateOf(value);
-    final minutes = value['minutes'] as int;
+    final minutes = value['minutes'] as int? ?? 60;
+    final rawEndDate = (value['endDate'] as String?) ??
+        (existing?['endDate'] as String?);
+    final endDate = rawEndDate == null
+        ? DateTime(start.year, start.month, start.day, 23, 59)
+        : DateTime.parse(rawEndDate).toLocal();
     require(
       start.year >= 2000 &&
           start.year <= 2100 &&
           minutes >= 10 &&
-          minutes <= 720,
-      '날짜와 10~720분의 시간을 확인해주세요.',
+          minutes <= 720 &&
+          !endDate.isBefore(start),
+      '대회 날짜와 일정을 확인해주세요. 종료 일시는 시작 일시보다 빠를 수 없어요.',
     );
     require(
       existing == null || existing['sport'] == value['sport'],
@@ -269,6 +614,13 @@ class LocalLeague extends ChangeNotifier {
     );
     put(d, 'tournaments', {
       ...value,
+      'minutes': minutes,
+      'endDate': endDate.toIso8601String(),
+      'endDateTimeVersion': 2,
+      'tournamentType': tournamentType,
+      'certificationStatus': existing?['certificationStatus'] ??
+          (tournamentType == 'ranking' ? 'pending' : 'not_required'),
+      'certificationHistory': existing?['certificationHistory'] ?? <LeagueRow>[],
       'host': existing?['host'] ?? actor,
       'demo': existing?['demo'] ?? demo,
       'status': existing?['status'] ?? 'open',
@@ -280,15 +632,221 @@ class LocalLeague extends ChangeNotifier {
     require(canManage(t), '주최자 또는 운영자만 변경할 수 있어요.');
     require(['open', 'finished', 'cancelled'].contains(status), '상태를 확인해주세요.');
     if (status == 'finished') {
-      require(
-        rows(d['games'])
-            .where((g) => g['tournament'] == id && g['status'] != 'cancelled')
-            .every((g) => g['status'] == 'confirmed'),
-        '미확정 경기 결과를 먼저 처리해주세요.',
-      );
+      final tournamentGames = rows(d['games'])
+          .where((g) => g['tournament'] == id && g['status'] != 'cancelled')
+          .toList();
+      final isRankingTournament =
+          (t['tournamentType'] as String? ?? 'general') == 'ranking';
+      if (isRankingTournament) {
+        require(
+          tournamentGames.isNotEmpty,
+          '랭킹전은 최소 1개 이상의 경기가 필요해요.',
+        );
+        require(
+          tournamentGames.every((g) =>
+              ['pending', 'confirmed'].contains(g['status']) &&
+              g['homeScore'] is int &&
+              g['awayScore'] is int),
+          '모든 경기의 결과를 팀장이 먼저 제출해야 대회를 종료할 수 있어요.',
+        );
+      } else {
+        require(
+          tournamentGames.every((g) => g['status'] == 'confirmed'),
+          '미확정 경기 결과를 먼저 처리해주세요.',
+        );
+      }
     }
-    put(d, 'tournaments', {...t, 'status': status});
+    final next = {...t, 'status': status};
+    if (status == 'open' &&
+        (t['tournamentType'] as String? ?? 'general') == 'ranking' &&
+        (t['certificationStatus'] as String? ?? 'pending') == 'approved') {
+      next['certificationStatus'] = 'pending';
+      next.remove('certifiedBy');
+      next.remove('certifiedAt');
+      next.remove('certificationNote');
+      next.remove('demoCertification');
+      next['certificationHistory'] = [
+        ...rows(t['certificationHistory']),
+        {
+          'status': 'reopened',
+          'reviewer': actor,
+          'at': DateTime.now().toIso8601String(),
+          'note': '대회 재개로 기존 공인을 무효화하고 재심사 대기',
+        },
+      ];
+    }
+    put(d, 'tournaments', next);
   });
+  List<LeagueRow> get certificationQueue => list('tournaments')
+      .where(
+        (t) =>
+            (t['tournamentType'] as String? ?? 'general') == 'ranking' &&
+            (t['certificationStatus'] as String? ?? 'pending') == 'pending' &&
+            t['status'] == 'finished',
+      )
+      .toList()
+    ..sort((a, b) => dateOf(b).compareTo(dateOf(a)));
+
+  Future<bool> reviewTournamentCertification(
+    String id, {
+    required bool approve,
+    String note = '',
+  }) => change((d) {
+    require(operator && !demo, '운영자 권한이 필요해요.');
+    final t = getRow(d, 'tournaments', id);
+    require(t['host'] != actor, '대회 주최자는 본인 대회를 공인할 수 없어요.');
+    require(
+      (t['tournamentType'] as String? ?? 'general') == 'ranking',
+      '랭킹전으로 등록된 대회만 공인 심사할 수 있어요.',
+    );
+    require(t['status'] == 'finished', '대회 종료 후 최종 결과를 심사할 수 있어요.');
+    require(
+      (t['certificationStatus'] as String? ?? 'pending') == 'pending',
+      '현재 공인 심사 대기 상태가 아니에요.',
+    );
+    final games = rows(d['games'])
+        .where((g) => g['tournament'] == id && g['status'] != 'cancelled')
+        .toList();
+    require(games.isNotEmpty, '심사할 경기 결과가 없어요.');
+    require(
+      games.every((g) =>
+          ['pending', 'confirmed'].contains(g['status']) &&
+          g['homeScore'] is int &&
+          g['awayScore'] is int),
+      '아직 결과가 제출되지 않은 경기가 있어요. 주최자에게 결과 제출을 요청해주세요.',
+    );
+    require(note.trim().length <= 300, '심사 의견은 300자 이내로 입력해주세요.');
+    final now = DateTime.now().toIso8601String();
+    final status = approve ? 'approved' : 'rejected';
+    // A single tournament-level operator decision finalizes every submitted score.
+    if (approve) {
+      for (final game in games.where((g) => g['status'] == 'pending')) {
+        put(d, 'games', {
+          ...game,
+          'status': 'confirmed',
+          'revision': (game['revision'] as int) + 1,
+          'history': [
+            ...rows(game['history']),
+            {
+              'action': '대회 최종 공인 승인으로 경기 결과 일괄 확정',
+              'by': actor,
+              'at': now,
+            },
+          ],
+        });
+      }
+    }
+    put(d, 'tournaments', {
+      ...t,
+      'certificationStatus': status,
+      'certifiedBy': actor,
+      'certifiedAt': now,
+      'certificationNote': note.trim(),
+      'certificationHistory': [
+        ...rows(t['certificationHistory']),
+        {
+          'status': status,
+          'reviewer': actor,
+          'at': now,
+          'note': note.trim(),
+        },
+      ],
+    });
+  });
+
+  /// Approves a ranking tournament only inside an isolated DEMO workspace.
+  /// This deliberately does not grant real operator certification.
+  Future<bool> demoApproveTournamentCertification(String id) => change((d) {
+    require(demo, '시연용 승인은 DEMO 계정에서만 사용할 수 있어요.');
+    final t = getRow(d, 'tournaments', id);
+    require(t['demo'] == true, '시연용 대회에만 DEMO 승인을 적용할 수 있어요.');
+    require(
+      (t['tournamentType'] as String? ?? 'general') == 'ranking',
+      '랭킹전으로 등록된 대회만 공인 심사할 수 있어요.',
+    );
+    require(t['status'] == 'finished', '대회 종료 후 시연 승인을 진행할 수 있어요.');
+    require(
+      (t['certificationStatus'] as String? ?? 'pending') == 'pending',
+      '현재 공인 심사 대기 상태가 아니에요.',
+    );
+    final games = rows(d['games'])
+        .where((g) => g['tournament'] == id && g['status'] != 'cancelled')
+        .toList();
+    require(games.isNotEmpty, '심사할 경기 결과가 없어요.');
+    require(
+      games.every((g) =>
+          ['pending', 'confirmed'].contains(g['status']) &&
+          g['homeScore'] is int &&
+          g['awayScore'] is int),
+      '아직 결과가 제출되지 않은 경기가 있어요. 먼저 경기 결과를 입력해주세요.',
+    );
+
+    final now = DateTime.now().toIso8601String();
+    const note = 'DEMO 시연 승인 (실제 공인 심사 아님)';
+    for (final game in games.where((g) => g['status'] == 'pending')) {
+      put(d, 'games', {
+        ...game,
+        'status': 'confirmed',
+        'revision': (game['revision'] as int) + 1,
+        'history': [
+          ...rows(game['history']),
+          {
+            'action': 'DEMO 시연 승인으로 경기 결과 일괄 확정',
+            'by': actor,
+            'at': now,
+          },
+        ],
+      });
+    }
+    put(d, 'tournaments', {
+      ...t,
+      'certificationStatus': 'approved',
+      'demoCertification': true,
+      'certifiedBy': actor,
+      'certifiedAt': now,
+      'certificationNote': note,
+      'certificationHistory': [
+        ...rows(t['certificationHistory']),
+        {
+          'status': 'approved',
+          'reviewer': actor,
+          'at': now,
+          'note': note,
+          'demo': true,
+        },
+      ],
+    });
+  });
+
+  Future<bool> requestTournamentRecertification(String id) => change((d) {
+    final t = getRow(d, 'tournaments', id);
+    require(t['host'] == actor, '대회 주최자만 재심사를 요청할 수 있어요.');
+    require(
+      (t['tournamentType'] as String? ?? 'general') == 'ranking' &&
+          t['status'] == 'finished',
+      '종료된 랭킹전만 재심사를 요청할 수 있어요.',
+    );
+    require(
+      (t['certificationStatus'] as String? ?? 'pending') == 'rejected',
+      '거절된 대회만 재심사를 요청할 수 있어요.',
+    );
+    final now = DateTime.now().toIso8601String();
+    put(d, 'tournaments', {
+      ...t,
+      'certificationStatus': 'pending',
+      'certificationRequestedAt': now,
+      'certificationHistory': [
+        ...rows(t['certificationHistory']),
+        {
+          'status': 'resubmitted',
+          'reviewer': actor,
+          'at': now,
+          'note': '주최자가 공인 재심사를 요청함',
+        },
+      ],
+    });
+  });
+
   Future<bool> participate(String id, bool join) => change((d) {
     final t = getRow(d, 'tournaments', id);
     require(t['status'] == 'open', '참가 변경은 진행 중인 대회에서만 가능해요.');
@@ -356,8 +914,8 @@ class LocalLeague extends ChangeNotifier {
       '종료·취소된 경기는 입력할 수 없어요.',
     );
     require(
-      operator || h['captain'] == actor || a['captain'] == actor,
-      '해당 팀장 또는 운영자만 결과를 입력할 수 있어요.',
+      operator || t['host'] == actor || h['captain'] == actor || a['captain'] == actor,
+      '대회 주최자, 해당 팀장 또는 운영자만 결과를 입력할 수 있어요.',
     );
     require(g['revision'] == revision, '결과가 바뀌었어요. 최신 경기에서 다시 입력해주세요.');
     require(
@@ -399,6 +957,10 @@ class LocalLeague extends ChangeNotifier {
         t = getRow(d, 'tournaments', (g['tournament'] as String));
     require(operator || (demo && simulation), '경기 결과 확정은 운영자가 합니다.');
     require(
+      (t['tournamentType'] as String? ?? 'general') != 'ranking',
+      '랭킹전은 경기별 확정 없이 대회 종료 후 운영자 1회 최종 승인으로 처리합니다.',
+    );
+    require(
       t['status'] == 'open' &&
           g['status'] == 'pending' &&
           g['revision'] == revision,
@@ -439,16 +1001,23 @@ class LocalLeague extends ChangeNotifier {
       ],
     });
   });
-  List<SportRankingEntry> standings({String? tournament}) {
+  List<SportRankingEntry> standings({
+    String? tournament,
+    bool officialOnly = false,
+  }) {
     final teams = list('teams'), tournaments = list('tournaments');
-    final games = list('games').where(
-      (g) =>
-          g['status'] == 'confirmed' &&
-          (tournament == null || g['tournament'] == tournament) &&
-          tournaments.any(
-            (t) => t['id'] == g['tournament'] && t['status'] != 'cancelled',
-          ),
-    );
+    final games = list('games').where((g) {
+      final event = tournaments.where((t) => t['id'] == g['tournament']).firstOrNull;
+      if (event == null || g['status'] != 'confirmed') return false;
+      if (tournament != null && g['tournament'] != tournament) return false;
+      if (event['status'] == 'cancelled') return false;
+      if (officialOnly) {
+        return event['status'] == 'finished' &&
+            (event['tournamentType'] as String? ?? 'general') == 'ranking' &&
+            (event['certificationStatus'] as String? ?? 'not_required') == 'approved';
+      }
+      return true;
+    });
     return [
       for (final team in teams.where(
         (t) =>
@@ -643,6 +1212,10 @@ class LocalLeague extends ChangeNotifier {
             'sport': s,
             'captain': n == 0 ? actor : 'demo-opponent',
             'members': [n == 0 ? actor : 'demo-opponent'],
+            'intro': n == 0 ? '함께 성장하고 즐겁게 운동하는 팀이에요.' : '새로운 팀원을 기다리고 있어요.',
+            'region': '서울 동작구',
+            'maxMembers': 12,
+            'applications': <LeagueRow>[],
             'demo': true,
           },
     ];
@@ -654,11 +1227,21 @@ class LocalLeague extends ChangeNotifier {
           'sport': s,
           'host': actor,
           'start': now.subtract(const Duration(days: 7)).toIso8601String(),
+          'endDate': DateTime(
+            now.year,
+            now.month,
+            now.day + (s == 'soccer' ? -2 : 2),
+            23,
+            59,
+          ).toIso8601String(),
+          'endDateTimeVersion': 2,
           'minutes': 120,
           'place': '학교 운동장',
           'rules': '리그전 · 가상 대회',
           'requirements': '시연용',
           'status': s == 'soccer' ? 'finished' : 'open',
+          'tournamentType': s == 'soccer' ? 'ranking' : 'general',
+          'certificationStatus': s == 'soccer' ? 'pending' : 'not_required',
           'demo': true,
           'participants': <String>[],
         },
@@ -668,6 +1251,9 @@ class LocalLeague extends ChangeNotifier {
         'sport': 'basketball',
         'host': actor,
         'start': now.add(const Duration(days: 3)).toIso8601String(),
+        'endDate': DateTime(now.year, now.month, now.day + 4, 23, 59)
+            .toIso8601String(),
+        'endDateTimeVersion': 2,
         'minutes': 120,
         'place': '학교 코트',
         'rules': '3대3 리그전',

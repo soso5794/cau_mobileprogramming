@@ -19,13 +19,13 @@ test('zero or one nonempty extra needs no key or provider call',async t=>{
 });
 test('two or three extras use OpenRouter structured output',async t=>{
   let calls=0;
-  const {post}=await fixture(t,{apiKey:'fake',mergeModel:'baidu/ernie-5.5-flash-preview:free',fetchImpl:async (url,opts)=>{
-    calls++; const b=JSON.parse(opts.body);assert.equal(b.model,'baidu/ernie-5.5-flash-preview:free');
+  const {post}=await fixture(t,{apiKey:'fake',mergeModel:'deepseek/deepseek-v4.1-flash',fetchImpl:async (url,opts)=>{
+    calls++; const b=JSON.parse(opts.body);assert.equal(b.model,'deepseek/deepseek-v4.1-flash');
     assert.equal(b.response_format.type,'json_schema'); assert.equal(b.response_format.json_schema.strict,true);
     assert.deepEqual(JSON.parse(b.messages[1].content),{extras:['휴식 없음','휴식 필요','물 지참'],proposal:''});
     return new Response(JSON.stringify(completion));
   }});
-  const r=await post({extras:['휴식 없음','휴식 필요','물 지참'],memberIds:['private']});assert.equal(r.status,200);assert.equal(calls,1);assert.deepEqual(await r.json(),{...reply,usedAi:true,model:'baidu/ernie-5.5-flash-preview:free'});
+  const r=await post({extras:['휴식 없음','휴식 필요','물 지참'],memberIds:['private']});assert.equal(r.status,200);assert.equal(calls,1);assert.deepEqual(await r.json(),{...reply,usedAi:true,model:'deepseek/deepseek-v4.1-flash'});
 });
 test('a counterproposal needs a review even with one original extra',()=>{
   const p=validateMergeReview({extras:['','축구화 필수'],proposal:'운동화도 가능'});assert.equal(directMergeReview(p),null);

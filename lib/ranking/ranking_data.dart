@@ -257,11 +257,7 @@ List<RankedSportEntry> rankSportEntries(
         (e) =>
             e.sport == sport &&
             e.validate() == null &&
-            (sport == RankingSport.running
-                ? e.distance == distance
-                : sport == RankingSport.basketball
-                ? e.games >= 5
-                : e.games > 0),
+            (sport != RankingSport.running || e.distance == distance),
       )
       .toList();
   if (sport == RankingSport.running) {
@@ -317,9 +313,9 @@ String formatRankingDate(DateTime date) =>
 
 String rankingRules(RankingSport sport) => switch (sport) {
   RankingSport.basketball =>
-    '전체 기간 · 최소 5경기 이상인 팀을 승률 → 승수순으로 비교해요. 모두 같으면 공동 순위이며 다음 순위는 건너뜁니다. 3위 이내 팀은 모두 상위 카드에 표시해요.',
+    '전체 기간 · 경기 수 제한 없이 모든 팀을 승률 → 승수순으로 비교해요. 아직 경기가 없는 팀은 0%로 표시됩니다. 모두 같으면 공동 순위이며 다음 순위는 건너뜁니다. 3위 이내 팀은 모두 상위 카드에 표시해요.',
   RankingSport.soccer =>
-    '전체 기간 · 승 3점, 무 1점, 패 0점. 승점 → 득실차 → 다득점 → 승수순으로 비교해요. 모두 같으면 공동 순위이며 다음 순위는 건너뜁니다. 경기 기록이 없는 팀은 집계하지 않아요. 3위 이내 팀은 모두 상위 카드에 표시해요.',
+    '전체 기간 · 경기 수 제한 없이 모든 팀을 포함합니다. 승 3점, 무 1점, 패 0점으로 계산하며 승점 → 득실차 → 다득점 → 승수순으로 비교해요. 모두 같으면 공동 순위이며 다음 순위는 건너뜁니다. 3위 이내 팀은 모두 상위 카드에 표시해요.',
   RankingSport.running =>
     '전체 기간 · 거리별 개인 최고 완주 시간으로 비교해요. 같은 시간이면 달성일이 빠른 기록, 달성일까지 같으면 먼저 등록된 기록을 우선해 순위를 구분합니다. 계정에 연결된 기록 중 최고 기록 1개를 사용합니다. 운영자 입력 실기록이 있으면 그 계정의 예시는 제외합니다. 등록 순서는 자동 저장되며 수정해도 유지됩니다.',
 };
