@@ -188,12 +188,15 @@ class _GlassTag extends StatelessWidget {
             Icon(icon, size: 13, color: Colors.white),
             const SizedBox(width: 4),
           ],
-          Text(
-            text,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
+          // 좁은 화면·큰 글씨에서는 태그 안에서 줄바꿈 (옆으로 넘치지 않게)
+          Flexible(
+            child: Text(
+              text,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
         ],

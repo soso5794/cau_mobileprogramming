@@ -452,7 +452,8 @@ class _RankingPanel extends StatelessWidget {
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Padding(
-                        padding: const EdgeInsets.fromLTRB(14, 6, 4, 6),
+                        // 세로 여백 0: 기존 줄과 높이가 같아야 아래 순위표 위치가 그대로다
+                        padding: const EdgeInsets.fromLTRB(14, 0, 4, 0),
                         child: Wrap(
                           alignment: WrapAlignment.spaceBetween,
                           crossAxisAlignment: WrapCrossAlignment.center,
@@ -483,7 +484,6 @@ class _RankingPanel extends StatelessWidget {
                         ),
                       ),
                     ),
-                    const SizedBox(height: 8),
                     if (rows.isEmpty)
                       const Padding(
                         padding: EdgeInsets.symmetric(vertical: 24),
