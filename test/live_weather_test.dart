@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:exercise_assist/main.dart';
+import 'package:exercise_assist/calendar/workout_calendar.dart';
 import 'package:exercise_assist/map/location_service.dart';
 import 'package:exercise_assist/map/sport_place.dart';
 import 'package:exercise_assist/models/app_state.dart';
@@ -392,12 +393,13 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
-  testWidgets('home entry uses real app route and returns to my page', (
+  testWidgets('home weather entry opens the integrated profile calendar', (
     tester,
   ) async {
     final service = ControlledWeatherService();
     final app = AppState(
       weatherService: service,
+      calendarWeatherService: service,
       locationService: TestLocationService(),
     );
     await app.members.initialize();
@@ -414,10 +416,9 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     service.succeed(0);
     await tester.pumpAndSettle();
-    expect(find.byType(LiveWeatherScreen), findsOneWidget);
-    expect(find.text('실시간 운동 날씨'), findsOneWidget);
-    await tester.tap(find.byIcon(Icons.chevron_left_rounded));
-    await tester.pumpAndSettle();
+    expect(find.byType(LiveWeatherScreen), findsNothing);
+    expect(find.byType(WorkoutCalendar), findsOneWidget);
+    expect(find.byKey(const Key('calendar-weather-place')), findsOneWidget);
     expect(find.text('내정보'), findsWidgets);
     await tester.pumpWidget(const SizedBox.shrink());
     app.dispose();

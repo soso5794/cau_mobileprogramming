@@ -44,6 +44,8 @@ class AppState extends ChangeNotifier {
     NotificationCenter? notifications,
     AiGateway? aiGateway,
     WeatherService? weatherService,
+    WeatherService? calendarWeatherService,
+    DateTime Function()? weatherClock,
     LocationService? locationService,
     RunningRecordController? runningRecords,
     RunLocationSource? runningLocationSource,
@@ -61,6 +63,9 @@ class AppState extends ChangeNotifier {
        aiGateway =
            aiGateway ?? (useServer ? HttpAiGateway() : LocalAiGateway()),
        weatherService = weatherService ?? OpenMeteoWeatherService(),
+       calendarWeatherService =
+           calendarWeatherService ?? OpenMeteoWeatherService(pastDays: 92),
+       _weatherClock = weatherClock ?? DateTime.now,
        locationService = locationService ?? const GeolocatorLocationService(),
        members =
            members ??
@@ -128,6 +133,8 @@ class AppState extends ChangeNotifier {
   final AiGateway aiGateway;
   bool get usesLocalAi => aiGateway is LocalAiGateway;
   final WeatherService weatherService;
+  final WeatherService calendarWeatherService;
+  final DateTime Function() _weatherClock;
   final LocationService locationService; // 지도 탭 "내 위치"
   final ValueNotifier<String> _auth = ValueNotifier('');
   String? _previousId;
@@ -180,6 +187,9 @@ class AppState extends ChangeNotifier {
     notifications.dispose();
     aiGateway.close();
     weatherService.close();
+    if (!identical(calendarWeatherService, weatherService)) {
+      calendarWeatherService.close();
+    }
     _auth.dispose();
     super.dispose();
   }
@@ -419,6 +429,8 @@ class AppState extends ChangeNotifier {
   // API 조회 실패나 좌표가 없는 장소는 점수를 만들지 않고 명시적으로 실패 처리한다.
   final Map<String, WeatherForecast> _weatherCache = {};
   final Map<String, Future<WeatherForecast>> _weatherRequests = {};
+  final Map<String, WeatherForecast> _calendarWeatherCache = {};
+  final Map<String, Future<WeatherForecast>> _calendarWeatherRequests = {};
   static const Duration _weatherCacheTtl = Duration(minutes: 15);
 
   WeatherPlace? weatherPlaceForLocation(String location) {
@@ -466,29 +478,64 @@ class AppState extends ChangeNotifier {
   Future<WeatherForecast> forecastForPlace(
     WeatherPlace place, {
     bool refresh = false,
+  }) => _forecastForPlace(
+    place,
+    refresh: refresh,
+    service: weatherService,
+    cache: _weatherCache,
+    requests: _weatherRequests,
+  );
+
+  /// Calendar responses include the previous 92 days and must not share the
+  /// seven-day forecast cache used by the map, analysis and planner.
+  Future<WeatherForecast> calendarForecastForPlace(
+    WeatherPlace place, {
+    bool refresh = false,
+  }) => _forecastForPlace(
+    place,
+    refresh: refresh,
+    service: calendarWeatherService,
+    cache: _calendarWeatherCache,
+    requests: _calendarWeatherRequests,
+    sameKstDay: true,
+  );
+
+  Future<WeatherForecast> _forecastForPlace(
+    WeatherPlace place, {
+    required bool refresh,
+    required WeatherService service,
+    required Map<String, WeatherForecast> cache,
+    required Map<String, Future<WeatherForecast>> requests,
+    bool sameKstDay = false,
   }) {
     final key = _weatherKey(place);
-    final cached = _weatherCache[key];
+    final cached = cache[key];
+    final now = _weatherClock().toUtc();
     if (!refresh &&
         cached != null &&
-        DateTime.now().toUtc().difference(cached.fetchedAt) <
-            _weatherCacheTtl) {
+        now.difference(cached.fetchedAt) < _weatherCacheTtl &&
+        (!sameKstDay ||
+            DateUtils.isSameDay(
+              now.add(const Duration(hours: 9)),
+              cached.fetchedAt.toUtc().add(const Duration(hours: 9)),
+            ))) {
       return Future.value(cached);
     }
-    if (!refresh && _weatherRequests.containsKey(key)) {
-      return _weatherRequests[key]!;
+    if (!refresh && requests.containsKey(key)) {
+      return requests[key]!;
     }
-    final request = weatherService
+    late final Future<WeatherForecast> request;
+    request = service
         .fetch(place)
         .then((forecast) {
-          _weatherCache[key] = forecast;
+          if (identical(requests[key], request)) cache[key] = forecast;
           return forecast;
         })
         .whenComplete(() {
           // Do not return the removed Future: it is this request itself.
-          _weatherRequests.remove(key);
+          if (identical(requests[key], request)) requests.remove(key);
         });
-    _weatherRequests[key] = request;
+    requests[key] = request;
     return request;
   }
 

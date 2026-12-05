@@ -26,6 +26,7 @@ class TestHasher extends PasswordHasher {
 AppState makeApp({
   MemberStore? store,
   WeatherService? weatherService,
+  WeatherService? calendarWeatherService,
   LocationService? locationService,
   RunningRecordController? runningRecords,
   RunLocationSource? runningLocationSource,
@@ -35,6 +36,7 @@ AppState makeApp({
     MemberRepository(store: store ?? MemoryMemberStore(), hasher: TestHasher()),
   ),
   weatherService: weatherService,
+  calendarWeatherService: calendarWeatherService ?? weatherService,
   locationService: locationService,
   runningRecords: runningRecords,
   runningLocationSource: runningLocationSource,

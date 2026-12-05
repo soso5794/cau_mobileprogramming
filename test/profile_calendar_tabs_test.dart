@@ -10,7 +10,6 @@ const _menuRoutes = {
   '러닝 기록': '/me/running-records',
   '주간 운동 계획': '/me/plan',
   '운동 기록·분석': '/me/analysis',
-  '실시간 운동 날씨': '/me/weather',
 };
 
 Finder _scroll(String page) => find
@@ -24,7 +23,7 @@ double _offset(WidgetTester tester, String page) =>
     tester.state<ScrollableState>(_scroll(page)).position.pixels;
 
 void main() {
-  testWidgets('calendar and four tools move out of the initial profile', (
+  testWidgets('calendar has integrated weather and three tools', (
     tester,
   ) async {
     final app = makeApp();
@@ -45,13 +44,15 @@ void main() {
     expect(find.byType(WorkoutCalendar), findsOneWidget);
     expect(find.text('내 운동 캘린더'), findsOneWidget);
     await tester.scrollUntilVisible(
-      find.text('실시간 운동 날씨'),
+      find.text('운동 기록·분석'),
       250,
       scrollable: _scroll('calendar'),
     );
     for (final title in _menuRoutes.keys) {
       expect(find.text(title), findsOneWidget);
     }
+    expect(find.text('실시간 운동 날씨'), findsNothing);
+    expect(find.byKey(const Key('calendar-weather-place')), findsOneWidget);
     expect(
       tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
       4,
@@ -246,12 +247,12 @@ void main() {
       tester.platformDispatcher.textScaleFactorTestValue = 2;
       await tester.pumpAndSettle();
       await tester.scrollUntilVisible(
-        find.text('실시간 운동 날씨'),
+        find.text('운동 기록·분석'),
         250,
         scrollable: _scroll('calendar'),
       );
       await tester.pumpAndSettle();
-      expect(find.text('실시간 운동 날씨').hitTestable(), findsOneWidget);
+      expect(find.text('운동 기록·분석').hitTestable(), findsOneWidget);
       expect(
         find.byKey(const Key('profile-tab-calendar')).hitTestable(),
         findsOneWidget,

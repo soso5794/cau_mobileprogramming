@@ -18,16 +18,18 @@ import 'home_shell.dart';
 
 /// 계정별로 내정보/캘린더의 탭과 스크롤 상태를 보존한다.
 class ProfileScreen extends StatelessWidget {
-  const ProfileScreen({super.key});
+  const ProfileScreen({super.key, this.openCalendar = false});
+  final bool openCalendar;
   @override
   Widget build(BuildContext context) {
     final id = context.watch<AppState>().members.profile?.id;
-    return _ProfileTabs(key: ValueKey(id));
+    return _ProfileTabs(key: ValueKey(id), openCalendar: openCalendar);
   }
 }
 
 class _ProfileTabs extends StatefulWidget {
-  const _ProfileTabs({super.key});
+  const _ProfileTabs({super.key, required this.openCalendar});
+  final bool openCalendar;
 
   @override
   State<_ProfileTabs> createState() => _ProfileTabsState();
@@ -45,11 +47,21 @@ class _ProfileTabsState extends State<_ProfileTabs>
   @override
   void initState() {
     super.initState();
-    _tabs = TabController(length: 2, vsync: this);
+    _tabs = TabController(
+      length: 2,
+      initialIndex: widget.openCalendar ? 1 : 0,
+      vsync: this,
+    );
     _tabs.addListener(_updateTab);
   }
 
   void _updateTab() => setState(() {});
+
+  @override
+  void didUpdateWidget(_ProfileTabs oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.openCalendar && !oldWidget.openCalendar) _tabs.index = 1;
+  }
 
   @override
   void didChangeDependencies() {
@@ -111,6 +123,12 @@ class _ProfileTabsState extends State<_ProfileTabs>
         labelWidth.dispose();
         final tabBar = TabBar(
           controller: _tabs,
+          onTap: (index) {
+            // Consume the deep-link hint when explicitly leaving the calendar.
+            if (index == 0 && widget.openCalendar) {
+              context.replace(AppRoutes.me);
+            }
+          },
           isScrollable: true,
           tabAlignment: TabAlignment.start,
           labelPadding: const EdgeInsets.symmetric(horizontal: 10),
@@ -180,7 +198,10 @@ class _ProfileTabsState extends State<_ProfileTabs>
         primary: false,
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
         children: [
-          WorkoutCalendar(key: ValueKey('calendar-${p.id}')),
+          WorkoutCalendar(
+            key: ValueKey('calendar-${p.id}'),
+            active: _tabs.index == 1,
+          ),
           const SizedBox(height: 24),
           const _Heading('운동 기록·도구'),
           _MenuGroup(
@@ -203,12 +224,6 @@ class _ProfileTabsState extends State<_ProfileTabs>
                 '운동 기록·분석',
                 '운동 기록과 분석 보기',
                 () => context.push(AppRoutes.analysisPage),
-              ),
-              _MenuItem(
-                Icons.cloud_outlined,
-                '실시간 운동 날씨',
-                '장소별 현재 날씨·24시간 예보·종목별 환경지수',
-                () => context.push(AppRoutes.weatherPage),
               ),
             ],
           ),

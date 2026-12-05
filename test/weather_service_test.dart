@@ -25,6 +25,7 @@ void main() {
           expect(r.url.queryParameters['longitude'], '${place.longitude}');
           expect(r.url.queryParameters['wind_speed_unit'], 'ms');
           expect(r.url.queryParameters['forecast_days'], '7');
+          expect(r.url.queryParameters.containsKey('past_days'), isFalse);
           expect(r.url.queryParameters['timeformat'], 'unixtime');
           expect(r.headers.containsKey('authorization'), isFalse);
           return http.Response(
@@ -50,9 +51,7 @@ void main() {
       );
       expect(sameSample, data.hours.first);
       expect(
-        exerciseScoreFromForecast(
-          '농구', data, DateTime(2026, 11, 20), hour: 12,
-        ),
+        exerciseScoreFromForecast('농구', data, DateTime(2026, 11, 20), hour: 12),
         94,
       );
       expect(
@@ -62,6 +61,120 @@ void main() {
       );
     },
   );
+  test(
+    'calendar requests and parses all 99 days without expanding defaults',
+    () async {
+      final fixture = weatherFixture(pastDays: 92);
+      final service = OpenMeteoWeatherService(
+        pastDays: 92,
+        client: MockClient((request) async {
+          expect(request.url.queryParameters['past_days'], '92');
+          expect(request.url.queryParameters['forecast_days'], '7');
+          expect(request.url.queryParameters['timezone'], 'Asia/Seoul');
+          return http.Response(
+            jsonEncode(fixture),
+            200,
+            headers: {'content-type': 'application/json; charset=utf-8'},
+          );
+        }),
+      );
+      addTearDown(service.close);
+      final result = await service.fetch(place);
+      expect(result.hours, hasLength(2376));
+      expect(
+        result.hours.first.time,
+        now.subtract(const Duration(days: 92, minutes: 15)),
+      );
+      expect(
+        result.hours.last.time.difference(result.hours.first.time),
+        const Duration(hours: 2375),
+      );
+      expect(
+        () => WeatherForecast.fromJson(fixture, place: place, fetchedAt: now),
+        throwsFormatException,
+      );
+      for (final invalid in [-1, 93]) {
+        expect(
+          () => OpenMeteoWeatherService(pastDays: invalid),
+          throwsRangeError,
+        );
+        expect(
+          () => WeatherForecast.fromJson(
+            fixture,
+            place: place,
+            fetchedAt: now,
+            pastDays: invalid,
+          ),
+          throwsRangeError,
+        );
+      }
+    },
+  );
+  test('archived gaps omit only missing hours and keep strict validation', () {
+    final fixture = weatherFixture(pastDays: 92);
+    final hourly = fixture['hourly'] as Map<String, dynamic>;
+    hourly['temperature_2m'] = List<Object?>.from(
+      hourly['temperature_2m'] as List,
+    );
+    (hourly['temperature_2m'] as List)[6] = null; // First day, 18:00 KST.
+    WeatherForecast parse() => WeatherForecast.fromJson(
+      fixture,
+      place: place,
+      fetchedAt: now,
+      pastDays: 92,
+    );
+    final result = parse();
+    final oldest = now
+        .add(const Duration(hours: 9))
+        .subtract(const Duration(days: 92));
+    expect(result.hours, hasLength(2375));
+    expect(weatherSampleAtKst(result, oldest, hour: 18), isNull);
+    expect(weatherSampleAtKst(result, oldest, hour: 17), isNotNull);
+    expect(result.current.temperature, 20);
+    (hourly['relative_humidity_2m'] as List)[6] = 101;
+    expect(
+      parse,
+      throwsFormatException,
+      reason: 'Present values in a partial row still need validation.',
+    );
+  });
+  for (final defect in [
+    'length',
+    'order',
+    'units',
+    'range',
+    'current',
+    'too-long',
+  ]) {
+    test('extended calendar parser rejects $defect', () {
+      final fixture = weatherFixture(pastDays: defect == 'too-long' ? 93 : 92);
+      final hourly = fixture['hourly'] as Map<String, dynamic>;
+      switch (defect) {
+        case 'length':
+          hourly['wind_speed_10m'] = [2];
+        case 'order':
+          (hourly['time'] as List)[100] = (hourly['time'] as List)[99];
+        case 'units':
+          (fixture['hourly_units'] as Map)['temperature_2m'] = '°F';
+        case 'range':
+          (hourly['precipitation_probability'] as List)[100] = -1;
+        case 'current':
+          fixture['current'] = <String, dynamic>{
+            ...fixture['current'] as Map<String, dynamic>,
+            'temperature_2m': null,
+          };
+      }
+      expect(
+        () => WeatherForecast.fromJson(
+          fixture,
+          place: place,
+          fetchedAt: now,
+          pastDays: 92,
+        ),
+        throwsFormatException,
+      );
+    });
+  }
   for (final status in [429, 500]) {
     test('HTTP $status reports failure instead of demo data', () async {
       final service = OpenMeteoWeatherService(
