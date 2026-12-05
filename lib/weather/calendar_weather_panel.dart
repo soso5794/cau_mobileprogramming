@@ -207,62 +207,42 @@ class CalendarWeatherPanel extends StatelessWidget {
               : '이 날짜에는 제공된 시간별 자료가 없어요. 다른 날짜를 확인해주세요.',
         ),
       ],
-      if (hours.isNotEmpty)
+      if (hours.isNotEmpty) ...[
+        const SizedBox(height: 16),
+        Text('시간별 날씨', style: Theme.of(context).textTheme.titleSmall),
+        const Text('좌우로 넘겨 시간을 선택하세요.'),
+        const SizedBox(height: 8),
+        _HourlyWeatherStrip(
+          date: date,
+          hours: hours,
+          selectedHour: controller.hour,
+          onSelected: controller.selectHour,
+        ),
+        const SizedBox(height: 4),
+        const Text('날짜 칸은 항상 18시 날씨이며 시간 선택은 상세 날씨만 바꿔요.'),
+      ],
+      if (sample != null)
         ExpansionTile(
           key: const PageStorageKey('calendar-weather-details'),
           tilePadding: EdgeInsets.zero,
           childrenPadding: EdgeInsets.zero,
-          title: const Text('시간별 날씨와 지수 근거'),
+          title: const Text('운동지수 근거와 상세 정보'),
           children: [
-            if (sample != null) ...[
-              Text(
-                '습도 ${sample.humidity.round()}% · 시간당 강수 ${sample.precipitation.toStringAsFixed(1)}mm',
-              ),
-              const SizedBox(height: 8),
-              for (final reason in ExerciseConditions.evaluate(
-                controller.sport,
-                sample,
-              ).reasons)
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: Padding(
-                    padding: const EdgeInsets.only(bottom: 6),
-                    child: Text(reason),
-                  ),
-                ),
-            ],
-            const Text('날짜 칸은 항상 18시 날씨이며 아래 선택은 상세 시간만 바꿔요.'),
-            const SizedBox(height: 8),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: Wrap(
-                spacing: 6,
-                runSpacing: 4,
-                children: [
-                  for (final hour in hours)
-                    Builder(
-                      builder: (context) {
-                        final kstHour = hour.time
-                            .toUtc()
-                            .add(const Duration(hours: 9))
-                            .hour;
-                        return ChoiceChip(
-                          key: ValueKey('calendar-weather-hour-$kstHour'),
-                          avatar: Icon(
-                            weatherCondition(hour.code).icon,
-                            size: 18,
-                          ),
-                          label: Text(
-                            '${kstHour.toString().padLeft(2, '0')}:00\n${hour.temperature.toStringAsFixed(1)}°C',
-                          ),
-                          selected: kstHour == controller.hour,
-                          onSelected: (_) => controller.selectHour(kstHour),
-                        );
-                      },
-                    ),
-                ],
-              ),
+            Text(
+              '습도 ${sample.humidity.round()}% · 시간당 강수 ${sample.precipitation.toStringAsFixed(1)}mm',
             ),
+            const SizedBox(height: 8),
+            for (final reason in ExerciseConditions.evaluate(
+              controller.sport,
+              sample,
+            ).reasons)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: Text(reason),
+                ),
+              ),
           ],
         ),
       if (DateUtils.isSameDay(date, controller.today)) ...[
@@ -286,5 +266,177 @@ class CalendarWeatherPanel extends StatelessWidget {
         style: Theme.of(context).textTheme.bodySmall,
       ),
     ];
+  }
+}
+
+class _HourlyWeatherStrip extends StatefulWidget {
+  const _HourlyWeatherStrip({
+    required this.date,
+    required this.hours,
+    required this.selectedHour,
+    required this.onSelected,
+  });
+
+  final DateTime date;
+  final List<WeatherSample> hours;
+  final int selectedHour;
+  final ValueChanged<int> onSelected;
+
+  @override
+  State<_HourlyWeatherStrip> createState() => _HourlyWeatherStripState();
+}
+
+class _HourlyWeatherStripState extends State<_HourlyWeatherStrip> {
+  final _scroll = ScrollController();
+  final _cards = <int, GlobalKey>{};
+  bool _revealScheduled = false;
+
+  int _kstHour(WeatherSample sample) =>
+      sample.time.toUtc().add(const Duration(hours: 9)).hour;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Reposition after viewport or text scale changes as well as initial layout.
+    MediaQuery.of(context);
+    _revealSelection();
+  }
+
+  @override
+  void didUpdateWidget(covariant _HourlyWeatherStrip oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!DateUtils.isSameDay(widget.date, oldWidget.date) ||
+        widget.selectedHour != oldWidget.selectedHour ||
+        !identical(widget.hours.first, oldWidget.hours.first) ||
+        widget.hours.length != oldWidget.hours.length) {
+      _revealSelection();
+    }
+  }
+
+  void _revealSelection() {
+    if (_revealScheduled) return;
+    _revealScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _revealScheduled = false;
+      if (!mounted || !_scroll.hasClients) return;
+      // Keep an unavailable selected hour unchanged; reveal its nearest option.
+      final nearest = widget.hours.reduce(
+        (a, b) =>
+            (_kstHour(a) - widget.selectedHour).abs() <=
+                (_kstHour(b) - widget.selectedHour).abs()
+            ? a
+            : b,
+      );
+      final target = _cards[_kstHour(nearest)]?.currentContext
+          ?.findRenderObject();
+      if (target != null) {
+        // Only scroll this horizontal strip, leaving the calendar page in place.
+        _scroll.position.ensureVisible(target, alignment: 0.5);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    return Scrollbar(
+      controller: _scroll,
+      thumbVisibility: true,
+      child: SingleChildScrollView(
+        key: const Key('calendar-weather-hours'),
+        controller: _scroll,
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.only(bottom: 12),
+        child: Row(
+          children: [
+            for (final sample in widget.hours)
+              Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: Builder(
+                  builder: (context) {
+                    final hour = _kstHour(sample);
+                    final selected = hour == widget.selectedHour;
+                    final condition = weatherCondition(sample.code);
+                    final time = '${hour.toString().padLeft(2, '0')}:00';
+                    final temperature =
+                        '${sample.temperature.toStringAsFixed(1)}°C';
+                    final rain = sample.rainProbability?.round();
+                    final rainLabel = rain == null ? '강수확률 -' : '강수 $rain%';
+                    final border = BorderRadius.circular(12);
+                    return Semantics(
+                      key: _cards.putIfAbsent(hour, () => GlobalKey()),
+                      button: true,
+                      selected: selected,
+                      label:
+                          '$time, ${condition.label}, $temperature, '
+                          '${rain == null ? '강수확률 정보 없음' : '강수확률 $rain%'}',
+                      excludeSemantics: true,
+                      onTap: () => widget.onSelected(hour),
+                      child: Material(
+                        color: selected
+                            ? scheme.secondaryContainer
+                            : scheme.surface,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: border,
+                          side: BorderSide(
+                            color: selected
+                                ? scheme.primary
+                                : scheme.outlineVariant,
+                            width: selected ? 2 : 1,
+                          ),
+                        ),
+                        child: InkWell(
+                          key: ValueKey('calendar-weather-hour-$hour'),
+                          borderRadius: border,
+                          onTap: () => widget.onSelected(hour),
+                          child: Container(
+                            constraints: const BoxConstraints(minWidth: 96),
+                            padding: const EdgeInsets.all(12),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(time, style: textTheme.labelLarge),
+                                    const SizedBox(width: 4),
+                                    SizedBox(
+                                      width: 16,
+                                      height: 16,
+                                      child: selected
+                                          ? Icon(
+                                              Icons.check_circle,
+                                              size: 16,
+                                              color: scheme.primary,
+                                            )
+                                          : null,
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 8),
+                                Icon(condition.icon, size: 28),
+                                const SizedBox(height: 8),
+                                Text(temperature, style: textTheme.titleMedium),
+                                Text(rainLabel, style: textTheme.bodySmall),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
   }
 }

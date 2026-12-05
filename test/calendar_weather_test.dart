@@ -159,7 +159,6 @@ void main() {
       await _see(tester, find.byKey(const Key('calendar-weather-time')));
       expect(find.textContaining('과거 날씨 · 보관된 예보 자료'), findsOneWidget);
       expect(find.byKey(const Key('calendar-weather-current')), findsNothing);
-      await tap(tester, find.text('시간별 날씨와 지수 근거'));
       await tap(tester, find.byKey(const Key('calendar-weather-hour-19')));
       expect(
         tester
@@ -413,7 +412,6 @@ void main() {
       );
       await _see(tester, find.byKey(const Key('calendar-weather-time')));
       expect(find.byKey(const Key('calendar-weather-current')), findsOneWidget);
-      await tap(tester, find.text('시간별 날씨와 지수 근거'));
       await tap(tester, find.byKey(const Key('calendar-weather-hour-19')));
       await _see(
         tester,
