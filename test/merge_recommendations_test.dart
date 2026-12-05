@@ -55,7 +55,28 @@ void main() {
       expect(find.byType(MergeRecommendations), findsOneWidget);
       expect(find.text('병합 화면 확인용 모집'), findsOneWidget);
       expect(find.text('추천 기준'), findsOneWidget);
+      // 좁은 화면 + 큰 글씨에서는 아래쪽이 아직 안 만들어져 있으니(lazy) 스크롤해서 확인
+      await tester.scrollUntilVisible(
+        find.textContaining('병합 후보'),
+        200,
+        scrollable: find
+            .descendant(
+              of: find.byType(MergeRecommendations),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
       expect(find.textContaining('병합 후보'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('현재 조건을 충족하는 모임이 없어요.'),
+        200,
+        scrollable: find
+            .descendant(
+              of: find.byType(MergeRecommendations),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
       expect(tester.takeException(), isNull);
     });
   }
