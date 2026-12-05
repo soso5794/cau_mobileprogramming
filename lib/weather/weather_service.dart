@@ -22,16 +22,21 @@ class OpenMeteoWeatherService implements WeatherService {
   OpenMeteoWeatherService({
     http.Client? client,
     this.timeout = const Duration(seconds: 12),
+    this.pastDays = 0,
     DateTime Function()? clock,
   }) : _client = client ?? http.Client(),
-       _clock = clock ?? DateTime.now;
+       _clock = clock ?? DateTime.now {
+    RangeError.checkValueInInterval(pastDays, 0, 92, 'pastDays');
+  }
   final http.Client _client;
   final Duration timeout;
+  final int pastDays;
   final DateTime Function() _clock;
 
   static Uri endpoint(
-    WeatherPlace place,
-  ) => Uri.https('api.open-meteo.com', '/v1/forecast', {
+    WeatherPlace place, {
+    int pastDays = 0,
+  }) => Uri.https('api.open-meteo.com', '/v1/forecast', {
     'latitude': '${place.latitude}',
     'longitude': '${place.longitude}',
     'current':
@@ -39,6 +44,7 @@ class OpenMeteoWeatherService implements WeatherService {
     'hourly':
         'temperature_2m,relative_humidity_2m,precipitation,precipitation_probability,weather_code,wind_speed_10m',
     'forecast_days': '7',
+    if (pastDays > 0) 'past_days': '$pastDays',
     'timezone': 'Asia/Seoul',
     'timeformat': 'unixtime',
     'temperature_unit': 'celsius',
@@ -49,7 +55,9 @@ class OpenMeteoWeatherService implements WeatherService {
   @override
   Future<WeatherForecast> fetch(WeatherPlace place) async {
     try {
-      final response = await _client.get(endpoint(place)).timeout(timeout);
+      final response = await _client
+          .get(endpoint(place, pastDays: pastDays))
+          .timeout(timeout);
       if (response.statusCode == 429) {
         throw const WeatherFailure('요청이 많아 잠시 제한되었어요. 잠시 후 다시 시도해주세요.');
       }
@@ -66,6 +74,7 @@ class OpenMeteoWeatherService implements WeatherService {
         decoded,
         place: place,
         fetchedAt: _clock(),
+        pastDays: pastDays,
       );
     } on TimeoutException {
       throw const WeatherFailure('날씨 요청 시간이 초과되었어요. 연결을 확인하고 다시 시도해주세요.');

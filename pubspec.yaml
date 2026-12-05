@@ -38,3 +38,4 @@ flutter:
 
   assets:
     - assets/sports/
+    - assets/weather/regions.json

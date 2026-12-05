@@ -30,7 +30,6 @@ import '../features/qr_attendance_screen.dart';
 import '../screens/signup_screen.dart';
 import '../screens/sport_select_screen.dart';
 import '../screens/sport_setup_screen.dart';
-import '../weather/live_weather_screen.dart';
 import 'app_routes.dart';
 import '../running/running_record_screen.dart';
 import '../running/running_session_screen.dart';
@@ -295,7 +294,9 @@ GoRouter createAppRouter(AppState app, {String? initialLocation}) {
             routes: [
               GoRoute(
                 path: AppRoutes.me,
-                builder: (context, state) => const ProfileScreen(),
+                builder: (context, state) => ProfileScreen(
+                  openCalendar: state.uri.queryParameters['tab'] == 'calendar',
+                ),
                 routes: [
                   GoRoute(
                     path: 'running-records',
@@ -315,13 +316,8 @@ GoRouter createAppRouter(AppState app, {String? initialLocation}) {
                   ),
                   GoRoute(
                     path: 'weather',
-                    builder: (context, state) => FeaturePage(
-                      title: '실시간 운동 날씨',
-                      child: LiveWeatherScreen(
-                        key: ValueKey(app.loginId),
-                        service: app.weatherService,
-                      ),
-                    ),
+                    redirect: (context, state) =>
+                        '${AppRoutes.me}?tab=calendar',
                   ),
                   GoRoute(
                     path: 'plan',

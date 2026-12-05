@@ -75,6 +75,7 @@ void main() {
       await app.members.initialize();
       await app.members.useDemo('demo-basketball');
       final router = await openApp(tester, app, location: '/me');
+      await keyTap(tester, 'profile-tab-calendar');
       await tap(tester, find.text('러닝 기록'));
       expect(find.byType(RunningRecordScreen), findsOneWidget);
       await tap(tester, find.byKey(const Key('import-running-records')));

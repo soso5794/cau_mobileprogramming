@@ -42,7 +42,9 @@ class GeolocatorLocationService implements LocationService {
         permission = await Geolocator.requestPermission();
       }
       if (permission == LocationPermission.denied) {
-        throw const LocationFailure('위치 권한이 거부되었어요. 기본 위치(중앙대 주변)로 보여드릴게요.');
+        throw const LocationFailure(
+          '위치 권한이 거부되었어요. 설정에서 권한을 허용하거나 장소 검색을 이용해주세요.',
+        );
       }
       if (permission == LocationPermission.deniedForever) {
         throw const LocationFailure('위치 권한이 영구 거부되어 있어요. 앱 설정에서 권한을 허용해주세요.');
@@ -65,7 +67,7 @@ class GeolocatorLocationService implements LocationService {
     } on TimeoutException {
       throw const LocationFailure('위치를 찾는 데 시간이 너무 오래 걸려요. 잠시 후 다시 시도해주세요.');
     } catch (_) {
-      throw const LocationFailure('현재 위치를 가져오지 못했어요. 기본 위치로 보여드릴게요.');
+      throw const LocationFailure('현재 위치를 가져오지 못했어요. 다시 시도하거나 장소 검색을 이용해주세요.');
     }
   }
 }

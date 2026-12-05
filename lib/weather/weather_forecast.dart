@@ -1,4 +1,3 @@
-
 /// 현재 시각을 한국 표준시의 달력 값으로 반환한다. 기기 시간대 설정과 무관하게
 /// 분석·주간 계획·운동 플래너가 같은 KST 날짜/시간을 계산한다.
 DateTime koreaNow() => DateTime.now().toUtc().add(const Duration(hours: 9));
@@ -48,7 +47,9 @@ class WeatherForecast {
     Map<String, dynamic> json, {
     required WeatherPlace place,
     required DateTime fetchedAt,
+    int pastDays = 0,
   }) {
+    RangeError.checkValueInInterval(pastDays, 0, 92, 'pastDays');
     Map<String, dynamic> object(Object? value) {
       if (value is! Map<String, dynamic>) {
         throw const FormatException('Missing weather object');
@@ -85,7 +86,8 @@ class WeatherForecast {
       throw const FormatException('Unexpected probability unit');
     }
     final times = hourly['time'];
-    if (times is! List || times.length < 24 || times.length > 192) {
+    final maxHours = pastDays == 0 ? 192 : (pastDays + 7) * 24;
+    if (times is! List || times.length < 24 || times.length > maxHours) {
       throw const FormatException('Missing hourly forecast');
     }
     const fields = [
@@ -102,36 +104,58 @@ class WeatherForecast {
         throw const FormatException('Incomplete hourly forecast');
       }
     }
-    WeatherSample sample(Map<String, dynamic> row, {bool hourly = false}) {
-      final code = number(row['weather_code'], 0, 99);
-      if (code != code.roundToDouble()) {
+    double metric(Map<String, dynamic> row, String key) {
+      final bounds = switch (key) {
+        'temperature_2m' => (-100.0, 70.0),
+        'relative_humidity_2m' || 'precipitation_probability' => (0.0, 100.0),
+        'wind_speed_10m' => (0.0, 150.0),
+        'precipitation' => (0.0, 2000.0),
+        'weather_code' => (0.0, 99.0),
+        _ => throw const FormatException('Unknown weather field'),
+      };
+      final value = number(row[key], bounds.$1, bounds.$2);
+      if (key == 'weather_code' && value != value.roundToDouble()) {
         throw const FormatException('Invalid weather code');
       }
+      return value;
+    }
+
+    WeatherSample sample(Map<String, dynamic> row, {bool hourly = false}) {
       return WeatherSample(
         time: instant(row['time']),
-        temperature: number(row['temperature_2m'], -100, 70),
-        humidity: number(row['relative_humidity_2m'], 0, 100),
-        wind: number(row['wind_speed_10m'], 0, 150),
-        precipitation: number(row['precipitation'], 0, 2000),
-        code: code.toInt(),
+        temperature: metric(row, 'temperature_2m'),
+        humidity: metric(row, 'relative_humidity_2m'),
+        wind: metric(row, 'wind_speed_10m'),
+        precipitation: metric(row, 'precipitation'),
+        code: metric(row, 'weather_code').toInt(),
         rainProbability: hourly
-            ? number(row['precipitation_probability'], 0, 100)
+            ? metric(row, 'precipitation_probability')
             : null,
       );
     }
 
-    final hours = List.generate(
-      times.length,
-      (i) => sample({
-        'time': times[i],
-        for (final key in fields) key: (hourly[key] as List<dynamic>)[i],
-      }, hourly: true),
-    );
-    for (var i = 1; i < hours.length; i++) {
-      if (hours[i].time.difference(hours[i - 1].time) !=
-          const Duration(hours: 1)) {
+    final hours = <WeatherSample>[];
+    DateTime? previous;
+    for (var i = 0; i < times.length; i++) {
+      final time = instant(times[i]);
+      if (previous != null &&
+          time.difference(previous) != const Duration(hours: 1)) {
         throw const FormatException('Invalid hourly order');
       }
+      previous = time;
+      final row = <String, dynamic>{
+        'time': times[i],
+        for (final key in fields) key: (hourly[key] as List<dynamic>)[i],
+      };
+      if (pastDays > 0 && fields.any((key) => row[key] == null)) {
+        // Archived forecasts may have gaps. Validate present values, but never
+        // replace missing weather with zero or a neighbouring hour.
+        for (final key in fields) {
+          if (row[key] != null) metric(row, key);
+        }
+        continue;
+      }
+      hours.add(sample(row, hourly: true));
     }
     return WeatherForecast(
       place: place,
@@ -194,7 +218,6 @@ class ExerciseConditions {
     return ExerciseConditions(score, List.unmodifiable(reasons));
   }
 }
-
 
 /// 모든 화면에서 같은 KST 시각의 예보 표본을 선택한다.
 /// 가장 가까운 정시 표본이 30분 이내에 있을 때만 반환한다.

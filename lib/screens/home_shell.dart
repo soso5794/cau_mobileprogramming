@@ -7,10 +7,19 @@ import '../routing/app_routes.dart';
 import '../notifications/notification_screen.dart';
 
 /// 앱 전체에서 유지되는 5개 기본 탭: 홈·커뮤니티·지도·랭킹·내정보.
-class HomeShell extends StatelessWidget {
+class HomeShell extends StatefulWidget {
   const HomeShell({super.key, required this.navigationShell});
 
   final StatefulNavigationShell navigationShell;
+
+  @override
+  State<HomeShell> createState() => _HomeShellState();
+}
+
+class _HomeShellState extends State<HomeShell> {
+  int _profileScrollRequest = 0;
+
+  StatefulNavigationShell get navigationShell => widget.navigationShell;
 
   static const _titles = ['운동 Assist', '커뮤니티', '지도', '랭킹', '내정보'];
   static const _destinations = [
@@ -58,30 +67,68 @@ class HomeShell extends StatelessWidget {
         currentPath.startsWith('${AppRoutes.runningRecords}/');
 
     return Scaffold(
-      // Ranking owns its app bar to share the page's refresh state.
-      appBar: isFeaturePage || index == 3 ? null : HomeAppBar(index: index),
-      body: navigationShell,
+      // Ranking and profile own their headers and page state.
+      appBar: isFeaturePage || index == 3 || index == 4
+          ? null
+          : HomeAppBar(index: index),
+      body: ProfileScrollRequest(
+        count: _profileScrollRequest,
+        child: navigationShell,
+      ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: index,
-        onDestinationSelected: (i) => navigationShell.goBranch(
-          i,
-          initialLocation: i == navigationShell.currentIndex,
-        ),
+        onDestinationSelected: (i) {
+          navigationShell.goBranch(
+            i,
+            initialLocation: i == navigationShell.currentIndex,
+          );
+          if (i == 4) setState(() => _profileScrollRequest++);
+        },
         destinations: _destinations,
       ),
     );
   }
 }
 
+/// Signals an explicit bottom-navigation tap without resetting profile state.
+class ProfileScrollRequest extends InheritedWidget {
+  const ProfileScrollRequest({
+    super.key,
+    required this.count,
+    required super.child,
+  });
+
+  final int count;
+
+  static int of(BuildContext context) =>
+      context
+          .dependOnInheritedWidgetOfExactType<ProfileScrollRequest>()
+          ?.count ??
+      0;
+
+  @override
+  bool updateShouldNotify(ProfileScrollRequest oldWidget) =>
+      count != oldWidget.count;
+}
+
 /// Shared appearance and account/theme actions for the main tabs.
 class HomeAppBar extends StatelessWidget implements PreferredSizeWidget {
-  const HomeAppBar({super.key, required this.index, this.onRankingRefresh});
+  const HomeAppBar({
+    super.key,
+    required this.index,
+    this.onRankingRefresh,
+    this.title,
+    this.bottom,
+  });
 
   final int index;
   final VoidCallback? onRankingRefresh;
+  final Widget? title;
+  final PreferredSizeWidget? bottom;
 
   @override
-  Size get preferredSize => const Size.fromHeight(kToolbarHeight);
+  Size get preferredSize =>
+      Size.fromHeight(kToolbarHeight + (bottom?.preferredSize.height ?? 0));
 
   @override
   Widget build(BuildContext context) {
@@ -89,15 +136,18 @@ class HomeAppBar extends StatelessWidget implements PreferredSizeWidget {
 
     final isDark = app.themeMode == ThemeMode.dark;
     return AppBar(
-      title: Text(
-        HomeShell._titles[index],
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: const TextStyle(fontWeight: FontWeight.w900),
-      ),
+      title:
+          title ??
+          Text(
+            _HomeShellState._titles[index],
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontWeight: FontWeight.w900),
+          ),
       centerTitle: false,
       backgroundColor: Colors.transparent,
       scrolledUnderElevation: 0,
+      bottom: bottom,
       actions: [
         if (app.members.profile != null && !app.members.isOperator)
           const NotificationBell(),

@@ -7,22 +7,77 @@ import '../members/member_widgets.dart';
 import '../theme/app_theme.dart';
 import 'event_editor.dart';
 import 'workout_event.dart';
+import '../weather/calendar_weather_controller.dart';
+import '../weather/calendar_weather_panel.dart';
+import '../weather/weather_condition.dart';
+import '../weather/weather_forecast.dart';
 
 class WorkoutCalendar extends StatefulWidget {
-  const WorkoutCalendar({super.key, this.initialDate});
+  const WorkoutCalendar({super.key, this.initialDate, this.active = true});
   final DateTime? initialDate;
+  final bool active;
   @override
   State<WorkoutCalendar> createState() => _WorkoutCalendarState();
 }
 
-class _WorkoutCalendarState extends State<WorkoutCalendar> {
+class _WorkoutCalendarState extends State<WorkoutCalendar>
+    with WidgetsBindingObserver {
   late DateTime selected, month;
+  CalendarWeatherController? _weather;
+  bool _startedWeather = false;
   @override
   void initState() {
     super.initState();
-    final now = widget.initialDate ?? DateTime.now();
+    WidgetsBinding.instance.addObserver(this);
+    final now = widget.initialDate ?? koreaNow();
     selected = DateTime(now.year, now.month, now.day);
     month = DateTime(now.year, now.month);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final app = context.read<AppState>();
+    _weather ??= CalendarWeatherController(
+      loadForecast: (place, {required refresh}) =>
+          app.calendarForecastForPlace(place, refresh: refresh),
+      locationService: app.locationService,
+      sport:
+          app.selectedSports
+              .where(ExerciseConditions.sports.contains)
+              .firstOrNull ??
+          '런닝',
+    );
+    _startWeather();
+  }
+
+  void _startWeather() {
+    if (!widget.active || _startedWeather) return;
+    _startedWeather = true;
+    _weather!.useCurrentLocation();
+  }
+
+  @override
+  void didUpdateWidget(WorkoutCalendar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.active && !oldWidget.active) {
+      _startWeather();
+      _weather!.refreshIfStale();
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && widget.active) {
+      _weather?.refreshIfStale();
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _weather?.dispose();
+    super.dispose();
   }
 
   void shift(int by) => setState(() {
@@ -62,13 +117,20 @@ class _WorkoutCalendarState extends State<WorkoutCalendar> {
   String clock(DateTime d) =>
       '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: _weather!,
+    builder: (context, _) => _content(context),
+  );
+
+  Widget _content(BuildContext context) {
     final app = context.watch<AppState>();
     final vm = app.members;
     final allEvents = app.calendarEvents;
     final p = vm.profile;
     if (p == null) return const SizedBox.shrink();
     final scheme = Theme.of(context).colorScheme;
+    final weather = _weather!;
+    final scale = MediaQuery.textScalerOf(context);
     final count = DateTime(month.year, month.month + 1, 0).day;
     final offset = month.weekday % 7;
     final cells = ((count + offset) / 7).ceil() * 7;
@@ -132,6 +194,14 @@ class _WorkoutCalendarState extends State<WorkoutCalendar> {
               ),
             ],
           ),
+          if (weather.place != null)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Text(
+                '${weather.place!.name} · 날짜 칸은 18시 날씨 (KST)',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ),
           Row(
             children: [
               for (final d in ['일', '월', '화', '수', '목', '금', '토'])
@@ -142,9 +212,12 @@ class _WorkoutCalendarState extends State<WorkoutCalendar> {
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
             itemCount: cells,
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
               crossAxisCount: 7,
-              mainAxisExtent: 58,
+              mainAxisExtent:
+                  84 +
+                  (scale.scale(14) - 14).clamp(0, 100) * 1.5 +
+                  (scale.scale(12) - 12).clamp(0, 100) * 1.5,
             ),
             itemBuilder: (c, i) {
               final day = i - offset + 1;
@@ -152,48 +225,93 @@ class _WorkoutCalendarState extends State<WorkoutCalendar> {
               final date = DateTime(month.year, month.month, day);
               final active = date == selected;
               final hasEvents = allEvents.any((e) => e.occursOn(date));
-              final today = DateUtils.isSameDay(date, DateTime.now());
+              final today = DateUtils.isSameDay(date, weather.today);
+              final sample = weather.sample(
+                date,
+                atHour: CalendarWeatherController.calendarHour,
+              );
               return Semantics(
-                label: '${month.month}월 $day일${hasEvents ? ', 일정 있음' : ''}',
+                label:
+                    '${month.month}월 $day일${hasEvents ? ', 일정 있음' : ''}${sample == null ? '' : ', 18시 ${weather.isPast(date) ? '과거 날씨' : '예보'} ${weatherCondition(sample.code).label}, ${sample.temperature.toStringAsFixed(1)}도'}',
                 selected: active,
                 button: true,
                 child: InkWell(
                   key: ValueKey('calendar-day-$day'),
                   borderRadius: BorderRadius.circular(12),
-                  onTap: () => setState(() => selected = date),
-                  child: Container(
-                    margin: const EdgeInsets.all(2),
-                    decoration: BoxDecoration(
-                      color: active ? scheme.primary : null,
-                      borderRadius: BorderRadius.circular(12),
-                      border: today ? Border.all(color: scheme.primary) : null,
-                    ),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            '$day',
-                            maxLines: 1,
-                            style: TextStyle(
-                              color: active ? scheme.onPrimary : null,
+                  onTap: () {
+                    setState(() => selected = date);
+                    weather.refreshIfStale();
+                  },
+                  child: ExcludeSemantics(
+                    child: Container(
+                      margin: const EdgeInsets.all(2),
+                      decoration: BoxDecoration(
+                        color: active ? scheme.primary : null,
+                        borderRadius: BorderRadius.circular(12),
+                        border: today
+                            ? Border.all(color: scheme.primary)
+                            : null,
+                      ),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              '$day',
+                              maxLines: 1,
+                              style: TextStyle(
+                                color: active ? scheme.onPrimary : null,
+                              ),
                             ),
                           ),
-                        ),
-                        if (hasEvents)
-                          Icon(
-                            Icons.circle,
-                            size: 5,
-                            color: active ? scheme.onPrimary : scheme.primary,
-                          ),
-                      ],
+                          if (sample != null) ...[
+                            Icon(
+                              weatherCondition(sample.code).icon,
+                              key: ValueKey('calendar-weather-icon-$day'),
+                              size: 18,
+                              color: active
+                                  ? scheme.onPrimary
+                                  : scheme.onSurfaceVariant,
+                            ),
+                            const SizedBox(height: 2),
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                '${sample.temperature.round()}°',
+                                key: ValueKey('calendar-weather-temp-$day'),
+                                maxLines: 1,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: active
+                                      ? scheme.onPrimary
+                                      : scheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ),
+                          ],
+                          if (hasEvents)
+                            Icon(
+                              Icons.circle,
+                              size: 5,
+                              color: active ? scheme.onPrimary : scheme.primary,
+                            ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
               );
             },
           ),
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 8),
+            child: Text(
+              '● 운동 일정 · 자료가 있는 날짜만 날씨를 표시해요.',
+              style: TextStyle(fontSize: 12),
+            ),
+          ),
+          CalendarWeatherPanel(controller: weather, date: selected),
           Wrap(
             alignment: WrapAlignment.spaceBetween,
             crossAxisAlignment: WrapCrossAlignment.center,
@@ -203,7 +321,7 @@ class _WorkoutCalendarState extends State<WorkoutCalendar> {
               ),
               TextButton(
                 onPressed: () => setState(() {
-                  final n = DateTime.now();
+                  final n = weather.today;
                   selected = DateTime(n.year, n.month, n.day);
                   month = DateTime(n.year, n.month);
                 }),
