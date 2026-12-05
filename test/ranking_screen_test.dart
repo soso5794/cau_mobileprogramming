@@ -1103,9 +1103,12 @@ void main() {
             .data,
         '4위 · 동률 러너 0',
       );
-      await tester.ensureVisible(
-        find.byKey(const Key('ranking-row-tie-run-0')),
-      );
+      // 목록은 화면 근처만 만들어 두므로(lazy), 아직 없으면 스크롤해서 찾는다
+      final tieRow = find.byKey(const Key('ranking-row-tie-run-0'));
+      if (tieRow.evaluate().isEmpty) {
+        await tester.scrollUntilVisible(tieRow, 200, scrollable: rankingScroll);
+      }
+      await tester.ensureVisible(tieRow);
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('ranking-podium-tie-run-0')), findsNothing);
       expect(find.text('4위 · 동률 러너 0'), findsWidgets);
