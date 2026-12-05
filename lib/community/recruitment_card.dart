@@ -333,30 +333,24 @@ class RecruitmentDetailScreen extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Chip(
-            label: Text(
-              post.isDemo
-                  ? '예시 모집 · 실제 신청 불가'
-                  : post.merged
-                  ? '병합 확정 · 모집 종료'
-                  : post.isMemberPost && post.recruitmentInput != null
-                  ? (shared ? '회원 등록 · 공용 참가' : '회원 등록 · 기기 내 참가')
-                  : '${post.sourceLabel} · 참가 신청 준비 중',
-            ),
+          _DetailPhotoHeader(
+            post: post,
+            status: post.isDemo
+                ? '예시 모집 · 실제 신청 불가'
+                : post.merged
+                ? '병합 확정 · 모집 종료'
+                : post.isMemberPost && post.recruitmentInput != null
+                ? (shared ? '회원 등록 · 공용 참가' : '회원 등록 · 기기 내 참가')
+                : '${post.sourceLabel} · 참가 신청 준비 중',
           ),
-          const SizedBox(height: 16),
-          Text(
-            post.title,
-            style: Theme.of(
-              context,
-            ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 20),
-          Text('${post.sport} · ${post.peopleLabel}'),
-          const SizedBox(height: 12),
-          Text(
-            '일시  ${post.time}\n장소  ${post.place}\n모집 조건  ${post.condition}',
-            style: const TextStyle(height: 1.8),
+          const SizedBox(height: 14),
+          _DetailInfoCard(
+            rows: [
+              (Icons.schedule, '일시', post.time),
+              (Icons.place_outlined, '장소', post.place),
+              (Icons.groups_outlined, '인원', post.peopleLabel),
+              (Icons.tune, '모집 조건', post.condition),
+            ],
           ),
           if (post.attendees.contains(vm.profile?.id) &&
               !post.isDemo &&
@@ -369,10 +363,12 @@ class RecruitmentDetailScreen extends StatelessWidget {
               label: const Text('내 캘린더 보기'),
             ),
           ],
-          const Divider(height: 32),
+          const SizedBox(height: 22),
+          const _DetailHeading('소개'),
+          const SizedBox(height: 8),
           Text(post.description, style: const TextStyle(height: 1.7)),
-          const SizedBox(height: 24),
-          Text('준비물', style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 22),
+          const _DetailHeading('준비물'),
           const SizedBox(height: 8),
           Text(post.equipment),
           if (post.recruitmentInput != null) ...[
@@ -389,16 +385,18 @@ class RecruitmentDetailScreen extends StatelessWidget {
               Text('추가 조건: ${post.extraConditions.join(' · ')}'),
           ],
           const SizedBox(height: 24),
-          Text(
-            post.isDemo
-                ? '화면 확인용 모집글입니다. 일정·장소는 실제 모임이나 예약을 의미하지 않으며, 참가 신청은 아직 지원하지 않아요.'
-                : post.isMemberPost
-                ? (shared
-                      ? (vm.profile?.isDemo == true
-                            ? 'DEMO 개인 작업 공간의 서버에 참가 및 병합 요청이 저장됩니다.'
-                            : '참가 및 병합 요청은 공용 서버에 저장됩니다. 시설 예약을 의미하지는 않아요.')
-                      : '이 기기에 저장된 회원 모집글입니다. 참가 및 병합 요청은 다른 기기와 공유되지 않아요.')
-                : '운영자가 등록한 모집글입니다. 앱 내 참가 신청·시설 예약은 아직 지원하지 않아요.',
+          _DetailNotice(
+            child: Text(
+              post.isDemo
+                  ? '화면 확인용 모집글입니다. 일정·장소는 실제 모임이나 예약을 의미하지 않으며, 참가 신청은 아직 지원하지 않아요.'
+                  : post.isMemberPost
+                  ? (shared
+                        ? (vm.profile?.isDemo == true
+                              ? 'DEMO 개인 작업 공간의 서버에 참가 및 병합 요청이 저장됩니다.'
+                              : '참가 및 병합 요청은 공용 서버에 저장됩니다. 시설 예약을 의미하지는 않아요.')
+                        : '이 기기에 저장된 회원 모집글입니다. 참가 및 병합 요청은 다른 기기와 공유되지 않아요.')
+                  : '운영자가 등록한 모집글입니다. 앱 내 참가 신청·시설 예약은 아직 지원하지 않아요.',
+            ),
           ),
           const SizedBox(height: 20),
           const MergeRefreshButton(),
@@ -409,6 +407,208 @@ class RecruitmentDetailScreen extends StatelessWidget {
             child: Text('${post.sport} 커뮤니티 보기'),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// 상세 화면 맨 위 사진 헤더: 종목 사진 + 상태 태그 + 흰 제목 + 장소.
+class _DetailPhotoHeader extends StatelessWidget {
+  const _DetailPhotoHeader({required this.post, required this.status});
+  final RecruitmentPreview post;
+  final String status;
+
+  @override
+  Widget build(BuildContext context) {
+    final open = !post.merged && isRecruitmentOpen(post, DateTime.now());
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(20),
+      child: Stack(
+        children: [
+          Positioned.fill(child: SportPhoto(sport: post.sport, iconSize: 64)),
+          const Positioned.fill(child: PhotoShade(strength: 0.82)),
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 200),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      _GlassTag(
+                        text: sportDisplayName(post.sport),
+                        icon: sportIcon(post.sport),
+                        color: sportColor(post.sport).withValues(alpha: 0.9),
+                      ),
+                      _GlassTag(
+                        text: open ? '모집중' : '마감',
+                        color: open
+                            ? const Color(0xFF2F6BFF).withValues(alpha: 0.9)
+                            : Colors.black45,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 62),
+                  _GlassTag(text: status),
+                  const SizedBox(height: 10),
+                  Text(
+                    post.title,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 24,
+                      height: 1.2,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: -0.3,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Row(
+                    children: [
+                      const Icon(Icons.place, size: 15, color: Colors.white70),
+                      const SizedBox(width: 4),
+                      Expanded(
+                        child: Text(
+                          post.place,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Colors.white70,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 일시·장소·인원·조건을 아이콘과 함께 한 줄씩 보여주는 카드.
+class _DetailInfoCard extends StatelessWidget {
+  const _DetailInfoCard({required this.rows});
+  final List<(IconData, String, String)> rows;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: scheme.outlineVariant),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+        child: Column(
+          children: [
+            for (final (i, (icon, label, value)) in rows.indexed) ...[
+              if (i > 0) Divider(height: 1, color: scheme.outlineVariant),
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(icon, size: 18, color: scheme.primary),
+                    const SizedBox(width: 10),
+                    SizedBox(
+                      width: 64,
+                      child: Text(
+                        label,
+                        style: TextStyle(
+                          color: scheme.onSurfaceVariant,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    Expanded(
+                      child: Text(
+                        value,
+                        style: TextStyle(
+                          color: scheme.onSurface,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 상세 화면 섹션 제목 (왼쪽 파란 막대 + 굵은 글씨).
+class _DetailHeading extends StatelessWidget {
+  const _DetailHeading(this.text);
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Row(
+      children: [
+        Container(
+          width: 4,
+          height: 18,
+          decoration: BoxDecoration(
+            color: scheme.primary,
+            borderRadius: BorderRadius.circular(2),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Text(
+          text,
+          style: Theme.of(
+            context,
+          ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+        ),
+      ],
+    );
+  }
+}
+
+/// 안내 문구 상자 (연한 배경 + 정보 아이콘).
+class _DetailNotice extends StatelessWidget {
+  const _DetailNotice({required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: scheme.primaryContainer.withValues(alpha: 0.45),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(Icons.info_outline, size: 18, color: scheme.primary),
+            const SizedBox(width: 8),
+            Expanded(
+              child: DefaultTextStyle.merge(
+                style: TextStyle(color: scheme.onSurfaceVariant, height: 1.5),
+                child: child,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -99,6 +99,21 @@ void main() {
     },
   );
   testWidgets(
+    'recruitment detail shows a photo header and one info card row per field',
+    (tester) async {
+      final app = await basketballApp();
+      final router = await openApp(tester, app);
+      router.go('/community/posts/basketball-3v3');
+      await tester.pumpAndSettle();
+      expect(find.byType(RecruitmentDetailScreen), findsOneWidget);
+      for (final label in ['일시', '장소', '인원', '모집 조건', '소개', '준비물']) {
+        expect(find.text(label), findsOneWidget, reason: label);
+      }
+      expect(find.text('농구화 · 물 · 개인 수건'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+  testWidgets(
     'home photo tiles open that sport community; court band opens the map',
     (tester) async {
       final app = await basketballApp();

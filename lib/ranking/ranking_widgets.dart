@@ -1,12 +1,16 @@
 import 'package:flutter/material.dart';
+import '../models/sport_icons.dart';
 import 'ranking_data.dart';
 
-/// 종목 색: 농구 주황 · 축구 초록 · 러닝 파랑 (랭킹 화면 강조색)
-Color rankingSportColor(RankingSport sport) => switch (sport) {
-  RankingSport.basketball => const Color(0xFFF97316),
-  RankingSport.soccer => const Color(0xFF16A34A),
-  RankingSport.running => const Color(0xFF2F6BFF),
+/// 랭킹 종목 → 앱에서 쓰는 종목 이름 ('농구' · '축구' · '런닝').
+String sportNameOf(RankingSport sport) => switch (sport) {
+  RankingSport.basketball => '농구',
+  RankingSport.soccer => '축구',
+  RankingSport.running => '런닝',
 };
+
+/// 종목 색: 앱 전체 공용 [sportColor]를 그대로 써서 지도·커뮤니티와 같은 색이 나온다.
+Color rankingSportColor(RankingSport sport) => sportColor(sportNameOf(sport));
 
 /// 메달 색 (1위 금 · 2위 은 · 3위 동). 4위부터는 null.
 (Color, Color)? medalColors(int rank) => switch (rank) {

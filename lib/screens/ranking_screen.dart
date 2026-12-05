@@ -7,6 +7,7 @@ import '../models/app_state.dart';
 import '../ranking/ranking_data.dart';
 import '../ranking/ranking_widgets.dart';
 import '../ranking/ranking_header.dart';
+import '../design/photo_cards.dart';
 import '../theme/app_theme.dart';
 import 'home_shell.dart';
 
@@ -443,29 +444,46 @@ class _RankingPanel extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Wrap(
-                      alignment: WrapAlignment.spaceBetween,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        Text(
-                          switch (_sport) {
-                            RankingSport.basketball => '승률 기준 · 최소 5경기',
-                            RankingSport.soccer => '승점 기준 · 승 3 / 무 1 / 패 0',
-                            RankingSport.running => '전체 기간 · 개인 최고 기록',
-                          },
-                          style: TextStyle(
-                            color: scheme.onSurfaceVariant,
-                            fontSize: 13,
-                          ),
+                    // 종목 사진 띠: 어떤 종목 순위표인지 한눈에 보이게 (흰 글씨)
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: rankingSportColor(_sport),
+                        image: sportBackdrop(sportNameOf(_sport), darken: 0.6),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(14, 6, 4, 6),
+                        child: Wrap(
+                          alignment: WrapAlignment.spaceBetween,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            Text(
+                              switch (_sport) {
+                                RankingSport.basketball => '승률 기준 · 최소 5경기',
+                                RankingSport.soccer =>
+                                  '승점 기준 · 승 3 / 무 1 / 패 0',
+                                RankingSport.running => '전체 기간 · 개인 최고 기록',
+                              },
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            TextButton.icon(
+                              key: const Key('ranking-rules'),
+                              style: TextButton.styleFrom(
+                                foregroundColor: Colors.white,
+                              ),
+                              onPressed: () => _showRules(context),
+                              icon: const Icon(Icons.info_outline, size: 18),
+                              label: const Text('집계 기준'),
+                            ),
+                          ],
                         ),
-                        TextButton.icon(
-                          key: const Key('ranking-rules'),
-                          onPressed: () => _showRules(context),
-                          icon: const Icon(Icons.info_outline, size: 18),
-                          label: const Text('집계 기준'),
-                        ),
-                      ],
+                      ),
                     ),
+                    const SizedBox(height: 8),
                     if (rows.isEmpty)
                       const Padding(
                         padding: EdgeInsets.symmetric(vertical: 24),
