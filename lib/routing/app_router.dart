@@ -260,7 +260,7 @@ GoRouter createAppRouter(AppState app, {String? initialLocation}) {
                   ),
                   GoRoute(
                     path: ':sport',
-                    parentNavigatorKey: rootKey,
+                    // 종목별 목록도 커뮤니티 탭 안에서 하단 메뉴를 유지한다.
                     builder: (context, state) {
                       final sport =
                           AppRoutes.sportLabels[state.pathParameters['sport']];
