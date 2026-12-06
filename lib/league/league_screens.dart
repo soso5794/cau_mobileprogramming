@@ -1,3 +1,5 @@
+import '../theme/app_theme.dart';
+import '../models/sport_icons.dart';
 import 'dart:ui' show FontFeature;
 
 import 'package:flutter/material.dart';
@@ -428,7 +430,7 @@ class _TeamManagementPanelState extends State<TeamManagementPanel> {
           Expanded(child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(title, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+              Text(title, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600)),
               if (subtitle != null) Text(subtitle, style: Theme.of(context).textTheme.bodySmall),
             ],
           )),
@@ -466,7 +468,7 @@ class _TeamManagementPanelState extends State<TeamManagementPanel> {
                   Expanded(child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(team['name'] as String, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+                      Text(team['name'] as String, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
                       Text('${sport.label} · ${team['region'] is String && (team['region'] as String).isNotEmpty ? team['region'] : '활동 지역 미설정'}', style: Theme.of(context).textTheme.bodySmall),
                     ],
                   )),
@@ -518,7 +520,9 @@ class _TeamManagementPanelState extends State<TeamManagementPanel> {
         constraints: const BoxConstraints(maxWidth: 850),
         child: ListView(
           key: const PageStorageKey('ranking-team-panel'),
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 32),
+          padding: EdgeInsets.fromLTRB(
+            16, 14, 16, 32 + MediaQuery.paddingOf(context).bottom,
+          ),
           children: [
             // 팀 탭 맨 위: 사진 배너 + 흰 글씨 + 알약 버튼
             DecoratedBox(
@@ -532,9 +536,9 @@ class _TeamManagementPanelState extends State<TeamManagementPanel> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('TEAM', style: TextStyle(color: Colors.white70, fontSize: 11, letterSpacing: 1.2, fontWeight: FontWeight.w700)),
+                    const Text('TEAM', style: TextStyle(color: Colors.white70, fontSize: 11, letterSpacing: 1.2, fontWeight: FontWeight.w600)),
                     const SizedBox(height: 4),
-                    Text('운동 팀을 만들고 함께 성장해보세요', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900, color: Colors.white)),
+                    Text('운동 팀을 만들고 함께 성장해보세요', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600, color: Colors.white)),
                     const SizedBox(height: 5),
                     const Text('함께 운동할 팀원을 모으고 가입 신청을 관리해보세요.', style: TextStyle(color: Colors.white70)),
                     const SizedBox(height: 16),
@@ -582,6 +586,10 @@ class _TeamManagementPanelState extends State<TeamManagementPanel> {
                   ChoiceChip(
                     label: Text(value),
                     selected: _sportFilter == value,
+                    selectedColor: filterSelectionColor(value),
+                    labelStyle: _sportFilter == value && filterSelectionColor(value) != null
+                        ? TextStyle(color: sportSelectionForeground(filterSelectionColor(value)!)) : null,
+                    checkmarkColor: filterSelectionColor(value) == null ? null : sportSelectionForeground(filterSelectionColor(value)!),
                     onSelected: (_) => setState(() => _sportFilter = value),
                   ),
               ],
@@ -684,7 +692,9 @@ class _TournamentManagementPanelState extends State<TournamentManagementPanel> {
         constraints: const BoxConstraints(maxWidth: 850),
         child: ListView(
           key: const PageStorageKey('ranking-tournament-panel'),
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 32),
+          padding: EdgeInsets.fromLTRB(
+            16, 14, 16, 32 + MediaQuery.paddingOf(context).bottom,
+          ),
           children: [
             // 대회 탭 맨 위: 축구장 사진 배너 + 흰 글씨
             DecoratedBox(
@@ -709,7 +719,7 @@ class _TournamentManagementPanelState extends State<TournamentManagementPanel> {
                             style: Theme.of(context)
                                 .textTheme
                                 .titleLarge
-                                ?.copyWith(fontWeight: FontWeight.w900, color: Colors.white),
+                                ?.copyWith(fontWeight: FontWeight.w600, color: Colors.white),
                           ),
                         ),
                       ],
@@ -792,6 +802,14 @@ class _TournamentManagementPanelState extends State<TournamentManagementPanel> {
                     ChoiceChip(
                       label: Text(filter),
                       selected: _tournamentStatusFilter == filter,
+                      selectedColor: filterSelectionColor(filter),
+                      color: WidgetStateProperty.resolveWith<Color?>((states) {
+                        if (!states.contains(WidgetState.selected)) return null;
+                        return filterSelectionColor(filter) ?? AppTheme.selectionLime;
+                      }),
+                      labelStyle: _tournamentStatusFilter == filter && filterSelectionColor(filter) != null
+                          ? TextStyle(color: sportSelectionForeground(filterSelectionColor(filter)!)) : null,
+                      checkmarkColor: filterSelectionColor(filter) == null ? null : sportSelectionForeground(filterSelectionColor(filter)!),
                       onSelected: (_) =>
                           setState(() => _tournamentStatusFilter = filter),
                       visualDensity: VisualDensity.compact,
@@ -902,7 +920,7 @@ class _LeagueHubSectionHeader extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(title, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900)),
+              Text(title, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600)),
               const SizedBox(height: 2),
               Text(subtitle, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant)),
             ],
@@ -948,7 +966,7 @@ class _LeagueHubMetric extends StatelessWidget {
               children: [
                 Text(label, style: Theme.of(context).textTheme.labelMedium?.copyWith(color: colors.onSurfaceVariant)),
                 const SizedBox(height: 1),
-                Text(value, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900, fontFeatures: const [FontFeature.tabularFigures()])),
+                Text(value, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600, fontFeatures: const [FontFeature.tabularFigures()])),
               ],
             ),
           ),
@@ -983,7 +1001,7 @@ class _LeagueHubTag extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(99)),
-      child: Text(label, style: Theme.of(context).textTheme.labelSmall?.copyWith(color: foreground, fontWeight: FontWeight.w800)),
+      child: Text(label, style: Theme.of(context).textTheme.labelSmall?.copyWith(color: foreground, fontWeight: FontWeight.w600)),
     );
   }
 }
@@ -1079,7 +1097,7 @@ class _LeagueTournamentHubCard extends StatelessWidget {
                         const SizedBox(height: 6),
                         Text(
                           tournament['name'] as String? ?? '이름 없는 대회',
-                          style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900),
+                          style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -1100,7 +1118,7 @@ class _LeagueTournamentHubCard extends StatelessWidget {
                   Expanded(
                     child: Text(
                       tournamentPeriodLabel(tournament),
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600),
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w500),
                     ),
                   ),
                 ],
@@ -1118,7 +1136,7 @@ class _LeagueTournamentHubCard extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
-                  Text('$gameCount경기', style: Theme.of(context).textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w800, color: colors.primary)),
+                  Text('$gameCount경기', style: Theme.of(context).textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w600, color: colors.primary)),
                 ],
               ),
               if (ranking) ...[
@@ -1187,7 +1205,7 @@ class _LeagueGameHubCard extends StatelessWidget {
               Row(
                 children: [
                   Expanded(
-                    child: Text(tournamentName, style: Theme.of(context).textTheme.labelMedium?.copyWith(color: colors.onSurfaceVariant, fontWeight: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis),
+                    child: Text(tournamentName, style: Theme.of(context).textTheme.labelMedium?.copyWith(color: colors.onSurfaceVariant, fontWeight: FontWeight.w600), maxLines: 1, overflow: TextOverflow.ellipsis),
                   ),
                   _LeagueHubTag(statusLabel(status), tone: tone),
                   const SizedBox(width: 3),
@@ -1198,15 +1216,15 @@ class _LeagueGameHubCard extends StatelessWidget {
               Row(
                 children: [
                   Expanded(
-                    child: Text(homeName, maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+                    child: Text(homeName, maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
                   ),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
                     decoration: BoxDecoration(color: colors.surface, borderRadius: BorderRadius.circular(10)),
-                    child: Text(score, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900, fontFeatures: const [FontFeature.tabularFigures()])),
+                    child: Text(score, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600, fontFeatures: const [FontFeature.tabularFigures()])),
                   ),
                   Expanded(
-                    child: Text(awayName, textAlign: TextAlign.end, maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+                    child: Text(awayName, textAlign: TextAlign.end, maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
                   ),
                 ],
               ),
@@ -1259,7 +1277,7 @@ class _LeagueHubEmptyState extends StatelessWidget {
         children: [
           Icon(icon, size: 27, color: colors.onSurfaceVariant),
           const SizedBox(height: 8),
-          Text(title, style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+          Text(title, style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
           const SizedBox(height: 4),
           Text(message, textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant)),
           if (actionLabel != null && onAction != null) ...[
@@ -1343,7 +1361,7 @@ class _TournamentHero extends StatelessWidget {
             name,
             style: Theme.of(context).textTheme.headlineSmall?.copyWith(
               color: Colors.white,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w600,
               height: 1.2,
             ),
           ),
@@ -1352,7 +1370,7 @@ class _TournamentHero extends StatelessWidget {
             '$sport 대회',
             style: Theme.of(context).textTheme.titleMedium?.copyWith(
               color: Colors.white.withAlpha(220),
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w500,
             ),
           ),
           const SizedBox(height: 20),
@@ -1397,7 +1415,7 @@ class _HeroTag extends StatelessWidget {
           style: const TextStyle(
             color: Colors.white,
             fontSize: 12,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w600,
           ),
         ),
       );
@@ -1432,7 +1450,7 @@ class _MatchHero extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final scoreStyle = Theme.of(context).textTheme.headlineMedium?.copyWith(
           color: Colors.white,
-          fontWeight: FontWeight.w800,
+          fontWeight: FontWeight.w600,
           fontFeatures: const [FontFeature.tabularFigures()],
         );
     return Container(
@@ -1469,7 +1487,7 @@ class _MatchHero extends StatelessWidget {
                   style: TextStyle(
                     color: Colors.white.withAlpha(205),
                     fontSize: 12,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
               ),
@@ -1494,7 +1512,7 @@ class _MatchHero extends StatelessWidget {
                   style: TextStyle(
                     color: Colors.white.withAlpha(175),
                     fontSize: 13,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w600,
                     letterSpacing: 1.4,
                   ),
                 ),
@@ -1527,7 +1545,7 @@ class _MatchHero extends StatelessWidget {
                     style: TextStyle(
                       color: Colors.white,
                       fontSize: 12,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ],
@@ -1539,7 +1557,7 @@ class _MatchHero extends StatelessWidget {
               '취소된 경기입니다',
               style: TextStyle(
                 color: Colors.white.withAlpha(220),
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w500,
               ),
             ),
           ],
@@ -1584,7 +1602,7 @@ class _MatchTeamColumn extends StatelessWidget {
             style: const TextStyle(
               color: Colors.white,
               fontSize: 14,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w600,
               height: 1.25,
             ),
           ),
@@ -1639,7 +1657,7 @@ class _LeagueSectionCard extends StatelessWidget {
                   child: Text(
                     title,
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),
@@ -1687,7 +1705,7 @@ class _LeagueInfoRow extends StatelessWidget {
               label,
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
                 color: scheme.onSurfaceVariant,
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w500,
               ),
             ),
           ),
@@ -1696,7 +1714,7 @@ class _LeagueInfoRow extends StatelessWidget {
             child: Text(
               value,
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w500,
                 height: 1.35,
               ),
             ),
@@ -1759,7 +1777,7 @@ class _CertificationNotice extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: TextStyle(color: foreground, fontWeight: FontWeight.w800)),
+                Text(title, style: TextStyle(color: foreground, fontWeight: FontWeight.w600)),
                 const SizedBox(height: 4),
                 Text(
                   message,
@@ -1817,7 +1835,7 @@ class _StandingRow extends StatelessWidget {
                 '$place',
                 style: TextStyle(
                   color: place <= 3 ? Colors.white : scheme.onSurfaceVariant,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ),
@@ -1826,7 +1844,7 @@ class _StandingRow extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(name, style: const TextStyle(fontWeight: FontWeight.w700)),
+                  Text(name, style: const TextStyle(fontWeight: FontWeight.w600)),
                   const SizedBox(height: 3),
                   Text(
                     '$detail · $value',
@@ -1889,7 +1907,7 @@ class _TournamentGameRow extends StatelessWidget {
                     '$homeName  vs  $awayName',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontWeight: FontWeight.w700),
+                    style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
                   const SizedBox(height: 4),
                   Text(
@@ -1908,7 +1926,7 @@ class _TournamentGameRow extends StatelessWidget {
               score,
               style: Theme.of(context).textTheme.titleSmall?.copyWith(
                 color: scheme.primary,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w600,
               ),
             ),
             const SizedBox(width: 3),
@@ -1976,7 +1994,7 @@ class _HistoryRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(action, style: const TextStyle(fontWeight: FontWeight.w700)),
+                Text(action, style: const TextStyle(fontWeight: FontWeight.w600)),
                 const SizedBox(height: 4),
                 Text(
                   [displayDate(date), if (score != null && score!.isNotEmpty) '점수 $score'].join(' · '),
@@ -2449,7 +2467,7 @@ class LeagueScreen extends StatelessWidget {
             '${ranked.length}팀',
             style: Theme.of(context).textTheme.labelLarge?.copyWith(
               color: Theme.of(context).colorScheme.primary,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w600,
             ),
           ),
           child: rankingRows.isEmpty
@@ -2492,7 +2510,7 @@ class LeagueScreen extends StatelessWidget {
             '${tournamentGames.length}경기',
             style: Theme.of(context).textTheme.labelLarge?.copyWith(
               color: Theme.of(context).colorScheme.primary,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w600,
             ),
           ),
           child: gameRows.isEmpty
@@ -2836,7 +2854,7 @@ class LeagueScreen extends StatelessWidget {
             '${history.length}건',
             style: Theme.of(context).textTheme.labelLarge?.copyWith(
               color: Theme.of(context).colorScheme.primary,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w600,
             ),
           ),
           child: history.isEmpty

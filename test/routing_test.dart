@@ -31,10 +31,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), '러닝 준비운동');
     await tap(tester, find.widgetWithText(NavigationDestination, '홈'));
-    await tap(tester, find.byTooltip('다크 모드'));
+    expect(find.byTooltip('다크 모드'), findsNothing);
     await tap(tester, find.widgetWithText(NavigationDestination, '내정보'));
     expect(find.text('러닝 준비운동'), findsOneWidget);
-    expect(app.themeMode, ThemeMode.dark);
+    expect(tester.widget<MaterialApp>(find.byType(MaterialApp)).themeMode, ThemeMode.light);
   });
   testWidgets(
     'signup creates pending account then deferred setup preserves destination',

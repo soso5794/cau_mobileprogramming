@@ -5,6 +5,7 @@ IconData sportIcon(String sport) {
   switch (sport) {
     case '농구':
       return Icons.sports_basketball;
+    case '러닝':
     case '런닝':
       return Icons.directions_run;
     case '축구':
@@ -28,6 +29,7 @@ Color sportColor(String sport) {
   switch (sport) {
     case '농구':
       return const Color(0xFFF97316); // 농구공 주황
+    case '러닝':
     case '런닝':
       return const Color(0xFF2563EB); // 러닝 파랑
     case '축구':
@@ -43,4 +45,40 @@ Color sportColor(String sport) {
     default:
       return Colors.blueGrey;
   }
+}
+
+/// Only actual sport selections use a sport color, not arbitrary option text.
+Color? sportSelectionColor(String? sport) => switch (sport) {
+  '농구' || '축구' || '러닝' || '런닝' => sportColor(sport!),
+  _ => null,
+};
+
+/// The three selected sport controls use white labels and icons consistently.
+/// Other selection colors (e.g. lime) retain luminance-based foregrounds.
+Color sportSelectionForeground(Color color) {
+  if (color == sportColor('농구') ||
+      color == sportColor('축구') ||
+      color == sportColor('러닝')) {
+    return Colors.white;
+  }
+  return color.computeLuminance() > 0.179
+      ? const Color(0xFF000000)
+      : Colors.white;
+}
+
+/// 'All' is a neutral selection, distinct from sports and ordinary options.
+Color? filterSelectionColor(String? label) => switch (label) {
+  '전체' || '전체 종목' => const Color(0xFF111111),
+  _ => sportSelectionColor(label),
+};
+
+/// Display order only. Never mutates a profile or adds unselected sports.
+/// Both spellings of running occupy the same display position.
+List<String> sportsInDisplayOrder(Iterable<String> sports) {
+  final values = sports.toList();
+  const preferred = ['농구', '런닝', '러닝', '축구'];
+  return [
+    for (final sport in preferred) ...values.where((value) => value == sport),
+    ...values.where((value) => !preferred.contains(value)),
+  ];
 }

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 
 import 'member_models.dart';
+import '../models/sport_icons.dart';
 
 class ProfileDraft extends ChangeNotifier {
   ProfileDraft(this.original)
@@ -17,10 +18,11 @@ class ProfileDraft extends ChangeNotifier {
   final Map<String, Map<String, String>> answers;
   int step = 0;
   String? error;
+  List<String> get displaySports => sportsInDisplayOrder(sports);
   List<String> get steps => [
     '기본 정보',
     '운동·모임 선호',
-    ...sports.map((s) => '$s 프로필'),
+    ...displaySports.map((s) => '$s 프로필'),
     '자기소개·완료',
   ];
   bool get dirty =>
@@ -85,7 +87,8 @@ class ProfileDraft extends ChangeNotifier {
       }
     }
     if (index >= 2 && index < steps.length - 1) {
-      return validateSport(sports[index - 2], answers[sports[index - 2]] ?? {});
+      final sport = displaySports[index - 2];
+      return validateSport(sport, answers[sport] ?? {});
     }
     if (index == steps.length - 1 && (common['bio'] ?? '').length > 200) {
       return '자기소개는 200자 이내로 입력해주세요.';

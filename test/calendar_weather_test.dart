@@ -555,7 +555,7 @@ void main() {
       expect(tester.takeException(), isNull);
       await _see(tester, find.byKey(const Key('weather-region-query')));
       tester.view.physicalSize = const Size(844, 390);
-      app.toggleTheme();
+
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       await tester.enterText(

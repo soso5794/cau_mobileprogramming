@@ -114,7 +114,7 @@ class _SlotWeatherPanelState extends State<SlotWeatherPanel> {
               Text(
                 '${_hhmm(widget.start)} 예보 · ${s.temperature.toStringAsFixed(0)}° · '
                 '강수 ${(s.rainProbability ?? 0).round()}% · 바람 ${s.wind.toStringAsFixed(1)}m/s',
-                style: const TextStyle(fontWeight: FontWeight.w700),
+                style: const TextStyle(fontWeight: FontWeight.w600),
               ),
               if (slot.score != null) ...[
                 const SizedBox(height: 4),
@@ -128,7 +128,7 @@ class _SlotWeatherPanelState extends State<SlotWeatherPanel> {
                       : '운동하기 좋지 않은 날씨예요.',
                   style: TextStyle(
                     color: scheme.error,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ],

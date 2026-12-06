@@ -96,8 +96,8 @@ class CommunitySubtabs extends StatelessWidget {
                                     fontSize: 13,
                                     fontWeight:
                                         (second ? index == 1 : index == 0)
-                                            ? FontWeight.w800
-                                            : FontWeight.w600,
+                                            ? FontWeight.w600
+                                            : FontWeight.w500,
                                   ),
                                 ),
                                 ),

@@ -78,7 +78,7 @@ class _PlanScreenState extends State<PlanScreen> {
           style: TextStyle(
             color: color,
             fontSize: 14,
-            fontWeight: FontWeight.w900,
+            fontWeight: FontWeight.w600,
           ),
         ),
       ),
@@ -162,7 +162,7 @@ class _PlanScreenState extends State<PlanScreen> {
                           Wrap(
                             spacing: 8,
                             children: [
-                              for (final sport in app.selectedSports)
+                              for (final sport in sportsInDisplayOrder(app.selectedSports))
                                 OutlinedButton(
                                   onPressed: () => context.push(
                                     AppRoutes.locationsPath(sport),
@@ -188,7 +188,7 @@ class _PlanScreenState extends State<PlanScreen> {
                               ),
                           ],
                           rows: [
-                            for (final sport in rows.keys)
+                            for (final sport in sportsInDisplayOrder(rows.keys))
                               DataRow(
                                 cells: [
                                   DataCell(
@@ -302,7 +302,7 @@ class _RecommendCell extends StatelessWidget {
           Text(
             day,
             textAlign: TextAlign.center,
-            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11),
+            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 11),
           ),
           const SizedBox(height: 6),
           Icon(
@@ -322,7 +322,7 @@ class _RecommendCell extends StatelessWidget {
               style: TextStyle(
                 fontSize: 11,
                 color: color,
-                fontWeight: FontWeight.bold,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ),

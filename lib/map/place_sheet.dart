@@ -80,7 +80,7 @@ class _PlaceSheetState extends State<PlaceSheet> {
           children: [
             Text(
               place.name,
-              style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w900),
+              style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: 4),
             Text(
@@ -113,23 +113,29 @@ class _PlaceSheetState extends State<PlaceSheet> {
             // ── 내 운동 장소로 저장 (종목별 토글) ──
             const Text(
               '내 운동 장소로 저장',
-              style: TextStyle(fontWeight: FontWeight.w800),
+              style: TextStyle(fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: 6),
             Wrap(
               spacing: 8,
               runSpacing: 6,
               children: [
-                for (final sport in place.sports)
+                for (final sport in sportsInDisplayOrder(place.sports))
                   FilterChip(
                     key: ValueKey('save-${place.id}-$sport'),
                     avatar: Icon(
                       sportIcon(sport),
                       size: 18,
-                      color: sportColor(sport),
+                      color: app.locationsOf(sport).contains(place.name)
+                          ? sportSelectionForeground(sportColor(sport))
+                          : sportColor(sport),
                     ),
                     label: Text(sport),
                     selected: app.locationsOf(sport).contains(place.name),
+                    selectedColor: sportSelectionColor(sport),
+                    labelStyle: app.locationsOf(sport).contains(place.name) && sportSelectionColor(sport) != null
+                        ? TextStyle(color: sportSelectionForeground(sportSelectionColor(sport)!)) : null,
+                    checkmarkColor: sportSelectionColor(sport) == null ? null : sportSelectionForeground(sportSelectionColor(sport)!),
                     onSelected: app.members.busy
                         ? null
                         : (on) async {
@@ -265,7 +271,7 @@ class _WeatherSummary extends StatelessWidget {
         children: [
           Icon(icon, size: 20, color: scheme.primary),
           const SizedBox(height: 3),
-          Text(value, style: const TextStyle(fontWeight: FontWeight.w900)),
+          Text(value, style: const TextStyle(fontWeight: FontWeight.w600)),
           Text(
             label,
             style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
@@ -279,7 +285,7 @@ class _WeatherSummary extends StatelessWidget {
       children: [
         Text(
           '현재 날씨 · ${koreanWeatherTime(now.time)} 기준',
-          style: const TextStyle(fontWeight: FontWeight.w800),
+          style: const TextStyle(fontWeight: FontWeight.w600),
         ),
         const SizedBox(height: 8),
         Row(
@@ -304,7 +310,7 @@ class _WeatherSummary extends StatelessWidget {
           style: TextStyle(fontSize: 10, color: scheme.onSurfaceVariant),
         ),
         const SizedBox(height: 14),
-        for (final sport in sports) ...[
+        for (final sport in sportsInDisplayOrder(sports)) ...[
           _SportScoreRow(sport: sport, now: scoreSample, hours: next12),
           const SizedBox(height: 10),
         ],
@@ -362,11 +368,11 @@ class _SportScoreRow extends StatelessWidget {
           children: [
             Icon(sportIcon(sport), color: sportColor(sport), size: 20),
             const SizedBox(width: 6),
-            Text(sport, style: const TextStyle(fontWeight: FontWeight.w800)),
+            Text(sport, style: const TextStyle(fontWeight: FontWeight.w600)),
             const Spacer(),
             Text(
               '$score점 · ${grade.label}',
-              style: TextStyle(fontWeight: FontWeight.w900, color: grade.color),
+              style: TextStyle(fontWeight: FontWeight.w600, color: grade.color),
             ),
           ],
         ),
@@ -463,7 +469,7 @@ class _PlaceDetails extends StatelessWidget {
               width: 64,
               child: Text(
                 label,
-                style: const TextStyle(fontWeight: FontWeight.w700),
+                style: const TextStyle(fontWeight: FontWeight.w600),
               ),
             ),
             Expanded(
@@ -490,7 +496,7 @@ class _PlaceDetails extends StatelessWidget {
       key: ValueKey('place-details-${place.id}'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('장소 정보', style: TextStyle(fontWeight: FontWeight.w800)),
+        const Text('장소 정보', style: TextStyle(fontWeight: FontWeight.w600)),
         const SizedBox(height: 8),
         // 사진: 공공데이터가 준 시설 사진만 쓴다 (없으면 '사진 없음', 실패하면 안내)
         ClipRRect(
@@ -628,7 +634,7 @@ class _PostsHere extends StatelessWidget {
       children: [
         Text(
           '이 장소의 모집글 ${here.length}개',
-          style: const TextStyle(fontWeight: FontWeight.w800),
+          style: const TextStyle(fontWeight: FontWeight.w600),
         ),
         const SizedBox(height: 6),
         if (here.isEmpty)
@@ -650,7 +656,7 @@ class _PostsHere extends StatelessWidget {
                 post.title,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontWeight: FontWeight.w800),
+                style: const TextStyle(fontWeight: FontWeight.w600),
               ),
               subtitle: Text(
                 post.time,
@@ -659,7 +665,7 @@ class _PostsHere extends StatelessWidget {
               ),
               trailing: Text(
                 post.peopleLabel,
-                style: const TextStyle(fontWeight: FontWeight.w700),
+                style: const TextStyle(fontWeight: FontWeight.w600),
               ),
               onTap: () {
                 final router = GoRouter.of(context);

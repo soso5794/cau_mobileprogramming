@@ -26,11 +26,6 @@ class MemberSettingsScreen extends StatelessWidget {
             trailing: const Icon(Icons.chevron_right),
             onTap: () => context.push(AppRoutes.notifications),
           ),
-          SwitchListTile(
-            title: const Text('다크 모드'),
-            value: app.themeMode == ThemeMode.dark,
-            onChanged: (_) => app.toggleTheme(),
-          ),
           const Divider(height: 32),
           Text(p.nickname, style: Theme.of(context).textTheme.titleLarge),
           Text(p.email),

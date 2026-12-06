@@ -231,7 +231,7 @@ class _MapScreenState extends State<MapScreen> {
       builder: (sheetContext) {
         final app = sheetContext.watch<AppState>();
         final entries = [
-          for (final sport in app.selectedSports)
+          for (final sport in sportsInDisplayOrder(app.selectedSports))
             for (final name in app.locationsOf(sport))
               (sport: sport, name: name),
         ];
@@ -242,7 +242,7 @@ class _MapScreenState extends State<MapScreen> {
             children: [
               const Text(
                 '내 운동 장소',
-                style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900),
+                style: TextStyle(fontSize: 19, fontWeight: FontWeight.w600),
               ),
               const SizedBox(height: 8),
               if (entries.isEmpty)
@@ -259,7 +259,7 @@ class _MapScreenState extends State<MapScreen> {
                   leading: Icon(sportIcon(e.sport), color: sportColor(e.sport)),
                   title: Text(
                     e.name,
-                    style: const TextStyle(fontWeight: FontWeight.w700),
+                    style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
                   subtitle: Text(
                     SportPlaces.byName(e.name) != null ||
@@ -327,7 +327,7 @@ class _MapScreenState extends State<MapScreen> {
                 pin.place,
                 style: const TextStyle(
                   fontSize: 19,
-                  fontWeight: FontWeight.w900,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
               const SizedBox(height: 2),
@@ -351,7 +351,7 @@ class _MapScreenState extends State<MapScreen> {
                       post.title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontWeight: FontWeight.w800),
+                      style: const TextStyle(fontWeight: FontWeight.w600),
                     ),
                     subtitle: Text(
                       '${post.time}\n${post.people} · ${post.sourceLabel}',
@@ -516,11 +516,8 @@ class _MapScreenState extends State<MapScreen> {
     final savedCount = [
       for (final sport in app.selectedSports) ...app.locationsOf(sport),
     ].length;
-    // 내 관심 종목을 앞에 두고, 나머지 지도 지원 종목을 뒤에 둔다.
-    final chips = <String>[
-      ...app.selectedSports.where(SportPlaces.mapSports.contains),
-      ...SportPlaces.mapSports.where((s) => !app.selectedSports.contains(s)),
-    ];
+    // 관심 종목과 무관하게 두 줄 모두 농구 → 러닝 → 축구 순서로 표시한다.
+    final chips = SportPlaces.mapSports;
     final showLabels = _zoom >= 13.5;
     // 카탈로그에 없는 "내 장소"(검색해서 저장한 곳)도 ★ 마커로 보여준다.
     final savedExtra = [
@@ -743,7 +740,8 @@ class _MapScreenState extends State<MapScreen> {
                         key: ValueKey('map-post-sport-$sport'),
                         icon: sportIcon(sport),
                         iconColor: sportColor(sport),
-                        label: sport,
+                        selectionColor: sportColor(sport),
+                        label: sport == '런닝' ? '러닝' : sport,
                         selected: _sport == sport,
                         onTap: () => setState(() => _sport = sport),
                       ),
@@ -770,6 +768,7 @@ class _MapScreenState extends State<MapScreen> {
                         key: ValueKey('map-layer-$sport'),
                         icon: sportIcon(sport),
                         iconColor: sportColor(sport),
+                        selectionColor: sportColor(sport),
                         label: _layerLabel[sport] ?? sport,
                         selected: _layers.contains(sport),
                         onTap: () => setState(
@@ -824,7 +823,7 @@ class _MapScreenState extends State<MapScreen> {
                               title: Text(
                                 '검색 결과 ${_results.length}곳',
                                 style: const TextStyle(
-                                  fontWeight: FontWeight.w700,
+                                  fontWeight: FontWeight.w600,
                                 ),
                               ),
                               trailing: IconButton(
@@ -868,7 +867,7 @@ class _MapScreenState extends State<MapScreen> {
         Positioned(
           left: 0,
           right: 0,
-          bottom: 24,
+          bottom: 24 + MediaQuery.paddingOf(context).bottom,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -1055,7 +1054,7 @@ class _PostCard extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: 12,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w600,
                           color: scheme.primary,
                         ),
                       ),
@@ -1069,7 +1068,7 @@ class _PostCard extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     fontSize: 15,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
                 const Spacer(),
@@ -1090,7 +1089,7 @@ class _PostCard extends StatelessWidget {
                       post.peopleLabel,
                       style: const TextStyle(
                         fontSize: 12,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ],
@@ -1113,20 +1112,25 @@ class _MapChip extends StatelessWidget {
     required this.onTap,
     this.icon,
     this.iconColor,
+    this.selectionColor,
   });
   final String label;
   final bool selected;
   final VoidCallback onTap;
   final IconData? icon;
   final Color? iconColor;
+  final Color? selectionColor;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final selectedBackground = selectionColor ?? scheme.primary;
+    // 이 지도 칩의 선택 배경은 검정 또는 종목 대표색이다.
+    const selectedForeground = Colors.white;
     return Padding(
       padding: const EdgeInsets.only(right: 6),
       child: Material(
-        color: selected ? scheme.primary : scheme.surface,
+        color: selected ? selectedBackground : scheme.surface,
         elevation: 2,
         shadowColor: Colors.black26,
         shape: const StadiumBorder(),
@@ -1142,7 +1146,7 @@ class _MapChip extends StatelessWidget {
                   Icon(
                     icon,
                     size: 16,
-                    color: selected ? scheme.onPrimary : iconColor,
+                    color: selected ? selectedForeground : iconColor,
                   ),
                   const SizedBox(width: 4),
                 ],
@@ -1150,8 +1154,8 @@ class _MapChip extends StatelessWidget {
                   label,
                   style: TextStyle(
                     fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: selected ? scheme.onPrimary : scheme.onSurface,
+                    fontWeight: FontWeight.w500,
+                    color: selected ? selectedForeground : scheme.onSurface,
                   ),
                 ),
               ],
@@ -1252,7 +1256,7 @@ class _HaloText extends StatelessWidget {
   Widget build(BuildContext context) {
     const style = TextStyle(
       fontSize: 11,
-      fontWeight: FontWeight.w700,
+      fontWeight: FontWeight.w600,
       height: 1.3,
     );
     return Stack(
@@ -1361,7 +1365,7 @@ class _PlaceCard extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           fontSize: 15,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ),
@@ -1388,7 +1392,7 @@ class _PlaceCard extends StatelessWidget {
                 const Spacer(),
                 Row(
                   children: [
-                    for (final sport in place.sports)
+                    for (final sport in sportsInDisplayOrder(place.sports))
                       Padding(
                         padding: const EdgeInsets.only(right: 6),
                         child: Icon(
@@ -1450,7 +1454,7 @@ class _PostPinMarker extends StatelessWidget {
                     maxLines: 1,
                     style: TextStyle(
                       fontSize: 12,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                       color: onColor,
                     ),
                   ),

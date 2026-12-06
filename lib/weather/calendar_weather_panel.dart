@@ -1,3 +1,4 @@
+import '../models/sport_icons.dart';
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
@@ -64,6 +65,10 @@ class CalendarWeatherPanel extends StatelessWidget {
                 key: ValueKey('calendar-weather-sport-$sport'),
                 label: Text(sport == '런닝' ? '러닝' : sport),
                 selected: sport == controller.sport,
+                    selectedColor: sportSelectionColor(sport),
+                    labelStyle: sport == controller.sport && sportSelectionColor(sport) != null
+                        ? TextStyle(color: sportSelectionForeground(sportSelectionColor(sport)!)) : null,
+                    checkmarkColor: sportSelectionColor(sport) == null ? null : sportSelectionForeground(sportSelectionColor(sport)!),
                 onSelected: (_) => controller.selectSport(sport),
               ),
           ],
@@ -166,7 +171,7 @@ class CalendarWeatherPanel extends StatelessWidget {
               key: const Key('calendar-weather-temperature'),
               style: Theme.of(
                 context,
-              ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold),
+              ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w600),
             ),
           ],
         ),
@@ -381,7 +386,7 @@ class _HourlyWeatherStripState extends State<_HourlyWeatherStrip> {
                       onTap: () => widget.onSelected(hour),
                       child: Material(
                         color: selected
-                            ? scheme.secondaryContainer
+                            ? AppTheme.selectionLime
                             : scheme.surface,
                         shape: RoundedRectangleBorder(
                           borderRadius: border,

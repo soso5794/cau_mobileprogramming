@@ -2,7 +2,9 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../models/sport_icons.dart';
 import 'ranking_data.dart';
+import 'ranking_widgets.dart';
 
 /// Shared controls stay outside the horizontally scrolling ranking pages.
 class RankingHeader extends StatelessWidget {
@@ -46,6 +48,7 @@ class RankingHeader extends StatelessWidget {
                 buttonKey: (value) => Key('ranking-sport-${value.name}'),
                 indicatorKey: const Key('ranking-sport-indicator'),
                 onSelected: onSportSelected,
+                selectionColor: rankingSportColor,
               ),
             ],
           ),
@@ -77,6 +80,7 @@ class RankingHeader extends StatelessWidget {
                             ),
                             onSelected: onDistanceSelected,
                             tonal: true,
+                            selectionColor: (_) => const Color(0xFFD5E7FF),
                           ),
                         ),
                       ),
@@ -104,6 +108,7 @@ class _SlidingRankingTabs<T> extends StatelessWidget {
     required this.indicatorKey,
     required this.onSelected,
     this.tonal = false,
+    required this.selectionColor,
   });
   final List<T> values;
   final T selected;
@@ -113,6 +118,7 @@ class _SlidingRankingTabs<T> extends StatelessWidget {
   final Key indicatorKey;
   final ValueChanged<T> onSelected;
   final bool tonal;
+  final Color Function(T) selectionColor;
 
   @override
   Widget build(BuildContext context) {
@@ -176,7 +182,7 @@ class _SlidingRankingTabs<T> extends StatelessWidget {
                     child: DecoratedBox(
                       key: indicatorKey,
                       decoration: BoxDecoration(
-                        color: tonal ? scheme.primaryContainer : scheme.primary,
+                        color: Color.lerp(selectionColor(values[progress.floor()]), selectionColor(values[progress.ceil()]), progress - progress.floor()),
                         borderRadius: BorderRadius.circular(12),
                       ),
                     ),
@@ -196,8 +202,8 @@ class _SlidingRankingTabs<T> extends StatelessWidget {
                               foregroundColor: Color.lerp(
                                 scheme.onSurfaceVariant,
                                 tonal
-                                    ? scheme.onPrimaryContainer
-                                    : scheme.onPrimary,
+                                    ? const Color(0xFF1D4ED8)
+                                    : sportSelectionForeground(selectionColor(values[index])),
                                 (1 - (progress - index).abs()).clamp(0.0, 1.0),
                               ),
                               shape: RoundedRectangleBorder(

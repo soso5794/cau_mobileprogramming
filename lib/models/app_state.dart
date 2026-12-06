@@ -1,7 +1,8 @@
+import 'package:flutter/material.dart' show DateUtils;
 import '../league/local_league.dart';
 import '../calendar/workout_event.dart';
 import '../ranking/ranking_data.dart';
-import 'package:flutter/material.dart'; // ThemeMode 때문에 foundation → material
+import 'package:flutter/foundation.dart';
 
 import '../ai/ai_gateway.dart';
 import '../shared/app_mode.dart';
@@ -192,15 +193,6 @@ class AppState extends ChangeNotifier {
     }
     _auth.dispose();
     super.dispose();
-  }
-
-  // ───────────────────────── 테마 (라이트/다크) ─────────────────────────
-  /// [10강] ThemeMode: light / dark / system(폰 설정 따라감)
-  ThemeMode themeMode = ThemeMode.light;
-
-  void toggleTheme() {
-    themeMode = themeMode == ThemeMode.dark ? ThemeMode.light : ThemeMode.dark;
-    notifyListeners();
   }
 
   // ───────────────────────── 선호 운동 ─────────────────────────

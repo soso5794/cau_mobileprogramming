@@ -77,12 +77,12 @@ class _ExerciseAssistAppState extends State<ExerciseAssistApp> {
 
   @override
   Widget build(BuildContext context) {
-    // [10강] theme(라이트) + darkTheme(다크)를 둘 다 주고, themeMode로 어느 쪽을 쓸지 고른다.
-    // themeMode가 AppState에 있으므로 watch → 토글 버튼을 누르면 앱 전체 색이 바뀐다.
+    // 시스템 설정과 관계없이 라이트 테마를 사용한다.
     final app = context.watch<AppState>();
-    final themeMode = app.themeMode;
     if (!app.members.ready) {
       return MaterialApp(
+        theme: AppTheme.light(),
+        themeMode: ThemeMode.light,
         home: Scaffold(
           body: Center(
             child: Padding(
@@ -111,8 +111,7 @@ class _ExerciseAssistAppState extends State<ExerciseAssistApp> {
       title: '운동 Assist',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
-      darkTheme: AppTheme.dark(),
-      themeMode: themeMode,
+      themeMode: ThemeMode.light,
       routerConfig: _router,
     );
   }

@@ -353,7 +353,7 @@ class _AiWorkoutPlannerCardState extends State<AiWorkoutPlannerCard> {
                 width: 54,
                 child: Text(
                   sport,
-                  style: const TextStyle(fontWeight: FontWeight.w800),
+                  style: const TextStyle(fontWeight: FontWeight.w600),
                 ),
               ),
               const SizedBox(width: 8),
@@ -441,7 +441,7 @@ class _AiWorkoutPlannerCardState extends State<AiWorkoutPlannerCard> {
                   child: Text(
                     'AI 맞춤형 운동 플래너',
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w900,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),
@@ -459,9 +459,9 @@ class _AiWorkoutPlannerCardState extends State<AiWorkoutPlannerCard> {
               style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12),
             ),
             const SizedBox(height: 12),
-            for (final sport in profile.sports.where(
+            for (final sport in sportsInDisplayOrder(profile.sports.where(
               (sport) => ExerciseConditions.sports.contains(sport),
-            ))
+            )))
               _sportLocationSelector(context, app, sport),
             const SizedBox(height: 8),
             FilledButton.icon(
@@ -512,7 +512,7 @@ class _AiWorkoutPlannerCardState extends State<AiWorkoutPlannerCard> {
                   children: [
                     const Text(
                       'AI 코치 설명',
-                      style: TextStyle(fontWeight: FontWeight.w800),
+                      style: TextStyle(fontWeight: FontWeight.w600),
                     ),
                     const SizedBox(height: 4),
                     Text(_aiSummary!, style: const TextStyle(height: 1.4)),
@@ -551,7 +551,7 @@ class _AiWorkoutPlannerCardState extends State<AiWorkoutPlannerCard> {
                             Text(
                               '${_dateLabel(plan.event.start)} · ${plan.event.start.hour.toString().padLeft(2, '0')}:00 · ${plan.event.sport}',
                               style: const TextStyle(
-                                fontWeight: FontWeight.w800,
+                                fontWeight: FontWeight.w600,
                               ),
                             ),
                             Text(
@@ -568,7 +568,7 @@ class _AiWorkoutPlannerCardState extends State<AiWorkoutPlannerCard> {
                         '${plan.score}',
                         style: TextStyle(
                           color: scheme.primary,
-                          fontWeight: FontWeight.w900,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ],

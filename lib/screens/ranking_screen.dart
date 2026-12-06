@@ -415,7 +415,9 @@ class _RankingPanel extends StatelessWidget {
           child: ListView(
             key: PageStorageKey('sport-rankings-${page.name}'),
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(18, 8, 18, 28),
+            padding: EdgeInsets.fromLTRB(
+              18, 8, 18, 28 + MediaQuery.paddingOf(context).bottom,
+            ),
             children: [
               PersonalRankingSummary(
                 sport: _sport,
@@ -478,7 +480,7 @@ class _RankingPanel extends StatelessWidget {
                               style: const TextStyle(
                                 color: Colors.white,
                                 fontSize: 13,
-                                fontWeight: FontWeight.w700,
+                                fontWeight: FontWeight.w600,
                               ),
                             ),
                             TextButton.icon(
@@ -503,18 +505,10 @@ class _RankingPanel extends StatelessWidget {
                           textAlign: TextAlign.center,
                         ),
                       ),
-                    if (rows.isNotEmpty) ...[
-                      const SizedBox(height: 6),
-                      RankingPodium(
-                        rows: rows.where((row) => row.rank <= 3).toList(),
-                        accountId: profile?.id,
-                        onOpen: (e) => openRankingDetail(context, e),
-                      ),
-                    ],
                   ],
                 ),
               ),
-              if (rows.any((row) => row.rank > 3)) ...[
+              if (rows.isNotEmpty) ...[
                 const SizedBox(height: 16),
                 SectionCard(
                   child: Column(
@@ -532,7 +526,7 @@ class _RankingPanel extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 12),
-                      for (final row in rows.where((row) => row.rank > 3))
+                      for (final row in rows)
                         InkWell(
                           onTap: () => openRankingDetail(context, row.entry),
                           child: SportRankingRow(

@@ -242,11 +242,11 @@ class _ProfileEditorScreenState extends State<ProfileEditorScreen> {
                         ], multi: true),
                       ] else if (draft.step < draft.steps.length - 1)
                         SportQuestions(
-                          sport: draft.sports[draft.step - 2],
+                          sport: draft.displaySports[draft.step - 2],
                           answers:
-                              draft.answers[draft.sports[draft.step - 2]] ?? {},
+                              draft.answers[draft.displaySports[draft.step - 2]] ?? {},
                           onChanged: (k, v) => draft.setAnswer(
-                            draft.sports[draft.step - 2],
+                            draft.displaySports[draft.step - 2],
                             k,
                             v,
                           ),
@@ -264,10 +264,10 @@ class _ProfileEditorScreenState extends State<ProfileEditorScreen> {
                                   draft.nickname,
                                   style: Theme.of(context).textTheme.titleLarge,
                                 ),
-                                Text(draft.sports.join(' · ')),
+                                Text(draft.displaySports.join(' · ')),
                                 Text(draft.common['region'] ?? ''),
                                 Text(draft.common['times'] ?? ''),
-                                for (final sport in draft.sports)
+                                for (final sport in draft.displaySports)
                                   Text(
                                     '$sport · ${draft.answers[sport]?['frequency'] ?? ''} · ${draft.answers[sport]?['duration'] ?? ''}',
                                   ),
