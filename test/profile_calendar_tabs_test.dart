@@ -1,6 +1,7 @@
 import 'dart:ui' show Tristate;
 
 import 'package:exercise_assist/calendar/workout_calendar.dart';
+import 'package:exercise_assist/calendar/workout_event.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -23,6 +24,54 @@ double _offset(WidgetTester tester, String page) =>
     tester.state<ScrollableState>(_scroll(page)).position.pixels;
 
 void main() {
+  testWidgets('monthly remaining count follows completion and undo', (tester) async {
+    final app = makeApp();
+    await app.members.initialize();
+    await app.members.signUp('캘린더 회원', 'calendar-count@example.com', 'test1234', true);
+    final now = DateTime.now();
+    await app.members.save(app.members.profile!.copyWith(onboarding: 'deferred', events: [
+      WorkoutEvent(
+        id: 'basketball', title: '농구 경기', sport: '농구',
+        start: DateTime(now.year, now.month, 1, 12), minutes: 60,
+      ),
+      WorkoutEvent(
+        id: 'next-month', title: '다음 달 경기', sport: '농구',
+        start: DateTime(now.year, now.month + 1, 1, 12), minutes: 60,
+        completed: true,
+      ),
+    ]));
+    await openApp(tester, app, location: '/me?tab=calendar');
+
+    void expectCount(String label, String count) {
+      final labelInCalendar = find.descendant(
+        of: find.byType(WorkoutCalendar),
+        matching: find.text(label),
+      );
+      final card = find.ancestor(of: labelInCalendar, matching: find.byType(Column)).first;
+      expect(find.descendant(of: card, matching: find.text(count)), findsOneWidget,
+        reason: tester.widgetList<Text>(find.descendant(of: card, matching: find.byType(Text))).map((w) => w.data).join(' / '));
+    }
+
+    expectCount('이번 달 남은 일정', '1');
+    expectCount('운동 완료', '0');
+    await keyTap(tester, 'calendar-day-1');
+    await tap(tester, find.widgetWithText(FilterChip, '예정'));
+    expectCount('이번 달 남은 일정', '0');
+    expect(app.members.profile!.events.first.completed, isTrue);
+    expect(find.text('${now.year}년 ${now.month}월  ·  0개 남음  ·  1개 완료'), findsOneWidget);
+
+    await tap(tester, find.widgetWithText(FilterChip, '운동 완료'));
+    expectCount('이번 달 남은 일정', '1');
+    expectCount('운동 완료', '0');
+    expect(app.members.profile!.events.first.completed, isFalse);
+
+    await keyTap(tester, 'calendar-next');
+    expectCount('이번 달 남은 일정', '0');
+    // Next month's completed event is counted only when that month is selected.
+    expect(find.text('${DateTime(now.year, now.month + 1).year}년 ${DateTime(now.year, now.month + 1).month}월  ·  0개 남음  ·  1개 완료'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('calendar has integrated weather and three tools', (
     tester,
   ) async {

@@ -143,6 +143,7 @@ class _WorkoutCalendarState extends State<WorkoutCalendar>
         .where((e) => e.start.isBefore(nextMonth) && e.end.isAfter(monthStart))
         .toList();
     final monthCompleted = monthEvents.where((e) => e.completed).length;
+    final monthRemaining = monthEvents.length - monthCompleted;
     final heroSport = app.selectedSports.firstOrNull ?? '런닝';
 
     Widget monthStat(IconData icon, String value, String label) => Expanded(
@@ -169,8 +170,7 @@ class _WorkoutCalendarState extends State<WorkoutCalendar>
             const SizedBox(height: 1),
             Text(
               label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 11,
                 color: scheme.onSurfaceVariant,
@@ -186,58 +186,27 @@ class _WorkoutCalendarState extends State<WorkoutCalendar>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(18),
-            // 높이를 고정하지 않고 최소 154만 보장: 큰 글씨에서는 배너가 늘어난다
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 154),
-              child: Stack(
-                children: [
-                  Positioned.fill(
-                    child: SportPhoto(sport: heroSport, iconSize: 58),
-                  ),
-                  const Positioned.fill(child: PhotoShade(strength: 0.82)),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(18, 16, 18, 17),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Row(
-                          children: [
-                            Icon(Icons.auto_awesome_rounded, color: Colors.white, size: 15),
-                            SizedBox(width: 6),
-                            Flexible(
-                              child: Text(
-                                'MY WORKOUT CALENDAR',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(color: Colors.white70, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1.2),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 44),
-                        const Text(
-                          '내 운동 캘린더',
-                          style: TextStyle(color: Colors.white, fontSize: 23, fontWeight: FontWeight.w900, letterSpacing: -0.4),
-                        ),
-                        const SizedBox(height: 3),
-                        Text(
-                          '${month.year}년 ${month.month}월  ·  ${monthEvents.length}개 일정  ·  ${monthCompleted}개 완료',
-                          style: const TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.w600),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
+          Text(
+            '내 운동 캘린더',
+            style: Theme.of(context).textTheme.titleLarge?.copyWith(
+              color: scheme.onSurface,
+              fontWeight: FontWeight.w900,
+              letterSpacing: -0.4,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            '${month.year}년 ${month.month}월  ·  $monthRemaining개 남음  ·  $monthCompleted개 완료',
+            style: TextStyle(
+              color: scheme.onSurfaceVariant,
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
             ),
           ),
           const SizedBox(height: 12),
           Row(
             children: [
-              monthStat(Icons.event_available_rounded, '${monthEvents.length}', '이번 달 일정'),
+              monthStat(Icons.event_available_rounded, '$monthRemaining', '이번 달 남은 일정'),
               const SizedBox(width: 8),
               monthStat(Icons.check_circle_rounded, '$monthCompleted', '운동 완료'),
               const SizedBox(width: 8),
