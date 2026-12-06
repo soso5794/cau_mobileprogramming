@@ -98,7 +98,7 @@ class HomeDashboardScreen extends StatelessWidget {
                         caption: '모집 ${openCount(tileSports[i])}개',
                         highlighted: app.selectedSports.contains(tileSports[i]),
                         aspectRatio: constraints.maxWidth >= 600 ? 1.35 : 0.82,
-                        onTap: () => context.push(
+                        onTap: () => context.go(
                           '${AppRoutes.community}/${AppRoutes.sportId(tileSports[i])}',
                         ),
                       ),

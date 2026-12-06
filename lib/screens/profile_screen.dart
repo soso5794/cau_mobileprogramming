@@ -382,12 +382,6 @@ class _ProfileTabsState extends State<_ProfileTabs>
                     '회원정보 · 일정 · 랭킹 · 모집글',
                     () => context.push(AppRoutes.admin),
                   ),
-              ],
-            ),
-            const SizedBox(height: 24),
-            const _Heading('나만 보는 설정'),
-            _MenuGroup(
-              items: [
                 _MenuItem(
                   Icons.place_outlined,
                   '시간·장소 선호',
