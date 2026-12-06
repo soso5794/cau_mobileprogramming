@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../design/app_section_switcher.dart';
 import '../design/tab_scroll_to_top.dart';
+import '../design/app_header.dart';
 
 /// Shared two-way navigation for community discovery modes.
 class CommunityCategories extends StatelessWidget {
@@ -176,6 +177,7 @@ class CommunitySubtabPager extends StatefulWidget {
     required this.children,
     this.active = true,
     this.onChanged,
+    this.leading,
   }) : assert(labels.length == 2),
        assert(keys.length == 2),
        assert(children.length == 2);
@@ -185,6 +187,7 @@ class CommunitySubtabPager extends StatefulWidget {
   final List<Widget> children;
   final bool active;
   final ValueChanged<bool>? onChanged;
+  final Widget? leading;
 
   @override
   State<CommunitySubtabPager> createState() => _CommunitySubtabPagerState();
@@ -254,57 +257,81 @@ class _CommunitySubtabPagerState extends State<CommunitySubtabPager>
   }
 
   @override
-  Widget build(BuildContext context) => Column(
-    children: [
-      AnimatedBuilder(
-        animation: _indicator,
-        builder: (context, _) => CommunitySubtabs(
-          labels: widget.labels,
-          keys: widget.keys,
-          second: _current == 1,
-          position: MediaQuery.disableAnimationsOf(context)
-              ? _current.toDouble()
-              : _indicator.value,
-          onChanged: _select,
-        ),
+  Widget build(BuildContext context) {
+    final tabs = AnimatedBuilder(
+      animation: _indicator,
+      builder: (context, _) => CommunitySubtabs(
+        labels: widget.labels,
+        keys: widget.keys,
+        second: _current == 1,
+        position: MediaQuery.disableAnimationsOf(context)
+            ? _current.toDouble()
+            : _indicator.value,
+        onChanged: _select,
       ),
-      Expanded(
-        child: ScrollConfiguration(
-          behavior: ScrollConfiguration.of(context).copyWith(
-            dragDevices: {
-              ...ScrollConfiguration.of(context).dragDevices,
-              PointerDeviceKind.mouse,
-            },
-          ),
-          child: PageView(
-            key: Key('${widget.keys.first}-pages'),
-            controller: _pages,
-            onPageChanged: _pageChanged,
-            children: [
-              for (var index = 0; index < 2; index++)
-                _CommunityPage(
-                  key: ValueKey('${widget.keys[index]}-page'),
-                  child: TickerMode(
-                    enabled: widget.active && index == _current,
-                    child: ExcludeFocus(
-                      excluding: !widget.active || index != _current,
-                      child: ExcludeSemantics(
-                        excluding: !widget.active || index != _current,
-                        child: TabScrollToTop(
-                          tabIndex: 1,
-                          active: widget.active && index == _current,
-                          child: widget.children[index],
-                        ),
-                      ),
+    );
+    final pages = ScrollConfiguration(
+      behavior: ScrollConfiguration.of(context).copyWith(
+        dragDevices: {
+          ...ScrollConfiguration.of(context).dragDevices,
+          PointerDeviceKind.mouse,
+        },
+      ),
+      child: PageView(
+        key: Key('${widget.keys.first}-pages'),
+        controller: _pages,
+        onPageChanged: _pageChanged,
+        children: [
+          for (var index = 0; index < 2; index++)
+            _CommunityPage(
+              key: ValueKey('${widget.keys[index]}-page'),
+              child: TickerMode(
+                enabled: widget.active && index == _current,
+                child: ExcludeFocus(
+                  excluding: !widget.active || index != _current,
+                  child: ExcludeSemantics(
+                    excluding: !widget.active || index != _current,
+                    child: TabScrollToTop(
+                      tabIndex: 1,
+                      active: widget.active && index == _current,
+                      child: widget.children[index],
                     ),
                   ),
                 ),
-            ],
+              ),
+            ),
+        ],
+      ),
+    );
+    if (widget.leading != null) {
+      return AppHeaderBody(
+        header: Align(
+          alignment: Alignment.topCenter,
+          heightFactor: 1,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1000),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [widget.leading!, tabs],
+            ),
           ),
         ),
-      ),
-    ],
-  );
+        body: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1000),
+            child: pages,
+          ),
+        ),
+      );
+    }
+    return Column(
+      children: [
+        tabs,
+        Expanded(child: pages),
+      ],
+    );
+  }
 }
 
 class _CommunityPage extends StatefulWidget {

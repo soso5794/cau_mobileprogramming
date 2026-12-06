@@ -12,6 +12,8 @@ import '../design/app_section_switcher.dart';
 import '../design/tab_scroll_to_top.dart';
 import '../theme/app_theme.dart';
 import 'home_shell.dart';
+import '../design/app_header.dart';
+import '../design/app_bar_scroll_view.dart';
 
 enum _RankingPage {
   basketball(RankingSport.basketball),
@@ -208,144 +210,146 @@ class _RankingPagerState extends State<_RankingPager>
   Widget build(BuildContext context) {
     final busy = context.watch<AppState>().members.busy;
     return Scaffold(
+      extendBodyBehindAppBar: true,
       appBar: HomeAppBar(
         index: 3,
+        showBackground: false,
         onRankingRefresh: _loading || busy ? null : _refresh,
         showRankingRefresh: _selectedSection == 'ranking',
       ),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 850),
-              child: AppSectionSwitcher(
-                key: const Key('ranking-team-switcher'),
-                selectedIndex: switch (_selectedSection) {
-                  'team' => 1,
-                  'tournament' => 2,
-                  _ => 0,
-                },
-                onSelected: (index) => setState(() {
-                  _selectedSection = ['ranking', 'team', 'tournament'][index];
-                }),
-                options: const [
-                  SectionTabOption(
-                    label: '랭킹',
-                    icon: Icons.emoji_events_outlined,
-                    key: Key('ranking-section-ranking'),
-                  ),
-                  SectionTabOption(
-                    label: '팀',
-                    icon: Icons.groups_outlined,
-                    key: Key('ranking-section-team'),
-                  ),
-                  SectionTabOption(
-                    label: '대회',
-                    icon: Icons.calendar_month_outlined,
-                    key: Key('ranking-section-tournament'),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          Expanded(
-            child: switch (_selectedSection) {
-              'team' => const TeamManagementPanel(
-                key: PageStorageKey('ranking-team-tab'),
-              ),
-              'tournament' => const TournamentManagementPanel(
-                key: PageStorageKey('ranking-tournament-tab'),
-              ),
-              _ => PageStorage(
-                bucket: _scrollStorage,
-                child: ScrollConfiguration(
-                  behavior: ScrollConfiguration.of(context).copyWith(
-                    dragDevices: {
-                      ...ScrollConfiguration.of(context).dragDevices,
-                      PointerDeviceKind.mouse,
+      body: PageStorage(
+        bucket: _scrollStorage,
+        child: AppHeaderBody(
+          header: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 850),
+                  child: AppSectionSwitcher(
+                    key: const Key('ranking-team-switcher'),
+                    selectedIndex: switch (_selectedSection) {
+                      'team' => 1,
+                      'tournament' => 2,
+                      _ => 0,
                     },
+                    onSelected: (index) => setState(() {
+                      _selectedSection = [
+                        'ranking',
+                        'team',
+                        'tournament',
+                      ][index];
+                    }),
+                    options: const [
+                      SectionTabOption(
+                        label: '랭킹',
+                        icon: Icons.emoji_events_outlined,
+                        key: Key('ranking-section-ranking'),
+                      ),
+                      SectionTabOption(
+                        label: '팀',
+                        icon: Icons.groups_outlined,
+                        key: Key('ranking-section-team'),
+                      ),
+                      SectionTabOption(
+                        label: '대회',
+                        icon: Icons.calendar_month_outlined,
+                        key: Key('ranking-section-tournament'),
+                      ),
+                    ],
                   ),
+                ),
+              ),
+              if (_selectedSection == 'ranking')
+                Flexible(
                   child: LayoutBuilder(
-                    builder: (context, constraints) => Column(
-                      children: [
-                        Center(
-                          heightFactor: 1,
-                          child: ConstrainedBox(
-                            key: const Key('ranking-header-viewport'),
-                            constraints: BoxConstraints(
-                              maxWidth: 850,
-                              maxHeight: constraints.maxHeight * .45,
-                            ),
-                            child: TabScrollToTop(
-                              tabIndex: 3,
-                              child: SingleChildScrollView(
-                                key: const PageStorageKey(
-                                  'ranking-header-scroll',
-                                ),
-                                primary: true,
-                                child: AnimatedBuilder(
-                                  animation: _headerAnimation,
-                                  builder: (context, _) => RankingHeader(
-                                    sport: _current.sport,
-                                    distance: _visibleDistance,
-                                    sportPosition: _sportSelection.value,
-                                    distancePosition: _distanceSelection.value,
-                                    runningVisibility: _runningVisibility.value,
-                                    onSportSelected: _selectSport,
-                                    onDistanceSelected: _selectDistance,
-                                  ),
-                                ),
+                    builder: (context, constraints) => Center(
+                      heightFactor: 1,
+                      child: ConstrainedBox(
+                        key: const Key('ranking-header-viewport'),
+                        constraints: BoxConstraints(
+                          maxWidth: 850,
+                          maxHeight: constraints.maxHeight * .45,
+                        ),
+                        child: TabScrollToTop(
+                          tabIndex: 3,
+                          child: SingleChildScrollView(
+                            key: const PageStorageKey('ranking-header-scroll'),
+                            primary: true,
+                            child: AnimatedBuilder(
+                              animation: _headerAnimation,
+                              builder: (context, _) => RankingHeader(
+                                sport: _current.sport,
+                                distance: _visibleDistance,
+                                sportPosition: _sportSelection.value,
+                                distancePosition: _distanceSelection.value,
+                                runningVisibility: _runningVisibility.value,
+                                onSportSelected: _selectSport,
+                                onDistanceSelected: _selectDistance,
                               ),
                             ),
                           ),
                         ),
-                        Expanded(
-                          child: PageView.builder(
-                            key: const Key('ranking-pages'),
-                            controller: _pages,
-                            itemCount: _RankingPage.values.length,
-                            onPageChanged: (index) {
-                              setState(() {
-                                _current = _RankingPage.values[index];
-                                if (_current.sport == RankingSport.running) {
-                                  _lastRunning = _current;
-                                }
-                              });
-                              if (MediaQuery.disableAnimationsOf(context)) {
-                                _showSelection(_current, animate: false);
-                              }
-                            },
-                            itemBuilder: (context, index) {
-                              final page = _RankingPage.values[index];
-                              return ExcludeFocus(
-                                excluding: page != _current,
-                                child: ExcludeSemantics(
-                                  excluding: page != _current,
-                                  child: TabScrollToTop(
-                                    tabIndex: 3,
-                                    active: page == _current,
-                                    child: _RankingPanel(
-                                      key: ValueKey(page),
-                                      page: page,
-                                      loading: _loading,
-                                      error: _error,
-                                      onRefresh: _refresh,
-                                    ),
-                                  ),
-                                ),
-                              );
-                            },
-                          ),
-                        ),
-                      ],
+                      ),
                     ),
                   ),
                 ),
-              ),
-            },
+            ],
           ),
-        ],
+          body: switch (_selectedSection) {
+            'team' => const TeamManagementPanel(
+              key: PageStorageKey('ranking-team-tab'),
+            ),
+            'tournament' => const TournamentManagementPanel(
+              key: PageStorageKey('ranking-tournament-tab'),
+            ),
+            _ => ScrollConfiguration(
+              behavior: ScrollConfiguration.of(context).copyWith(
+                dragDevices: {
+                  ...ScrollConfiguration.of(context).dragDevices,
+                  PointerDeviceKind.mouse,
+                },
+              ),
+              child: PageView.builder(
+                key: const Key('ranking-pages'),
+                controller: _pages,
+                itemCount: _RankingPage.values.length,
+                onPageChanged: (index) {
+                  setState(() {
+                    _current = _RankingPage.values[index];
+                    if (_current.sport == RankingSport.running) {
+                      _lastRunning = _current;
+                    }
+                  });
+                  if (MediaQuery.disableAnimationsOf(context)) {
+                    _showSelection(_current, animate: false);
+                  }
+                },
+                itemBuilder: (context, index) {
+                  final page = _RankingPage.values[index];
+                  return ExcludeFocus(
+                    excluding: page != _current,
+                    child: ExcludeSemantics(
+                      excluding: page != _current,
+                      child: TabScrollToTop(
+                        tabIndex: 3,
+                        active: page == _current,
+                        child: _RankingPanel(
+                          key: ValueKey(page),
+                          page: page,
+                          loading: _loading,
+                          error: _error,
+                          onRefresh: _refresh,
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          },
+        ),
       ),
     );
   }
@@ -412,11 +416,15 @@ class _RankingPanel extends StatelessWidget {
         constraints: const BoxConstraints(maxWidth: 850),
         child: RefreshIndicator(
           onRefresh: _refresh,
-          child: ListView(
+          edgeOffset: MediaQuery.paddingOf(context).top,
+          child: AppBarScrollView(
             key: PageStorageKey('sport-rankings-${page.name}'),
             physics: const AlwaysScrollableScrollPhysics(),
             padding: EdgeInsets.fromLTRB(
-              18, 8, 18, 28 + MediaQuery.paddingOf(context).bottom,
+              18,
+              8,
+              18,
+              28 + MediaQuery.paddingOf(context).bottom,
             ),
             children: [
               PersonalRankingSummary(

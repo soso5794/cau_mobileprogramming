@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:exercise_assist/design/app_header.dart';
 import 'package:exercise_assist/members/member_store.dart';
 import 'package:exercise_assist/running/running_record_controller.dart';
 import 'support/running_test_support.dart';
@@ -54,22 +55,34 @@ Future<void> replaceRecords(
   store.value = jsonEncode(data);
 }
 
-Finder get rankingScroll => find
-    .descendant(
-      of: find.byKey(const Key('ranking-pages')),
-      matching: find.byWidgetPredicate(
-        (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
-      ),
-    )
-    .hitTestable()
-    .first;
+Finder get rankingScroll {
+  final pages =
+      find.byKey(const Key('ranking-pages')).evaluate().single.widget
+          as PageView;
+  final name = [
+    'basketball',
+    'runningFive',
+    'runningTen',
+    'runningHalf',
+    'runningFull',
+    'soccer',
+  ][pages.controller!.page!.round()];
+  return find
+      .descendant(
+        of: find.byKey(PageStorageKey('sport-rankings-$name')),
+        matching: find.byWidgetPredicate(
+          (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+        ),
+      )
+      .first;
+}
 
 Future<void> tap(WidgetTester tester, Finder finder) async {
   if (find.byKey(const Key('ranking-pages')).evaluate().isEmpty) {
     return member_support.tap(tester, finder);
   }
   if (finder.evaluate().isEmpty) {
-    await tester.scrollUntilVisible(finder, 200, scrollable: rankingScroll);
+    await scrollRankingUntilVisible(tester, finder, 200);
   }
   await tester.ensureVisible(finder);
   await tester.pumpAndSettle();
@@ -79,8 +92,34 @@ Future<void> tap(WidgetTester tester, Finder finder) async {
 
 Future<void> keyTap(WidgetTester tester, String key) =>
     tap(tester, find.byKey(Key(key)));
+// The list paints beneath the fixed header; drag within its exposed area.
+Future<void> dragRanking(WidgetTester tester, Offset offset) async {
+  final rect = tester.getRect(rankingScroll);
+  final headerBottom = tester.getRect(find.byType(AppHeaderSurface)).bottom;
+  final bottom = tester
+      .getRect(find.byType(NavigationBar))
+      .top
+      .clamp(headerBottom, rect.bottom);
+  await tester.dragFrom(
+    Offset(rect.center.dx, (headerBottom + bottom) / 2),
+    offset,
+  );
+  await tester.pumpAndSettle();
+}
+
+Future<void> scrollRankingUntilVisible(
+  WidgetTester tester,
+  Finder finder,
+  double step,
+) async {
+  for (var i = 0; i < 50 && finder.evaluate().isEmpty; i++) {
+    await dragRanking(tester, Offset(0, -step));
+  }
+  await tester.ensureVisible(finder);
+}
+
 Future<void> rankingTop(WidgetTester tester) async {
-  await tester.drag(rankingScroll, const Offset(0, 6000));
+  await dragRanking(tester, const Offset(0, 6000));
   await tester.pumpAndSettle();
 }
 
@@ -91,10 +130,7 @@ int rankingPage(WidgetTester tester) => tester
     .round();
 
 Future<void> swipeRanking(WidgetTester tester, {bool next = true}) async {
-  await tester.drag(
-    find.byKey(const Key('ranking-pages')),
-    Offset(next ? -330 : 330, 0),
-  );
+  await dragRanking(tester, Offset(next ? -330 : 330, 0));
   await tester.pumpAndSettle();
 }
 
@@ -148,58 +184,63 @@ void expectRankingPage(WidgetTester tester, int index) {
 }
 
 void main() {
-  testWidgets(
-    'Ranking, team and tournament tabs expose separate workflows',
-    (tester) async {
-      final app = makeRankingApp();
-      await app.members.initialize();
-      await app.members.useDemo('demo-basketball');
-      await openApp(tester, app, location: '/ranking');
+  testWidgets('Ranking, team and tournament tabs expose separate workflows', (
+    tester,
+  ) async {
+    final app = makeRankingApp();
+    await app.members.initialize();
+    await app.members.useDemo('demo-basketball');
+    await openApp(tester, app, location: '/ranking');
 
-      expect(find.byKey(const Key('ranking-team-switcher')), findsOneWidget);
-      expect(find.text('랭킹'), findsWidgets);
-      await tester.tap(find.text('팀').first);
-      await tester.pumpAndSettle();
+    expect(find.byKey(const Key('ranking-team-switcher')), findsOneWidget);
+    expect(find.text('랭킹'), findsWidgets);
+    await tester.tap(find.text('팀').first);
+    await tester.pumpAndSettle();
 
-      expect(find.text('운동 팀을 만들고 함께 성장해보세요'), findsOneWidget);
-      expect(find.text('팀 만들기'), findsOneWidget);
-      expect(find.text('팀 찾기'), findsOneWidget);
-      expect(find.byKey(const Key('team-search')), findsOneWidget);
-      expect(find.byKey(const Key('ranking-pages')), findsNothing);
+    expect(find.text('운동 팀을 만들고 함께 성장해보세요'), findsOneWidget);
+    expect(find.text('팀 만들기'), findsOneWidget);
+    expect(find.text('팀 찾기'), findsOneWidget);
+    expect(find.byKey(const Key('team-search')), findsOneWidget);
+    expect(find.byKey(const Key('ranking-pages')), findsNothing);
 
-      expect(find.byKey(const Key('team-management-open')), findsOneWidget);
-      await tester.tap(find.byKey(const Key('team-management-open')));
-      await tester.pumpAndSettle();
-      expect(find.text('내 팀 (0)'), findsOneWidget);
-      expect(find.text('받은 신청 (0)'), findsOneWidget);
-      expect(find.text('내 신청 (0)'), findsOneWidget);
-      expect(tester.takeException(), isNull);
-      await tester.pageBack();
-      await tester.pumpAndSettle();
+    expect(find.byKey(const Key('team-management-open')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('team-management-open')));
+    await tester.pumpAndSettle();
+    expect(find.text('내 팀 (0)'), findsOneWidget);
+    expect(find.text('받은 신청 (0)'), findsOneWidget);
+    expect(find.text('내 신청 (0)'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
 
-      expect(find.text('대회 목록'), findsNothing);
-      expect(find.text('경기 일정'), findsNothing);
+    expect(find.text('대회 목록'), findsNothing);
+    expect(find.text('경기 일정'), findsNothing);
 
-      await tester.tap(find.text('대회').first);
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('tournament-create')), findsOneWidget);
-      expect(find.text('대회 목록'), findsOneWidget);
-      final tournamentScroll = find.descendant(
-        of: find.byKey(const PageStorageKey<String>('ranking-tournament-panel')),
-        matching: find.byWidgetPredicate(
-          (widget) => widget is Scrollable && widget.axisDirection == AxisDirection.down,
-        ),
-      ).first;
-      await tester.scrollUntilVisible(
-        find.text('경기 일정'),
-        250,
-        scrollable: tournamentScroll,
-      );
-      expect(find.text('경기 일정'), findsOneWidget);
-      expect(find.byKey(const Key('team-search')), findsNothing);
-      expect(tester.takeException(), isNull);
-    },
-  );
+    await tester.tap(find.text('대회').first);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('tournament-create')), findsOneWidget);
+    expect(find.text('대회 목록'), findsOneWidget);
+    final tournamentScroll = find
+        .descendant(
+          of: find.byKey(
+            const PageStorageKey<String>('ranking-tournament-panel'),
+          ),
+          matching: find.byWidgetPredicate(
+            (widget) =>
+                widget is Scrollable &&
+                widget.axisDirection == AxisDirection.down,
+          ),
+        )
+        .first;
+    await tester.scrollUntilVisible(
+      find.text('경기 일정'),
+      250,
+      scrollable: tournamentScroll,
+    );
+    expect(find.text('경기 일정'), findsOneWidget);
+    expect(find.byKey(const Key('team-search')), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets(
     'personal summary is compact and precedes the podium on every page',
@@ -344,7 +385,7 @@ void main() {
       );
       expect(find.byTooltip('다크 모드'), findsNothing);
       final before = tester.getRect(refresh);
-      await tester.drag(rankingScroll, const Offset(0, -250));
+      await dragRanking(tester, const Offset(0, -250));
       await tester.pumpAndSettle();
       expect(tester.getRect(refresh), before);
       expect(find.byTooltip('라이트 모드'), findsNothing);
@@ -872,14 +913,14 @@ void main() {
       await openApp(tester, app, location: '/ranking');
       double pixels() =>
           tester.state<ScrollableState>(rankingScroll).position.pixels;
-      await tester.drag(rankingScroll, const Offset(0, -350));
+      await dragRanking(tester, const Offset(0, -350));
       await tester.pumpAndSettle();
       final basketballOffset = pixels();
       expect(basketballOffset, greaterThan(0));
       expect(rankingPage(tester), 0);
       await swipeRanking(tester);
       expect(pixels(), 0);
-      await tester.drag(rankingScroll, const Offset(0, -250));
+      await dragRanking(tester, const Offset(0, -250));
       await tester.pumpAndSettle();
       final runningOffset = pixels();
       expect(runningOffset, greaterThan(0));
@@ -942,20 +983,39 @@ void main() {
       for (final sport in RankingSport.values) {
         await rankingTop(tester);
         await keyTap(tester, 'ranking-sport-${sport.name}');
-        final rows = rankSportEntries(app.members.operations.sportRankings, sport);
+        final rows = rankSportEntries(
+          app.members.operations.sportRankings,
+          sport,
+        );
         for (final row in rows.take(4)) {
           final card = find.byKey(Key('ranking-row-${row.entry.id}'));
           if (card.evaluate().isEmpty) {
-            await tester.scrollUntilVisible(card, 150, scrollable: rankingScroll);
+            await scrollRankingUntilVisible(tester, card, 150);
           }
           await tester.ensureVisible(card);
           await tester.pumpAndSettle();
           expect(card, findsOneWidget);
-          expect(find.descendant(of: card, matching: find.text('${row.rankLabel} · ${row.entry.name}')), findsOneWidget);
-          expect(find.descendant(of: card, matching: find.text(row.entry.valueLabel)), findsOneWidget);
-          final decoration = tester.widget<Container>(card).decoration as BoxDecoration;
+          expect(
+            find.descendant(
+              of: card,
+              matching: find.text('${row.rankLabel} · ${row.entry.name}'),
+            ),
+            findsOneWidget,
+          );
+          expect(
+            find.descendant(
+              of: card,
+              matching: find.text(row.entry.valueLabel),
+            ),
+            findsOneWidget,
+          );
+          final decoration =
+              tester.widget<Container>(card).decoration as BoxDecoration;
           expect(decoration.gradient != null, row.rank <= 3);
-          expect(find.byKey(Key('ranking-podium-${row.entry.id}')), findsNothing);
+          expect(
+            find.byKey(Key('ranking-podium-${row.entry.id}')),
+            findsNothing,
+          );
         }
         await keyTap(tester, 'ranking-row-${rows[3].entry.id}');
         expect(find.byType(AlertDialog), findsOneWidget);
@@ -997,7 +1057,9 @@ void main() {
         expect(find.text('내 팀'), findsOneWidget);
         if (count == 3) {
           final third = find.byKey(const Key('ranking-row-joint-2'));
-          if (third.evaluate().isEmpty) await tester.scrollUntilVisible(third, 150, scrollable: rankingScroll);
+          if (third.evaluate().isEmpty) {
+            await scrollRankingUntilVisible(tester, third, 150);
+          }
           final positions = [
             for (var i = 0; i < 3; i++)
               tester.getTopLeft(find.byKey(Key('ranking-row-joint-$i'))).dy,
@@ -1007,19 +1069,16 @@ void main() {
         }
         if (count == 4) {
           final fourth = find.byKey(const Key('ranking-row-joint-3'));
-          if (fourth.evaluate().isEmpty) await tester.scrollUntilVisible(fourth, 150, scrollable: rankingScroll);
+          if (fourth.evaluate().isEmpty) {
+            await scrollRankingUntilVisible(tester, fourth, 150);
+          }
           await tester.ensureVisible(
             find.byKey(const Key('ranking-row-joint-3')),
           );
           await tester.pumpAndSettle();
+          expect(find.byKey(const Key('ranking-row-joint-3')), findsOneWidget);
           expect(
-            find.byKey(const Key('ranking-row-joint-3')),
-            findsOneWidget,
-          );
-          expect(
-            tester
-                .getTopLeft(find.byKey(const Key('ranking-row-joint-3')))
-                .dy,
+            tester.getTopLeft(find.byKey(const Key('ranking-row-joint-3'))).dy,
             greaterThan(
               tester
                   .getTopLeft(find.byKey(const Key('ranking-row-joint-0')))
@@ -1053,7 +1112,9 @@ void main() {
       await openApp(tester, app, location: '/ranking');
       for (var i = 1; i < 4; i++) {
         final card = find.byKey(Key('ranking-row-tie-run-$i'));
-        if (card.evaluate().isEmpty) await tester.scrollUntilVisible(card, 150, scrollable: rankingScroll);
+        if (card.evaluate().isEmpty) {
+          await scrollRankingUntilVisible(tester, card, 150);
+        }
         expect(card, findsOneWidget);
       }
       expect(
@@ -1065,7 +1126,7 @@ void main() {
       // 목록은 화면 근처만 만들어 두므로(lazy), 아직 없으면 스크롤해서 찾는다
       final tieRow = find.byKey(const Key('ranking-row-tie-run-0'));
       if (tieRow.evaluate().isEmpty) {
-        await tester.scrollUntilVisible(tieRow, 200, scrollable: rankingScroll);
+        await scrollRankingUntilVisible(tester, tieRow, 200);
       }
       await tester.ensureVisible(tieRow);
       await tester.pumpAndSettle();
@@ -1118,29 +1179,24 @@ void main() {
           for (var i = 0; i < 5; i++) {
             final card = find.byKey(Key('ranking-row-boundary-$i'));
             if (card.evaluate().isEmpty) {
-              await tester.scrollUntilVisible(
-                card,
-                150,
-                scrollable: rankingScroll,
-              );
+              await scrollRankingUntilVisible(tester, card, 150);
             }
             await tester.ensureVisible(card);
             await tester.pumpAndSettle();
             expect(card, findsOneWidget);
             if (i >= 2) {
               expect(
-                find.descendant(of: card, matching: find.textContaining('공동 3위 ·')),
+                find.descendant(
+                  of: card,
+                  matching: find.textContaining('공동 3위 ·'),
+                ),
                 findsOneWidget,
               );
             }
           }
           final remainder = find.byKey(const Key('ranking-row-boundary-5'));
           if (remainder.evaluate().isEmpty) {
-            await tester.scrollUntilVisible(
-              remainder,
-              150,
-              scrollable: rankingScroll,
-            );
+            await scrollRankingUntilVisible(tester, remainder, 150);
           }
           await tester.ensureVisible(remainder);
           await tester.pumpAndSettle();
@@ -1291,7 +1347,9 @@ void main() {
         );
         for (final row in rows.take(3)) {
           final card = find.byKey(Key('ranking-row-${row.entry.id}'));
-          if (card.evaluate().isEmpty) await tester.scrollUntilVisible(card, 150, scrollable: rankingScroll);
+          if (card.evaluate().isEmpty) {
+            await scrollRankingUntilVisible(tester, card, 150);
+          }
           expect(
             find.descendant(
               of: card,
@@ -1459,7 +1517,7 @@ void main() {
       await openApp(tester, app, location: '/ranking', size: size, scale: 2);
       expect(tester.takeException(), isNull);
       for (var i = 0; i < 4; i++) {
-        await tester.drag(rankingScroll, const Offset(0, -500));
+        await dragRanking(tester, const Offset(0, -500));
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
       }
@@ -1467,7 +1525,7 @@ void main() {
       await keyTap(tester, 'ranking-sport-running');
       await keyTap(tester, 'ranking-distance-full');
       for (var i = 0; i < 5; i++) {
-        await tester.drag(rankingScroll, const Offset(0, -500));
+        await dragRanking(tester, const Offset(0, -500));
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
       }
@@ -1476,11 +1534,7 @@ void main() {
       await rankingTop(tester);
       final criteria = find.text('전체 기간 · 개인 최고 기록');
       if (criteria.evaluate().isEmpty) {
-        await tester.scrollUntilVisible(
-          criteria,
-          200,
-          scrollable: rankingScroll,
-        );
+        await scrollRankingUntilVisible(tester, criteria, 200);
       }
       await tester.ensureVisible(criteria);
       await tester.pumpAndSettle();

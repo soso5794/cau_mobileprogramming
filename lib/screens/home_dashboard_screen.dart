@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../calendar/workout_event.dart';
 import '../community/community_data.dart';
 import '../design/photo_cards.dart';
+import '../design/app_bar_scroll_view.dart';
 import '../models/app_state.dart';
 import '../routing/app_routes.dart';
 import '../ranking/ranking_widgets.dart' show medalColors;
@@ -49,10 +50,13 @@ class HomeDashboardScreen extends StatelessWidget {
       alignment: Alignment.topCenter,
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 1000),
-        child: ListView(
+        child: AppBarScrollView(
           key: const PageStorageKey('home-dashboard'),
           padding: EdgeInsets.fromLTRB(
-            18, 12, 18, 36 + MediaQuery.paddingOf(context).bottom,
+            18,
+            12,
+            18,
+            36 + MediaQuery.paddingOf(context).bottom,
           ),
           children: [
             // ── 1. 큰 사진 배너: 인사 + 러닝 시작 / 모집 찾기 ──
@@ -414,10 +418,7 @@ class _RankingSpotlightState extends State<RankingSpotlight> {
                       ),
                     ),
                   ),
-                  Icon(
-                    Icons.emoji_events_outlined,
-                    color: medal.$1,
-                  ),
+                  Icon(Icons.emoji_events_outlined, color: medal.$1),
                 ],
               ),
             ),

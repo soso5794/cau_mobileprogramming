@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../models/app_state.dart';
 import '../design/photo_cards.dart';
+import '../design/app_bar_scroll_view.dart';
 import '../ranking/ranking_data.dart';
 import 'local_league.dart';
 
@@ -518,7 +519,7 @@ class _TeamManagementPanelState extends State<TeamManagementPanel> {
       alignment: Alignment.topCenter,
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 850),
-        child: ListView(
+        child: AppBarScrollView(
           key: const PageStorageKey('ranking-team-panel'),
           padding: EdgeInsets.fromLTRB(
             16, 14, 16, 32 + MediaQuery.paddingOf(context).bottom,
@@ -690,7 +691,7 @@ class _TournamentManagementPanelState extends State<TournamentManagementPanel> {
       alignment: Alignment.topCenter,
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 850),
-        child: ListView(
+        child: AppBarScrollView(
           key: const PageStorageKey('ranking-tournament-panel'),
           padding: EdgeInsets.fromLTRB(
             16, 14, 16, 32 + MediaQuery.paddingOf(context).bottom,

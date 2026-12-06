@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import '../ai/ai_gateway.dart';
 import '../community/my_group_history.dart';
 import '../community/community_navigation.dart';
+import '../design/app_bar_scroll_view.dart';
 import '../community/sport_photo_strip.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -24,10 +25,12 @@ class MateMatchingScreen extends StatefulWidget {
     super.key,
     this.embedded = false,
     this.active = true,
+    this.header,
   });
 
   final bool embedded;
   final bool active;
+  final Widget? header;
 
   @override
   State<MateMatchingScreen> createState() => _MateMatchingScreenState();
@@ -59,8 +62,9 @@ class _MateMatchingScreenState extends State<MateMatchingScreen> {
       labels: const ['메이트 추천', '함께한 메이트'],
       keys: const ['mate-recommendations', 'mate-history'],
       active: widget.active,
+      leading: widget.header,
       children: [
-        ListView(
+        AppBarScrollView(
           key: const PageStorageKey('mate-recommendations-list'),
           primary: true,
           padding: EdgeInsets.fromLTRB(
@@ -240,7 +244,7 @@ class _MateMatchingScreenState extends State<MateMatchingScreen> {
             ),
           ],
         ),
-        ListView(
+        AppBarScrollView(
           key: const PageStorageKey('mate-history-list'),
           primary: true,
           padding: EdgeInsets.fromLTRB(
