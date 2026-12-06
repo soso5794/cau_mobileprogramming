@@ -325,7 +325,7 @@ test('DEMO-issued session can call the authenticated AI endpoint',async t=>{
   const server=createAiServer({shared:s,apiKey:'test-openrouter-key',fetchImpl:async(_url,options)=>{
     called++;
     const body=JSON.parse(options.body);
-    assert.equal(body.model,'baidu/ernie-5.5-flash-preview:free');
+    assert.equal(body.model,'deepseek/deepseek-v4.1-flash');
     return new Response(JSON.stringify({choices:[{message:{content:'DEMO AI 응답'}}]}),{status:200,headers:{'Content-Type':'application/json'}});
   }});
   await new Promise(r=>server.listen(0,'127.0.0.1',r)); t.after(()=>new Promise(r=>server.close(r)));

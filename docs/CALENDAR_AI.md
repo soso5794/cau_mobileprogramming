@@ -31,5 +31,5 @@
 - Flutter 테스트 46개 통과. 기존 36개 회귀 테스트와 일정 마이그레이션/계정 분리/저장/윤년/CRUD/완료/AI HTTP/재시도 검증 포함.
 - Node 서버 테스트 8개 통과. 실제 OpenRouter 호출은 테스트 대역으로 대체.
 - 웹 release 빌드 및 Android debug APK 빌드 성공.
-- 실제 로컬 서버 `/health` 응답 확인: `configured: false`, 기본 모델 `baidu/ernie-5.5-flash-preview:free`. API 키 미설정이므로 유료 모델 응답은 확인하지 않았음.
+- 실제 로컬 서버 `/health` 응답 확인: `configured: false`, 기본 모델 `deepseek/deepseek-v4.1-flash`. API 키 미설정이므로 유료 모델 응답은 확인하지 않았음.
 - 기존 Android Kotlin 구성의 향후 호환성 경고는 남아 있으며 이번 빌드는 성공함.

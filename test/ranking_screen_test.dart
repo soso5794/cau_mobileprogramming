@@ -149,6 +149,59 @@ void expectRankingPage(WidgetTester tester, int index) {
 
 void main() {
   testWidgets(
+    'Ranking, team and tournament tabs expose separate workflows',
+    (tester) async {
+      final app = makeRankingApp();
+      await app.members.initialize();
+      await app.members.useDemo('demo-basketball');
+      await openApp(tester, app, location: '/ranking');
+
+      expect(find.byKey(const Key('ranking-team-switcher')), findsOneWidget);
+      expect(find.text('랭킹'), findsWidgets);
+      await tester.tap(find.text('팀').first);
+      await tester.pumpAndSettle();
+
+      expect(find.text('운동 팀을 만들고 함께 성장해보세요'), findsOneWidget);
+      expect(find.text('팀 만들기'), findsOneWidget);
+      expect(find.text('팀 찾기'), findsOneWidget);
+      expect(find.byKey(const Key('team-search')), findsOneWidget);
+      expect(find.byKey(const Key('ranking-pages')), findsNothing);
+
+      expect(find.byKey(const Key('team-management-open')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('team-management-open')));
+      await tester.pumpAndSettle();
+      expect(find.text('내 팀 (0)'), findsOneWidget);
+      expect(find.text('받은 신청 (0)'), findsOneWidget);
+      expect(find.text('내 신청 (0)'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+
+      expect(find.text('대회 목록'), findsNothing);
+      expect(find.text('경기 일정'), findsNothing);
+
+      await tester.tap(find.text('대회').first);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('tournament-create')), findsOneWidget);
+      expect(find.text('대회 목록'), findsOneWidget);
+      final tournamentScroll = find.descendant(
+        of: find.byKey(const PageStorageKey<String>('ranking-tournament-panel')),
+        matching: find.byWidgetPredicate(
+          (widget) => widget is Scrollable && widget.axisDirection == AxisDirection.down,
+        ),
+      ).first;
+      await tester.scrollUntilVisible(
+        find.text('경기 일정'),
+        250,
+        scrollable: tournamentScroll,
+      );
+      expect(find.text('경기 일정'), findsOneWidget);
+      expect(find.byKey(const Key('team-search')), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
     'personal summary is compact and precedes the podium on every page',
     (tester) async {
       final app = makeRankingApp();

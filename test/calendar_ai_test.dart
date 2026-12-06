@@ -27,7 +27,10 @@ class FakeAi implements AiGateway {
   final calls = <List<AiTurn>>[];
   final pending = <Completer<String>>[];
   @override
-  Future<String> answer(List<AiTurn> history) {
+  Future<String> answer(
+    List<AiTurn> history, {
+    AiRequestPurpose purpose = AiRequestPurpose.general,
+  }) {
     calls.add(history);
     final c = Completer<String>();
     pending.add(c);
@@ -109,6 +112,34 @@ void main() {
       g.close();
     },
   );
+
+  test('mate-match purpose is sent explicitly to the server', () async {
+    final g = HttpAiGateway(
+      baseUrl: Uri.parse('http://localhost:8787'),
+      client: MockClient((r) async {
+        expect(jsonDecode(r.body), {
+          'messages': [
+            {'role': 'user', 'content': '후보를 분석해줘'},
+          ],
+          'purpose': 'mate-match',
+        });
+        return http.Response(
+          jsonEncode({'reply': '두 후보의 공통점을 분석했어요.'}),
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      }),
+    );
+    expect(
+      await g.answer(
+        [const AiTurn('후보를 분석해줘', fromUser: true)],
+        purpose: AiRequestPurpose.mateMatch,
+      ),
+      '두 후보의 공통점을 분석했어요.',
+    );
+    g.close();
+  });
+
   for (final status in [400, 429, 503, 504]) {
     test('HTTP $status becomes a user-facing error', () async {
       final g = HttpAiGateway(

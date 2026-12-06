@@ -19,9 +19,7 @@ DEMO는 하나의 공용 로그인 계정을 여러 사람이 함께 수정하�
 
 ```env
 OPENROUTER_API_KEY=발급받은_키
-OPENROUTER_MODEL=baidu/ernie-5.5-flash-preview:free
-OPENROUTER_RECRUITMENT_MODEL=baidu/ernie-5.5-flash-preview:free
-OPENROUTER_MERGE_MODEL=baidu/ernie-5.5-flash-preview:free
+OPENROUTER_MODEL=deepseek/deepseek-v4.1-flash
 PORT=8787
 ```
 

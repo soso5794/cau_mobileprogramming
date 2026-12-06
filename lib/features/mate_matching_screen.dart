@@ -312,9 +312,10 @@ class _MateMatchingScreenState extends State<MateMatchingScreen> {
 $payload''';
 
     try {
-      final answer = await app.aiGateway.answer([
-        AiTurn(prompt, fromUser: true),
-      ]);
+      final answer = await app.aiGateway.answer(
+        [AiTurn(prompt, fromUser: true)],
+        purpose: AiRequestPurpose.mateMatch,
+      );
       if (!mounted || generation != _analysisGeneration) return;
       setState(() {
         _aiSummary = answer;

@@ -41,7 +41,7 @@
 - `git branch --show-current`가 `feature/group-merge`인지 확인하고 `git status --short`로 미커밋 작업이 없는지 확인한다.
 - 기준 커밋 이후 변경이 있으면 수정 파일을 덮어쓰기 전에 diff를 확인한다.
 - `Expand-Archive -Path "$HOME\Downloads\group_merge_changed_files.zip" -DestinationPath . -Force`
-- 기존 `server/.env`는 건드리지 않는다. 기존 서버 AI 키를 `OPENROUTER_API_KEY`로 설정하고, 선택적으로 `OPENROUTER_MERGE_MODEL=baidu/ernie-5.5-flash-preview:free` 지정 (미설정이면 기본 모델 사용).
+- 기존 `server/.env`는 건드리지 않는다. 기존 서버 AI 키를 `OPENROUTER_API_KEY`로 설정한다. 모임 병합 검토도 공통 `OPENROUTER_MODEL=deepseek/deepseek-v4.1-flash`을 사용한다.
 - 서버를 재시작: `cd server`, `npm.cmd ci`, `npm.cmd test`, `npm.cmd start`.
 - 별도 터미널에서 프로젝트 루트: `flutter pub get`, `flutter analyze`, `flutter test`, `flutter run -d edge --web-port 7357`.
 - 웹 로컬 저장소는 브라우저와 origin(포트 포함)별로 분리된다. 예시 포트 7357을 시연 내내 유지한다. 기존 브라우저 데이터가 다른 포트에 있다면 그 포트를 사용한다.

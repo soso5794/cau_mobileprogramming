@@ -121,7 +121,10 @@ class LocalAiGateway implements AiGateway {
   static const notice = '(로컬 시연 모드 · 규칙 기반 답변)';
 
   @override
-  Future<String> answer(List<AiTurn> history) async {
+  Future<String> answer(
+    List<AiTurn> history, {
+    AiRequestPurpose purpose = AiRequestPurpose.general,
+  }) async {
     final last = history.lastWhere((t) => t.fromUser, orElse: () => const AiTurn('', fromUser: true));
     return '${localCoachReply(last.text)}\n\n$notice';
   }

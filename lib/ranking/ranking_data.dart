@@ -257,6 +257,7 @@ List<RankedSportEntry> rankSportEntries(
         (e) =>
             e.sport == sport &&
             e.validate() == null &&
+            // 농구는 최소 5경기, 축구는 1경기 이상 치른 팀만 순위에 넣는다.
             (sport == RankingSport.running
                 ? e.distance == distance
                 : sport == RankingSport.basketball

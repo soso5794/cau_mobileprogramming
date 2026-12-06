@@ -82,7 +82,7 @@ class _AdminScreenState extends State<AdminScreen> {
           FilledButton.icon(
             onPressed: () => openLeague(context),
             icon: const Icon(Icons.emoji_events_outlined),
-            label: const Text('기기 대회·경기 결과 확정'),
+            label: const Text('대회 결과 확정 · 랭킹전 공인 심사'),
           ),
           MemberHeading(
             '운영자 대시보드',

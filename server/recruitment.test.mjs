@@ -10,10 +10,10 @@ async function fixture(t,opts={}){
  return {url,post:(data=input)=>fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})};
 }
 test('recruitment uses OpenRouter structured JSON output and a separate configured model',async t=>{
- let captured; const {post}=await fixture(t,{apiKey:'test',recruitmentModel:'baidu/ernie-5.5-flash-preview:free',openRouterBaseUrl:'https://openrouter.example/api/v1',fetchImpl:async(url,opts)=>{captured={url,...opts};return new Response(JSON.stringify(completion));}});
- const r=await post(); assert.equal(r.status,200); assert.deepEqual(await r.json(),{...draft,model:'baidu/ernie-5.5-flash-preview:free'});
+ let captured; const {post}=await fixture(t,{apiKey:'test',recruitmentModel:'deepseek/deepseek-v4.1-flash',openRouterBaseUrl:'https://openrouter.example/api/v1',fetchImpl:async(url,opts)=>{captured={url,...opts};return new Response(JSON.stringify(completion));}});
+ const r=await post(); assert.equal(r.status,200); assert.deepEqual(await r.json(),{...draft,model:'deepseek/deepseek-v4.1-flash'});
  assert.equal(captured.url,'https://openrouter.example/api/v1/chat/completions');
- const b=JSON.parse(captured.body); assert.equal(b.model,'baidu/ernie-5.5-flash-preview:free'); assert.equal(b.messages[0].role,'system');
+ const b=JSON.parse(captured.body); assert.equal(b.model,'deepseek/deepseek-v4.1-flash'); assert.equal(b.messages[0].role,'system');
  assert.deepEqual(JSON.parse(b.messages[1].content),input);
  assert.equal(b.response_format.type,'json_schema'); assert.equal(b.response_format.json_schema.strict,true);
  assert.deepEqual(b.response_format.json_schema.schema.required,['title','body','conditions']);

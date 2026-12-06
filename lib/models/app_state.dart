@@ -109,7 +109,7 @@ class AppState extends ChangeNotifier {
   List<SportRankingEntry> get localRankings => [
     // Legacy device-entered totals are retained; server totals are never used.
     if (!members.sharedMode) ...members.operations.sportRankings,
-    ...league.standings(),
+    ...league.standings(officialOnly: true),
     if (members.profile != null)
       ...runningStandings(
         runningRecords.records,

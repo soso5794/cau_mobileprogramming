@@ -7,7 +7,7 @@
 프로젝트 루트에서 `flutter pub get`, `flutter analyze`, `flutter test`, `flutter run -d edge`.
 DEMO 계정 → 커뮤니티 → 농구(또는 관심 종목) → 모집글 작성 → 장소 입력 → AI 없이 직접 작성 → 제목/본문 확인 → 모집글 등록 (내 기기). 등록 후 해당 커뮤니티 상단에 글이 나타나고 상세 화면을 볼 수 있다.
 
-AI 생성은 별도 터미널에서 `cd server`, `npm ci` 실행 후 `.env.example`의 설정을 `.env`에 작성하고 `npm start`를 실행한다. 기존 `.env`를 덮어쓰지 않는다. `OPENROUTER_API_KEY`는 서버에만 둔다. `OPENROUTER_RECRUITMENT_MODEL=baidu/ernie-5.5-flash-preview:free` 기본값은 환경 변수로 변경 가능하며 기존 채팅 모델과 독립이다. Flutter Web은 기본적으로 `http://127.0.0.1:8787`을 사용한다. 모델 접근 권한과 API 실제 응답은 별도 검증 필요.
+AI 생성은 별도 터미널에서 `cd server`, `npm ci` 실행 후 `.env.example`의 설정을 `.env`에 작성하고 `npm start`를 실행한다. 기존 `.env`를 덮어쓰지 않는다. `OPENROUTER_API_KEY`는 서버에만 둔다. 모집글 생성도 다른 AI 기능과 동일한 `OPENROUTER_MODEL=deepseek/deepseek-v4.1-flash`을 사용한다. Flutter Web은 기본적으로 `http://127.0.0.1:8787`을 사용한다. 모델 접근 권한과 API 실제 응답은 별도 검증 필요.
 
 ## 설계
 

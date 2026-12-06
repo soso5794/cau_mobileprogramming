@@ -17,6 +17,7 @@ import '../features/workout_tier.dart';
 import 'home_shell.dart';
 
 /// 계정별로 내정보/캘린더의 탭과 스크롤 상태를 보존한다.
+/// 팀·크루와 가입 신청 현황은 랭킹·팀 탭에서 관리한다.
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key, this.openCalendar = false});
   final bool openCalendar;
@@ -360,35 +361,17 @@ class _ProfileTabsState extends State<_ProfileTabs>
             const SizedBox(height: 16),
             _weekSummary(context, p, scheme),
             const SizedBox(height: 16),
-            Wrap(
-              children: [
-                TextButton(
-                  onPressed: () => openLeague(context),
-                  child: const Text('내 대회·팀 관리'),
-                ),
-                TextButton(
-                  onPressed: () => openLeague(context, kind: 'activity'),
-                  child: const Text('전체 운동 이력'),
-                ),
-              ],
+            // 팀·대회 관리는 랭킹·팀 탭으로 이동했다.
+            TextButton.icon(
+              onPressed: () => openLeague(context, kind: 'activity'),
+              icon: const Icon(Icons.history),
+              label: const Text('전체 운동 이력'),
             ),
             MemberError(vm),
             const SizedBox(height: 24),
             const _Heading('내 활동'),
             _MenuGroup(
               items: [
-                _MenuItem(
-                  Icons.groups_outlined,
-                  '내 팀·크루',
-                  p.isDemo ? '시연용 소속 팀 보기' : '소속 팀과 활동 정보',
-                  () => context.push(AppRoutes.teams),
-                ),
-                _MenuItem(
-                  Icons.pending_actions_outlined,
-                  '팀 가입신청 현황',
-                  '대기·승인·거절·취소 내역',
-                  () => context.push(AppRoutes.applications),
-                ),
                 _MenuItem(
                   Icons.smart_toy_outlined,
                   'AI 운동 도우미',

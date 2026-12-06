@@ -41,6 +41,52 @@ Future<AppState> mountLeague(
 }
 
 void main() {
+  testWidgets('tournament panel contains tournament list, schedule and create action', (tester) async {
+    await mountLeague(tester, const Scaffold(body: TournamentManagementPanel()));
+    expect(find.byKey(const Key('tournament-create')), findsOneWidget);
+    expect(find.byKey(const Key('tournament-recent')), findsOneWidget);
+    expect(find.text('등록 대회'), findsOneWidget);
+    expect(find.text('등록 경기'), findsOneWidget);
+    expect(find.text('대회 목록'), findsOneWidget);
+    final tournamentScroll = find.descendant(
+      of: find.byKey(const PageStorageKey<String>('ranking-tournament-panel')),
+      matching: find.byWidgetPredicate(
+        (widget) => widget is Scrollable && widget.axisDirection == AxisDirection.down,
+      ),
+    ).first;
+    await tester.scrollUntilVisible(
+      find.text('경기 일정'),
+      250,
+      scrollable: tournamentScroll,
+    );
+    expect(find.text('경기 일정'), findsOneWidget);
+    expect(find.text('전체 관리'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('team panel keeps team workflows separate from tournaments', (tester) async {
+    await mountLeague(tester, const Scaffold(body: TeamManagementPanel()));
+    expect(find.text('팀 찾기'), findsOneWidget);
+    expect(find.text('팀 만들기'), findsOneWidget);
+    expect(find.text('대회 목록'), findsNothing);
+    expect(find.text('경기 일정'), findsNothing);
+    expect(find.text('대회 만들기'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('team management page separates my teams and application tabs', (tester) async {
+    await mountLeague(tester, const TeamManagementPage());
+    expect(find.text('내 팀 (2)'), findsOneWidget);
+    expect(find.textContaining('코트 우리 팀'), findsWidgets);
+
+    await tap(tester, find.text('받은 신청 (0)'));
+    expect(find.textContaining('받은 가입 신청이 없어요.'), findsOneWidget);
+
+    await tap(tester, find.text('내 신청 (0)'));
+    expect(find.textContaining('내가 보낸 가입 신청이 없어요.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets(
     'mate invitation keeps its sport and demo consent is explicitly marked',
     (tester) async {
@@ -96,7 +142,7 @@ void main() {
         tester,
         const LeagueScreen(kind: 'game', id: 'game-basketball-5'),
       );
-      await tap(tester, find.text('경기 결과 입력·정정'));
+      await tap(tester, find.text('경기 결과 입력 · 정정'));
       await tester.enterText(find.byKey(const Key('league-homeScore')), '55');
       await tester.enterText(find.byKey(const Key('league-awayScore')), '41');
       await tap(tester, find.byKey(const Key('league-save')));
@@ -120,7 +166,7 @@ void main() {
         app.calendarEvents.where((e) => e.id == 'league-t-upcoming').length,
         1,
       );
-      await tap(tester, find.text('개인 참가 취소'));
+      await tap(tester, find.text('참가 취소'));
       expect(
         app.calendarEvents.where((e) => e.id == 'league-t-upcoming'),
         isEmpty,
@@ -128,10 +174,65 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
-  testWidgets('hub creates persistent team using dialog validation', (
+  testWidgets(
+    'tournament editor uses an end date and time instead of an exercise duration',
+    (tester) async {
+      final app = await mountLeague(
+        tester,
+        Scaffold(
+          body: Builder(
+            builder: (c) => TextButton(
+              onPressed: () => editLeague(c, 'tournament'),
+              child: const Text('대회 만들기 테스트'),
+            ),
+          ),
+        ),
+      );
+      await tap(tester, find.text('대회 만들기 테스트'));
+      expect(find.textContaining('종료 일시:'), findsOneWidget);
+      expect(find.byKey(const Key('league-end-date-time')), findsOneWidget);
+      expect(find.text('운동 시간(분)'), findsNothing);
+      await tester.enterText(find.byKey(const Key('league-name')), '겨울 테스트 대회');
+      await tester.enterText(find.byKey(const Key('league-place')), '학교 코트');
+      await tap(tester, find.byKey(const Key('league-save')));
+      final created = app.league.list('tournaments').last;
+      expect(created['endDate'], isA<String>());
+      final savedEnd = DateTime.parse(created['endDate'] as String);
+      final savedStart = DateTime.parse(created['start'] as String);
+      expect(savedEnd.isBefore(savedStart), isFalse);
+      expect(savedEnd.hour, savedStart.hour);
+      expect(savedEnd.minute, savedStart.minute);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'demo ranking tournament exposes a separate demo approval action',
+    (tester) async {
+      final app = await mountLeague(
+        tester,
+        const LeagueScreen(kind: 'tournament', id: 'cup-soccer'),
+      );
+      await tap(tester, find.text('공인 심사 DEMO 승인'));
+      await tap(tester, find.text('확인'));
+      final tournament = app.league.list('tournaments').singleWhere(
+        (t) => t['id'] == 'cup-soccer',
+      );
+      expect(tournament['certificationStatus'], 'approved');
+      expect(tournament['demoCertification'], isTrue);
+      expect(find.textContaining('실제 공인 심사 및 실제 회원'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('team panel creates persistent team using dialog validation', (
     tester,
   ) async {
-    final app = await mountLeague(tester, const LeagueScreen(kind: 'hub'));
+    // 팀 만들기는 대회 허브가 아니라 랭킹·팀의 팀 패널로 옮겨졌다.
+    final app = await mountLeague(
+      tester,
+      const Scaffold(body: TeamManagementPanel()),
+    );
     await tap(tester, find.text('팀 만들기'));
     await tester.enterText(find.byKey(const Key('league-name')), '시연 신생팀');
     await tap(tester, find.byKey(const Key('league-save')));

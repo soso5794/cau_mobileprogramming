@@ -12,7 +12,7 @@
 - 로컬 모드: `LocalAiGateway`를 사용하므로 실제 LLM 호출은 하지 않고 로컬 규칙 기반 답변/시연 데이터로 동작합니다. 로컬 계정, DEMO 계정, 데이터는 기기에 저장됩니다.
 - 실제 AI 모드: 기존 Node 서버와 공용 계정 인증이 이미 설정된 환경에서 `flutter run -d chrome --dart-define=USE_SERVER=true`로 실행합니다. 이때 `HttpAiGateway`가 기존 서버의 `/api/chat` 경로를 호출합니다.
 
-회원·SQLite·관리자·메일·장소 검색 로직은 그대로 유지했습니다. 서버에서 AI 제공업체 요청부만 OpenRouter Chat Completions API로 전환했습니다. 서버는 `OPENROUTER_API_KEY`와 `OPENROUTER_MODEL`을 사용하며 기본 모델은 `baidu/ernie-5.5-flash-preview:free`입니다. API 키는 서버 `.env`에만 저장합니다. 보안상 API 키를 앱 바이너리/Flutter 소스에 직접 포함하면 안 됩니다.
+회원·SQLite·관리자·메일·장소 검색 로직은 그대로 유지했습니다. 서버에서 AI 제공업체 요청부만 OpenRouter Chat Completions API로 전환했습니다. 서버는 `OPENROUTER_API_KEY`와 `OPENROUTER_MODEL`을 사용하며 기본 모델은 `deepseek/deepseek-v4.1-flash`입니다. API 키는 서버 `.env`에만 저장합니다. 보안상 API 키를 앱 바이너리/Flutter 소스에 직접 포함하면 안 됩니다.
 
 ## 날씨 데이터 안내
 - Open-Meteo API의 시간별 예보 7일을 가져옵니다.

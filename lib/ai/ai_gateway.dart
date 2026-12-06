@@ -18,8 +18,13 @@ class AiFailure implements Exception {
   final String message;
 }
 
+enum AiRequestPurpose { general, mateMatch }
+
 abstract interface class AiGateway {
-  Future<String> answer(List<AiTurn> history);
+  Future<String> answer(
+    List<AiTurn> history, {
+    AiRequestPurpose purpose = AiRequestPurpose.general,
+  });
   void close();
 }
 
@@ -38,7 +43,10 @@ class HttpAiGateway implements AiGateway {
   final Uri baseUrl;
   final Duration timeout;
   @override
-  Future<String> answer(List<AiTurn> history) async {
+  Future<String> answer(
+    List<AiTurn> history, {
+    AiRequestPurpose purpose = AiRequestPurpose.general,
+  }) async {
     try {
       final response = await _client
           .post(
@@ -50,6 +58,7 @@ class HttpAiGateway implements AiGateway {
             },
             body: jsonEncode({
               'messages': history.map((m) => m.toJson()).toList(),
+              if (purpose == AiRequestPurpose.mateMatch) 'purpose': 'mate-match',
             }),
           )
           .timeout(timeout);
@@ -59,6 +68,7 @@ class HttpAiGateway implements AiGateway {
           503 => 'AI 서버의 OpenRouter API 키 설정이 필요해요. 서버 설정 후 다시 시도해주세요.',
           402 => 'OpenRouter 크레딧 또는 모델 접근 설정을 확인해주세요.',
           429 => '요청이 많거나 API 사용 한도에 도달했어요. 잠시 후 다시 시도해주세요.',
+          502 => 'AI 모델 응답을 처리하지 못했어요. 서버 로그의 [OpenRouter] 오류 내용을 확인해주세요.',
           504 => 'AI 응답 시간이 초과됐어요. 다시 시도해주세요.',
           400 || 413 => '질문이 너무 길거나 대화 형식이 올바르지 않아요. 질문을 줄여주세요.',
           _ => 'AI 서버에서 답변을 받지 못했어요. 잠시 후 다시 시도해주세요.',
