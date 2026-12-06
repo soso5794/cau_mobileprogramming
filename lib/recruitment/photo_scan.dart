@@ -166,7 +166,7 @@ class PhotoRecruitmentScanner {
     final reply = await _client.complete(
       // The free auto router automatically chooses a model that can see images.
       model: settings.model,
-      maxTokens: 500,
+      maxTokens: 1500,
       temperature: 0.1,
       messages: [
         {

@@ -108,6 +108,27 @@ void main() {
       },
     );
 
+    test('retries once when a thinking model returns no text', () async {
+      final bodies = <Map<String, dynamic>>[];
+      final client = OpenRouterClient(
+        apiKey: 'k',
+        client: MockClient((r) async {
+          bodies.add(jsonDecode(r.body) as Map<String, dynamic>);
+          return bodies.length == 1 ? _ok('') : _ok('Second try worked');
+        }),
+      );
+      final reply = await client.complete(
+        model: 'inclusionai/ling-3.0-flash-vl:free',
+        messages: const [],
+        maxTokens: 100,
+      );
+      expect(reply.text, 'Second try worked');
+      expect(bodies.length, 2);
+      expect(bodies.last['model'], 'openrouter/free');
+      expect(bodies.last['max_tokens'], 200);
+      expect(bodies.first['reasoning'], {'effort': 'none', 'exclude': true});
+    });
+
     test(
       'maps rate limits, offline errors and a missing key to messages',
       () async {

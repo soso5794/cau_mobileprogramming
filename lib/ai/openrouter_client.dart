@@ -55,11 +55,29 @@ class OpenRouterClient {
   Future<OpenRouterReply> complete({
     required String model,
     required List<Map<String, dynamic>> messages,
-    int maxTokens = 800,
+    int maxTokens = 1500,
     double temperature = 0.5,
   }) async {
     try {
-      return await _send(model, messages, maxTokens, temperature);
+      try {
+        return await _send(model, messages, maxTokens, temperature);
+      } on _EmptyAnswer {
+        // Some free "thinking" models spend the whole budget on hidden
+        // reasoning and return no text. Retry once via the free router
+        // (which may pick another model) with a bigger budget.
+        try {
+          return await _send(
+            defaultAiModel,
+            messages,
+            maxTokens * 2,
+            temperature,
+          );
+        } on _EmptyAnswer {
+          throw const AiFailure(
+            'The AI sent an empty answer. Please try again.',
+          );
+        }
+      }
     } on _ModelUnavailable {
       if (model == defaultAiModel) {
         throw const AiFailure(
@@ -104,6 +122,9 @@ class OpenRouterClient {
               'messages': messages,
               'max_tokens': maxTokens,
               'temperature': temperature,
+              // Ask reasoning models to answer directly so hidden reasoning
+              // cannot use up the token budget (models without it ignore this).
+              'reasoning': {'effort': 'none', 'exclude': true},
             }),
           )
           .timeout(timeout);
@@ -150,9 +171,7 @@ class OpenRouterClient {
         );
       }
       final text = _replyText(data);
-      if (text.isEmpty) {
-        throw const AiFailure('The AI sent an empty answer. Please try again.');
-      }
+      if (text.isEmpty) throw const _EmptyAnswer();
       final used = data['model'];
       return OpenRouterReply(
         text,
@@ -161,6 +180,8 @@ class OpenRouterClient {
     } on AiFailure {
       rethrow;
     } on _ModelUnavailable {
+      rethrow;
+    } on _EmptyAnswer {
       rethrow;
     } catch (_) {
       throw const AiFailure('Could not read the AI answer. Please try again.');
@@ -190,6 +211,10 @@ class OpenRouterClient {
 
 class _ModelUnavailable implements Exception {
   const _ModelUnavailable();
+}
+
+class _EmptyAnswer implements Exception {
+  const _EmptyAnswer();
 }
 
 /// Pulls the first JSON object out of a model answer

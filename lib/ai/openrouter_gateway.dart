@@ -80,7 +80,7 @@ class OpenRouterAiGateway implements AiGateway {
     try {
       reply = await client.complete(
         model: s.model,
-        maxTokens: s.length == AiAnswerLength.short ? 400 : 900,
+        maxTokens: s.length == AiAnswerLength.short ? 1200 : 2000,
         temperature: 0.6,
         messages: [
           {

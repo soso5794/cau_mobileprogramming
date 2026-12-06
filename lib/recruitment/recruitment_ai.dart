@@ -98,7 +98,7 @@ class RecruitmentAi {
     try {
       final reply = await ai.complete(
         model: s.model,
-        maxTokens: 700,
+        maxTokens: 1500,
         temperature: 0.4,
         messages: [
           {
