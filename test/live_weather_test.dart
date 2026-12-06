@@ -142,7 +142,7 @@ void main() {
 
     await tester.enterText(query, '서');
     await tester.pumpAndSettle();
-    expect(find.text('지역명을 2~80자로 입력해주세요.'), findsNothing);
+    expect(find.text('지역명을 2자 이상 입력해주세요'), findsNothing);
     expect(seoul, findsNothing);
     await tester.enterText(query, '서울');
     await tester.runAsync(() => Future<void>.delayed(Duration.zero));
@@ -160,7 +160,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(dongjak, findsNothing);
     expect(find.text('검색 결과가 없어요. 시·구·동 이름을 확인해주세요.'), findsNothing);
-    expect(find.text('지역명을 2~80자로 입력해주세요.'), findsNothing);
+    expect(find.text('지역명을 2자 이상 입력해주세요'), findsNothing);
 
     await tester.enterText(query, '흑석동');
     await tester.runAsync(() => Future<void>.delayed(Duration.zero));
@@ -518,7 +518,7 @@ void main() {
     service.succeed(0);
     await tester.pumpAndSettle();
     await searchRegion(tester, ' ');
-    expect(find.text('지역명을 2~80자로 입력해주세요.'), findsOneWidget);
+    expect(find.text('지역명을 2자 이상 입력해주세요'), findsOneWidget);
     await searchRegion(tester, '없는지역이름');
     await tester.scrollUntilVisible(
       find.text('검색 결과가 없어요. 시·구·동 이름을 확인해주세요.'),

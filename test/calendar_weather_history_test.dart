@@ -278,7 +278,7 @@ void main() {
       expect(find.text('이 시간의 날씨 자료가 없어요'), findsOneWidget);
       expect(find.byKey(const Key('calendar-weather-score')), findsNothing);
       expect(find.byKey(const Key('calendar-weather-current')), findsNothing);
-      await tap(tester, find.text('시간별 날씨와 지수 근거'));
+      await tester.pumpAndSettle();
       expect(find.byKey(const Key('calendar-weather-hour-18')), findsNothing);
       await tap(tester, find.byKey(const Key('calendar-weather-hour-19')));
       expect(
@@ -288,6 +288,7 @@ void main() {
         contains('24.0°C'),
       );
       expect(find.byKey(const Key('calendar-weather-score')), findsOneWidget);
+      await tap(tester, find.text('운동지수 근거와 상세 정보'));
       expect(find.text('습도 50% · 시간당 강수 2.0mm'), findsOneWidget);
       date = _day.subtract(const Duration(days: 93));
       await show();
@@ -296,6 +297,131 @@ void main() {
         find.byKey(const Key('calendar-weather-temperature')),
         findsNothing,
       );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'hour cards scroll horizontally, update detail without fetching and reveal selection on date changes',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+      var requests = 0;
+      final controller = CalendarWeatherController(
+        now: () => _day,
+        locationService: _Location(),
+        loadForecast: (p, {required refresh}) async {
+          requests++;
+          return _history(p);
+        },
+      );
+      addTearDown(controller.dispose);
+      await controller.selectPlace(_place);
+      var date = _day;
+      Future<void> show() async {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: ListenableBuilder(
+                  listenable: controller,
+                  builder: (_, child) =>
+                      CalendarWeatherPanel(controller: controller, date: date),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+      }
+
+      final strip = find.byKey(const Key('calendar-weather-hours'));
+      Finder card(int hour) => find.byKey(Key('calendar-weather-hour-$hour'));
+      void expectVisible(int hour) {
+        final bounds = tester.getRect(strip);
+        final target = tester.getRect(card(hour));
+        expect(target.left, greaterThanOrEqualTo(bounds.left));
+        expect(target.right, lessThanOrEqualTo(bounds.right));
+      }
+
+      await show();
+      await tester.ensureVisible(strip);
+      await tester.pumpAndSettle();
+      expectVisible(18);
+      expect(find.text('습도 50% · 시간당 강수 0.0mm'), findsNothing);
+      expect(
+        find.descendant(of: card(19), matching: find.text('강수 80%')),
+        findsOneWidget,
+      );
+      final oldScore = tester
+          .widget<Text>(find.byKey(const Key('calendar-weather-score')))
+          .data;
+      final vertical = tester
+          .state<ScrollableState>(find.byType(Scrollable).first)
+          .position;
+      final before = vertical.pixels;
+      await tester.tap(card(19));
+      await tester.pumpAndSettle();
+      expect(controller.hour, 19);
+      expect(
+        vertical.pixels,
+        before,
+        reason: 'Selecting an hour must not move the page.',
+      );
+      expect(
+        tester
+            .widget<Text>(find.byKey(const Key('calendar-weather-temperature')))
+            .data,
+        contains('24.0°C'),
+      );
+      expect(
+        tester
+            .widget<Text>(find.byKey(const Key('calendar-weather-score')))
+            .data,
+        isNot(oldScore),
+      );
+      expect(
+        find.byWidgetPredicate(
+          (w) =>
+              w is Semantics &&
+              w.properties.selected == true &&
+              (w.properties.label?.startsWith('19:00') ?? false),
+        ),
+        findsOneWidget,
+      );
+
+      // Browse away without selecting, then switch dates: return to hour 19.
+      await tester.drag(strip, const Offset(900, 0));
+      await tester.pumpAndSettle();
+      expect(
+        tester.getRect(card(19)).left,
+        greaterThan(tester.getRect(strip).right),
+      );
+      date = _day.add(const Duration(days: 1));
+      await show();
+      expect(controller.hour, 19);
+      expectVisible(19);
+
+      // The start and end of the day remain reachable using horizontal swipes.
+      await tester.drag(strip, const Offset(-4000, 0));
+      await tester.pumpAndSettle();
+      await tester.tap(card(23));
+      await tester.pumpAndSettle();
+      expect(controller.hour, 23);
+      await tester.drag(strip, const Offset(4000, 0));
+      await tester.pumpAndSettle();
+      await tester.tap(card(0));
+      await tester.pumpAndSettle();
+      expect(controller.hour, 0);
+      expect(requests, 1);
+      date = _day.add(const Duration(days: 7));
+      await show();
+      expect(find.text('아직 예보가 없어요'), findsOneWidget);
+      expect(strip, findsNothing);
       expect(tester.takeException(), isNull);
     },
   );
@@ -335,8 +461,31 @@ void main() {
         find.byKey(const Key('calendar-weather-time')),
       );
       expect(tester.takeException(), isNull);
+      final strip = find.byKey(const Key('calendar-weather-hours'));
+      await tester.ensureVisible(strip);
+      await tester.pumpAndSettle();
+      final card = find.byKey(const Key('calendar-weather-hour-18'));
+      final portraitBounds = tester.getRect(strip);
+      expect(
+        tester.getRect(card).left,
+        greaterThanOrEqualTo(portraitBounds.left),
+      );
+      expect(
+        tester.getRect(card).right,
+        lessThanOrEqualTo(portraitBounds.right),
+      );
+      expect(tester.getSize(card).height, greaterThan(160));
       tester.view.physicalSize = const Size(844, 320);
       await tester.pumpAndSettle();
+      final landscapeBounds = tester.getRect(strip);
+      expect(
+        tester.getRect(card).left,
+        greaterThanOrEqualTo(landscapeBounds.left),
+      );
+      expect(
+        tester.getRect(card).right,
+        lessThanOrEqualTo(landscapeBounds.right),
+      );
       expect(tester.takeException(), isNull);
     },
   );

@@ -46,7 +46,10 @@ class WeatherRegionSearch {
 
   Future<List<WeatherPlace>> search(String query) async {
     final q = _normalize(query.trim());
-    if (q.length < 2 || query.trim().length > 80) {
+    if (q.length < 2) {
+      throw const FormatException('지역명을 2자 이상 입력해주세요');
+    }
+    if (query.trim().length > 80) {
       throw const FormatException('지역명을 2~80자로 입력해주세요.');
     }
     final regions = await (_regions ??= _load());

@@ -144,17 +144,6 @@ class _WorkoutCalendarState extends State<WorkoutCalendar>
             '내 운동 캘린더',
             style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
           ),
-          Text(
-            vm.sharedMode
-                ? (p.isDemo
-                      ? '개인·모집 일정 · DEMO 서버 작업 공간'
-                      : '개인·모집 일정 · 공용 서버에 저장')
-                : '개인·모집 일정 · 이 기기에 저장',
-          ),
-          const Text(
-            '대회·약속·러닝 연결 기록은 이 기기에 저장됩니다.',
-            style: TextStyle(fontSize: 12),
-          ),
           Wrap(
             children: [
               TextButton(
