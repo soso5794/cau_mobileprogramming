@@ -101,7 +101,7 @@ class PhotoHeroBanner extends StatelessWidget {
           Positioned.fill(child: SportPhoto(sport: sport, iconSize: 72)),
           const Positioned.fill(child: PhotoShade(strength: 0.8)),
           ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 230),
+            constraints: const BoxConstraints(minHeight: 246),
             child: Padding(
               padding: const EdgeInsets.fromLTRB(22, 26, 22, 22),
               child: Column(
@@ -217,12 +217,18 @@ class SportPhotoTile extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     return Semantics(
       button: true,
-      label: '${sportDisplayName(sport)} 커뮤니티 · $caption',
+      label: '${sportDisplayName(sport)} · $caption',
       child: AspectRatio(
         aspectRatio: aspectRatio,
         child: Material(
           clipBehavior: Clip.antiAlias,
-          borderRadius: BorderRadius.circular(16),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+            side: BorderSide(
+              color: highlighted ? scheme.primary : Colors.transparent,
+              width: highlighted ? 2 : 0,
+            ),
+          ),
           child: InkWell(
             onTap: onTap,
             child: Stack(
@@ -328,8 +334,8 @@ class PhotoListCard extends StatelessWidget {
       elevation: 0,
       color: scheme.surfaceContainerLow,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.6)),
+        borderRadius: BorderRadius.circular(20),
+        side: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.65)),
       ),
       child: InkWell(
         key: inkKey,
@@ -339,7 +345,7 @@ class PhotoListCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               SizedBox(
-                width: 96,
+                width: 108,
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(minHeight: 118),
                   child: SportPhoto(sport: sport, iconSize: 32),
@@ -432,8 +438,9 @@ class _InfoChip extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     return DecoratedBox(
       decoration: BoxDecoration(
-        border: Border.all(color: scheme.outlineVariant),
-        borderRadius: BorderRadius.circular(6),
+        color: scheme.surfaceContainerLow,
+        border: Border.all(color: scheme.outlineVariant.withAlpha(170)),
+        borderRadius: BorderRadius.circular(9),
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
@@ -486,9 +493,9 @@ class PhotoSectionHeading extends StatelessWidget {
                 Text(
                   overline,
                   style: TextStyle(
-                    fontSize: 11,
-                    letterSpacing: 1.2,
-                    fontWeight: FontWeight.w700,
+                    fontSize: 10,
+                    letterSpacing: 1.0,
+                    fontWeight: FontWeight.w800,
                     color: scheme.onSurfaceVariant,
                   ),
                 ),
@@ -497,7 +504,10 @@ class PhotoSectionHeading extends StatelessWidget {
                   title,
                   style: Theme.of(
                     context,
-                  ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900),
+                  ).textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: -0.45,
+                  ),
                 ),
               ],
             ),
@@ -529,7 +539,11 @@ class InkBand extends StatelessWidget {
   @override
   Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
-      color: photoInk,
+      gradient: const LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [photoInk, Color(0xFF203D66)],
+      ),
       borderRadius: BorderRadius.circular(22),
     ),
     child: Padding(

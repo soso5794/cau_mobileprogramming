@@ -99,6 +99,7 @@ class _ProfileTabsState extends State<_ProfileTabs>
     final vm = context.watch<AppState>().members;
     final p = vm.profile;
     if (p == null) return const SizedBox.shrink();
+
     final scheme = Theme.of(context).colorScheme;
     final scale = MediaQuery.textScalerOf(context);
     final tabHeight = 48.0 + (scale.scale(18) - 18).clamp(0, double.infinity);
@@ -198,7 +199,7 @@ class _ProfileTabsState extends State<_ProfileTabs>
         key: const PageStorageKey('profile-calendar-scroll'),
         controller: _calendarScroll,
         primary: false,
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+        padding: const EdgeInsets.fromLTRB(18, 12, 18, 36),
         children: [
           WorkoutCalendar(
             key: ValueKey('calendar-${p.id}'),
@@ -317,7 +318,7 @@ class _ProfileTabsState extends State<_ProfileTabs>
           key: const PageStorageKey('profile-info-scroll'),
           controller: _infoScroll,
           primary: false,
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+          padding: const EdgeInsets.fromLTRB(18, 12, 18, 36),
           children: [
             _header(context, p, vm.isOperator, scheme),
             if (vm.sharedMode && !p.isDemo && !vm.isOperator)
@@ -353,7 +354,7 @@ class _ProfileTabsState extends State<_ProfileTabs>
                 ),
               ),
             const SizedBox(height: 12),
-            _stats(context, p, scheme),
+            _stats(context, scheme),
             const SizedBox(height: 14),
             _tierCard(context, p, scheme),
             const SizedBox(height: 24),
@@ -447,9 +448,9 @@ class _ProfileTabsState extends State<_ProfileTabs>
         children: [
           // 대표 종목 사진 띠 (관심 종목이 없으면 러닝 사진)
           ClipRRect(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(16),
             child: SizedBox(
-              height: 76,
+              height: 88,
               child: Stack(
                 fit: StackFit.expand,
                 children: [
@@ -503,7 +504,7 @@ class _ProfileTabsState extends State<_ProfileTabs>
                     Text(
                       p.nickname,
                       style: Theme.of(context).textTheme.headlineSmall
-                          ?.copyWith(fontWeight: FontWeight.bold),
+                          ?.copyWith(fontWeight: FontWeight.w900, letterSpacing: -0.5),
                     ),
                     const SizedBox(height: 2),
                     Text(
@@ -549,50 +550,83 @@ class _ProfileTabsState extends State<_ProfileTabs>
   }
 
   // ───────────── 참여 / 완료 ─────────────
-  Widget _stats(BuildContext context, MemberProfile p, ColorScheme scheme) {
-    final joined = context.watch<AppState>().calendarEvents.length;
-    final done = context
-        .watch<AppState>()
-        .calendarEvents
-        .where((e) => e.completed)
-        .length;
-    Widget cell(String label, int n) => Expanded(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 12),
+  Widget _stats(BuildContext context, ColorScheme scheme) {
+    final events = context.watch<AppState>().calendarEvents;
+    final joined = events.length;
+    final done = events.where((e) => e.completed).length;
+
+    Widget metric({
+      required IconData icon,
+      required String label,
+      required int value,
+      required Color tint,
+    }) => Expanded(
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+        decoration: BoxDecoration(
+          color: tint.withAlpha(14),
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: tint.withAlpha(42)),
+        ),
         child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Flexible(child: Text(label, style: const TextStyle(fontSize: 13))),
-            const SizedBox(width: 8),
-            Flexible(
-              child: Text(
-                '$n회',
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w800,
-                  color: scheme.primary,
-                ),
+            Container(
+              width: 42,
+              height: 42,
+              decoration: BoxDecoration(
+                color: tint.withAlpha(24),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Icon(icon, color: tint, size: 22),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: scheme.onSurfaceVariant,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    '$value회',
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                      color: scheme.onSurface,
+                      fontSize: 22,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
         ),
       ),
     );
-    return Container(
-      decoration: BoxDecoration(
-        border: Border.all(color: scheme.outlineVariant),
-        borderRadius: BorderRadius.circular(14),
-        color: Theme.of(context).brightness == Brightness.dark
-            ? scheme.surfaceContainerHigh
-            : Colors.white,
-      ),
-      child: Row(
-        children: [
-          cell('참여', joined),
-          Container(width: 1, height: 24, color: scheme.outlineVariant),
-          cell('완료', done),
-        ],
-      ),
+
+    return Row(
+      children: [
+        metric(
+          icon: Icons.event_available_rounded,
+          label: '참여한 일정',
+          value: joined,
+          tint: scheme.primary,
+        ),
+        const SizedBox(width: 10),
+        metric(
+          icon: Icons.check_circle_rounded,
+          label: '완료한 운동',
+          value: done,
+          tint: const Color(0xFF16A36A),
+        ),
+      ],
     );
   }
 
@@ -829,10 +863,12 @@ class _ProfileTabsState extends State<_ProfileTabs>
               Expanded(
                 child: Padding(
                   padding: EdgeInsets.only(right: s == p.sports.last ? 0 : 8),
-                  child: _SportToggle(
+                  child: SportPhotoTile(
                     key: Key('sport-toggle-$s'),
                     sport: s,
-                    selected: s == sport,
+                    caption: s == sport ? '선택한 운동' : '내 운동',
+                    highlighted: s == sport,
+                    aspectRatio: 1.35,
                     onTap: () => setState(() => _selectedSport = s),
                   ),
                 ),
@@ -848,9 +884,10 @@ class _ProfileTabsState extends State<_ProfileTabs>
                     onTap: () => _addSport(p),
                     child: Container(
                       width: 46,
-                      height: 46,
+                      height: 64,
                       decoration: BoxDecoration(
-                        border: Border.all(color: scheme.primary),
+                        color: scheme.surfaceContainerHighest,
+                        border: Border.all(color: scheme.outlineVariant),
                         borderRadius: BorderRadius.circular(14),
                       ),
                       child: Icon(Icons.add, color: scheme.primary),
@@ -1090,62 +1127,6 @@ class _SportPill extends StatelessWidget {
       ],
     ),
   );
-}
-
-class _SportToggle extends StatelessWidget {
-  const _SportToggle({
-    super.key,
-    required this.sport,
-    required this.selected,
-    required this.onTap,
-  });
-  final String sport;
-  final bool selected;
-  final VoidCallback onTap;
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: sport,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(14),
-        onTap: onTap,
-        child: Container(
-          height: 46,
-          decoration: BoxDecoration(
-            color: selected ? scheme.primary : null,
-            border: Border.all(
-              color: selected ? scheme.primary : scheme.outlineVariant,
-            ),
-            borderRadius: BorderRadius.circular(14),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                sportIcon(sport),
-                size: 18,
-                color: selected ? scheme.onPrimary : sportColor(sport),
-              ),
-              const SizedBox(width: 6),
-              Flexible(
-                child: Text(
-                  sport,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    color: selected ? scheme.onPrimary : null,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
 }
 
 class _InfoRow extends StatelessWidget {

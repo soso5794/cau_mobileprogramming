@@ -77,6 +77,7 @@ class _HomeShellState extends State<HomeShell> {
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: index,
+        animationDuration: const Duration(milliseconds: 220),
         onDestinationSelected: (i) {
           navigationShell.goBranch(
             i,
@@ -130,7 +131,7 @@ class HomeAppBar extends StatelessWidget implements PreferredSizeWidget {
 
   @override
   Size get preferredSize =>
-      Size.fromHeight(kToolbarHeight + (bottom?.preferredSize.height ?? 0));
+      Size.fromHeight(62.0 + (bottom?.preferredSize.height ?? 0));
 
   @override
   Widget build(BuildContext context) {
@@ -144,10 +145,14 @@ class HomeAppBar extends StatelessWidget implements PreferredSizeWidget {
             _HomeShellState._titles[index],
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontWeight: FontWeight.w900),
+            style: const TextStyle(
+              fontWeight: FontWeight.w900,
+              letterSpacing: -0.45,
+            ),
           ),
       centerTitle: false,
-      backgroundColor: Colors.transparent,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      surfaceTintColor: Colors.transparent,
       scrolledUnderElevation: 0,
       bottom: bottom,
       actions: [

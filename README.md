@@ -408,7 +408,7 @@ flutter run -d chrome --dart-define=USE_SERVER=true
 | 리소스 | 출처 · 라이선스 | 비고 |
 |---|---|---|
 | 글꼴 `assets/fonts/AssistSans-*.otf` | [Pretendard 1.3.9](https://github.com/orioncactus/pretendard) © 2021 Kil Hyung-jin · SIL Open Font License 1.1 | 한글 2,350자 + 영문·기호만 남긴 축소본이라 OFL 예약 이름 규정에 따라 이름을 바꿨습니다. 전문: `assets/fonts/Pretendard-OFL.txt`, 설명: `assets/fonts/NOTICE.md` |
-| 종목 사진 `assets/sports/*.jpg` | 팀원이 추가한 사진 (재민, `d37e864`) | 앱 화면 배경으로만 사용하며 다른 서비스의 로고·화면 이미지는 쓰지 않습니다 |
+| 종목 사진 `assets/sports/*.jpg` | 팀원이 추가한 사진 (재민, `d37e864`) | 홈 배너·종목 선택 카드·캘린더 및 운동 기록 썸네일에 사용하며 다른 서비스의 로고·화면 이미지는 쓰지 않습니다 |
 | 지도 타일 · 장소 | © OpenStreetMap contributors (ODbL) | 화면 오른쪽 아래 출처 표시 |
 | 공공 체육시설 | 공공데이터포털 「전국공공시설개방정보표준데이터」 | `tool/data/seoul_public_sports.json` |
 | 날씨 | [Open-Meteo](https://open-meteo.com/) (CC BY 4.0) | API 키 불필요 |
