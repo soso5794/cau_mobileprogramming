@@ -31,7 +31,7 @@ class RecruitmentCard extends StatelessWidget {
             // ── 사진 + 사진 위 글씨 ──
             Stack(
               children: [
-                Positioned.fill(child: SportPhoto(sport: post.sport)),
+                Positioned.fill(child: SportPhoto(sport: post.sport, variant: SportPhotoVariant.recruitment)),
                 const Positioned.fill(child: PhotoShade(strength: 0.78)),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
@@ -65,7 +65,7 @@ class RecruitmentCard extends StatelessWidget {
                             color: Colors.white,
                             fontSize: 19,
                             height: 1.25,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
                         const SizedBox(height: 4),
@@ -85,7 +85,7 @@ class RecruitmentCard extends StatelessWidget {
                                 style: const TextStyle(
                                   color: Colors.white70,
                                   fontSize: 13,
-                                  fontWeight: FontWeight.w600,
+                                  fontWeight: FontWeight.w500,
                                 ),
                               ),
                             ),
@@ -116,7 +116,7 @@ class RecruitmentCard extends StatelessWidget {
                           post.time,
                           style: const TextStyle(
                             fontSize: 14,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
                       ),
@@ -145,7 +145,7 @@ class RecruitmentCard extends StatelessWidget {
                         open ? '참가하기' : '자세히',
                         style: TextStyle(
                           color: scheme.primary,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                       Icon(
@@ -195,7 +195,7 @@ class _GlassTag extends StatelessWidget {
               style: const TextStyle(
                 color: Colors.white,
                 fontSize: 12,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ),
@@ -240,7 +240,7 @@ class _PlainTag extends StatelessWidget {
                 text,
                 style: TextStyle(
                   fontSize: 12,
-                  fontWeight: strong ? FontWeight.w800 : FontWeight.w600,
+                  fontWeight: strong ? FontWeight.w600 : FontWeight.w500,
                   color: strong ? scheme.onPrimaryContainer : scheme.onSurface,
                 ),
               ),
@@ -428,7 +428,7 @@ class _DetailPhotoHeader extends StatelessWidget {
       borderRadius: BorderRadius.circular(20),
       child: Stack(
         children: [
-          Positioned.fill(child: SportPhoto(sport: post.sport, iconSize: 64)),
+          Positioned.fill(child: SportPhoto(sport: post.sport, iconSize: 64, variant: SportPhotoVariant.recruitment)),
           const Positioned.fill(child: PhotoShade(strength: 0.82)),
           ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 200),
@@ -450,7 +450,7 @@ class _DetailPhotoHeader extends StatelessWidget {
                       _GlassTag(
                         text: open ? '모집중' : '마감',
                         color: open
-                            ? const Color(0xFF2F6BFF).withValues(alpha: 0.9)
+                            ? Theme.of(context).colorScheme.primary.withValues(alpha: 0.9)
                             : Colors.black45,
                       ),
                     ],
@@ -464,7 +464,7 @@ class _DetailPhotoHeader extends StatelessWidget {
                       color: Colors.white,
                       fontSize: 24,
                       height: 1.2,
-                      fontWeight: FontWeight.w900,
+                      fontWeight: FontWeight.w600,
                       letterSpacing: -0.3,
                     ),
                   ),
@@ -481,7 +481,7 @@ class _DetailPhotoHeader extends StatelessWidget {
                           style: const TextStyle(
                             color: Colors.white70,
                             fontSize: 13,
-                            fontWeight: FontWeight.w600,
+                            fontWeight: FontWeight.w500,
                           ),
                         ),
                       ),
@@ -530,7 +530,7 @@ class _DetailInfoCard extends StatelessWidget {
                         label,
                         style: TextStyle(
                           color: scheme.onSurfaceVariant,
-                          fontWeight: FontWeight.w600,
+                          fontWeight: FontWeight.w500,
                         ),
                       ),
                     ),
@@ -539,7 +539,7 @@ class _DetailInfoCard extends StatelessWidget {
                         value,
                         style: TextStyle(
                           color: scheme.onSurface,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ),
@@ -577,7 +577,7 @@ class _DetailHeading extends StatelessWidget {
           text,
           style: Theme.of(
             context,
-          ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+          ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
         ),
       ],
     );

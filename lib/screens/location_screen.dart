@@ -61,7 +61,7 @@ class _LocationScreenState extends State<LocationScreen> {
             const SizedBox(width: 8),
             Text(
               '$sport 위치',
-              style: const TextStyle(fontWeight: FontWeight.bold),
+              style: const TextStyle(fontWeight: FontWeight.w600),
             ),
           ],
         ),
@@ -75,7 +75,7 @@ class _LocationScreenState extends State<LocationScreen> {
               Text(vm.error!, style: TextStyle(color: scheme.error)),
             Text(
               '자주 가는 $sport 위치를\n입력해주세요.',
-              style: text.headlineSmall?.copyWith(fontWeight: FontWeight.bold),
+              style: text.headlineSmall?.copyWith(fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: 6),
             Text(
@@ -160,14 +160,14 @@ class _LocationScreenState extends State<LocationScreen> {
                                 child: Text(
                                   '${i + 1}',
                                   style: const TextStyle(
-                                    fontWeight: FontWeight.bold,
+                                    fontWeight: FontWeight.w600,
                                   ),
                                 ),
                               ),
                               title: Text(
                                 loc,
                                 style: const TextStyle(
-                                  fontWeight: FontWeight.w600,
+                                  fontWeight: FontWeight.w500,
                                 ),
                               ),
                               subtitle: const Text('눌러서 운동 분석 보기'),

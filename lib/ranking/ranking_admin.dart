@@ -1,3 +1,4 @@
+import '../models/sport_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../admin/admin_gateway.dart';
@@ -53,7 +54,7 @@ class _SportRankingManagerState extends State<SportRankingManager> {
                       '종목별 성적 관리',
                       style: TextStyle(
                         fontSize: 20,
-                        fontWeight: FontWeight.bold,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
@@ -81,6 +82,10 @@ class _SportRankingManagerState extends State<SportRankingManager> {
                           key: Key('manage-sport-${value.name}'),
                           label: Text(value.label),
                           selected: sport == value,
+                    selectedColor: sportSelectionColor(value.label),
+                    labelStyle: sport == value && sportSelectionColor(value.label) != null
+                        ? TextStyle(color: sportSelectionForeground(sportSelectionColor(value.label)!)) : null,
+                    checkmarkColor: sportSelectionColor(value.label) == null ? null : sportSelectionForeground(sportSelectionColor(value.label)!),
                           onSelected: vm.busy
                               ? null
                               : (_) => setState(() {
@@ -131,7 +136,7 @@ class _SportRankingManagerState extends State<SportRankingManager> {
                             Text(
                               entry.name,
                               style: const TextStyle(
-                                fontWeight: FontWeight.bold,
+                                fontWeight: FontWeight.w600,
                               ),
                             ),
                             Text('${entry.valueLabel} · ${entry.detailLabel}'),

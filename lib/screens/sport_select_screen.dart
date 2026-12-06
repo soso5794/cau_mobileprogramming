@@ -1,7 +1,9 @@
+import '../theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import '../community/community_data.dart';
+import '../design/photo_cards.dart';
 import '../community/community_navigation.dart';
 import '../community/sport_photo_strip.dart';
 import '../features/mate_matching_screen.dart';
@@ -64,7 +66,7 @@ class _DiscoveryState extends State<_Discovery> {
   Widget _chip(String key, VoidCallback onTap) => InputChip(label: Text(_values.containsKey(key) ? '$key: ${_values[key]}' : key), selected: _values.containsKey(key), onPressed: onTap, onDeleted: _values.containsKey(key) ? () => setState(() => _values.remove(key)) : null, avatar: _values.containsKey(key) ? null : const Icon(Icons.expand_more, size: 16));
 
   Future<void> _create() async {
-    final sport = (_showMine ? null : _sport) ?? await showModalBottomSheet<String>(context: context, builder: (context) => SafeArea(child: Column(mainAxisSize: MainAxisSize.min, children: [const ListTile(title: Text('모집 종목 선택')), for (final s in RecruitmentMatcher.sports) ListTile(leading: Icon(sportIcon(s)), title: Text(s), onTap: () => Navigator.pop(context,s))])));
+    final sport = (_showMine ? null : _sport) ?? await showModalBottomSheet<String>(context: context, builder: (context) => SafeArea(child: Column(mainAxisSize: MainAxisSize.min, children: [const ListTile(title: Text('모집 종목 선택')), for (final s in RecruitmentMatcher.sports) ListTile(leading: Icon(sportIcon(s), color: sportColor(s)), title: Text(s), onTap: () => Navigator.pop(context,s))])));
     if (!mounted || sport == null) return;
     context.push(AppRoutes.recruitmentCreate(sport));
   }
@@ -83,7 +85,14 @@ class _DiscoveryState extends State<_Discovery> {
       padding: const EdgeInsets.all(12),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         ListTile(contentPadding: EdgeInsets.zero, key: Key('my-group-${p.id}'),
-          leading: Icon(sportIcon(p.sport)), title: Text(p.title),
+          leading: ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: SizedBox(
+              width: 56,
+              height: 56,
+              child: SportPhoto(sport: p.sport, variant: SportPhotoVariant.recruitment),
+            ),
+          ), title: Text(p.title),
           subtitle: Text('$status · ${p.peopleLabel}\n${p.time}\n${p.place}'),
           trailing: const Icon(Icons.chevron_right),
           onTap: () => context.push('/community/posts/${p.id}')),
@@ -116,11 +125,11 @@ class _DiscoveryState extends State<_Discovery> {
     final unmatched = vm.operations.mergeRequests.any((r) => r.requiredIds.contains(id) &&
         !r.postIds.any(visibleIds.contains) && !visibleIds.contains('merged-${r.id}'));
     return [
-      Text('내가 만든 모집글', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
+      Text('내가 만든 모집글', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
       if (own.isEmpty) const ListTile(title: Text('예정된 내 모집글이 없어요.')),
       for (final p in own) _myCard(p, own: true, now: now),
       const Divider(height: 24),
-      Text('내가 참여한 모집글', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
+      Text('내가 참여한 모집글', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
       const Text('참가 신청한 예정·진행 중 모임', style: TextStyle(fontSize: 12)),
       const SizedBox(height: 8),
       if (joined.isEmpty) const ListTile(title: Text('참가 신청한 예정 모임이 없어요.')),
@@ -144,15 +153,17 @@ class _DiscoveryState extends State<_Discovery> {
               Text(
                 title,
                 style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -0.3,
+                  fontWeight: FontWeight.w500,
+                  fontSize: 14,
+                  letterSpacing: -0.2,
                 ),
               ),
-              const SizedBox(height: 3),
+              const SizedBox(height: 2),
               Text(
                 subtitle,
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  fontSize: 11,
                 ),
               ),
             ],
@@ -183,17 +194,22 @@ class _DiscoveryState extends State<_Discovery> {
               );
               if (mounted && picked != null) setState(() => _date = picked);
             },
-            icon: const Icon(Icons.calendar_month_rounded, size: 17),
-            label: const Text('날짜 선택'),
+            style: TextButton.styleFrom(
+              minimumSize: const Size(0, 34),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            icon: const Icon(Icons.calendar_month_rounded, size: 15),
+            label: const Text('날짜 선택', style: TextStyle(fontSize: 12)),
           ),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 4),
         SizedBox(
-          height: 68,
+          height: 48,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             itemCount: days.length + 1,
-            separatorBuilder: (_, _) => const SizedBox(width: 7),
+            separatorBuilder: (_, _) => const SizedBox(width: 4),
             itemBuilder: (context, index) {
               final isAll = index == 0;
               final day = isAll ? null : days[index - 1];
@@ -201,7 +217,7 @@ class _DiscoveryState extends State<_Discovery> {
                   ? _date == null
                   : _date != null && RecruitmentMatcher.sameDay(day!, _date!);
               final dayColor = selected
-                  ? scheme.onPrimary
+                  ? (isAll ? scheme.onPrimary : scheme.onSurface)
                   : day?.weekday == DateTime.sunday
                       ? scheme.error
                       : day?.weekday == DateTime.saturday
@@ -217,15 +233,17 @@ class _DiscoveryState extends State<_Discovery> {
                   key: isAll
                       ? const Key('match-all-dates')
                       : Key('match-date-${day!.year}-${day.month}-${day.day}'),
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(9),
                   onTap: () => setState(() => _date = isAll || selected ? null : day),
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 160),
-                    width: isAll ? 62 : 60,
-                    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 8),
+                    width: 48,
+                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
                     decoration: BoxDecoration(
-                      color: selected ? scheme.primary : scheme.surfaceContainerLow,
-                      borderRadius: BorderRadius.circular(14),
+                      color: selected
+                          ? (isAll ? scheme.primary : AppTheme.selectionLime)
+                          : scheme.surfaceContainerLow,
+                      borderRadius: BorderRadius.circular(9),
                       border: Border.all(
                         color: selected
                             ? scheme.primary
@@ -252,8 +270,8 @@ class _DiscoveryState extends State<_Discovery> {
                           maxLines: 1,
                           style: TextStyle(
                             color: dayColor,
-                            fontSize: 14,
-                            fontWeight: FontWeight.w800,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w500,
                           ),
                         ),
                         const SizedBox(height: 2),
@@ -262,7 +280,7 @@ class _DiscoveryState extends State<_Discovery> {
                           style: TextStyle(
                             color: dayColor,
                             fontSize: 11,
-                            fontWeight: FontWeight.w600,
+                            fontWeight: FontWeight.w500,
                           ),
                         ),
                       ],
@@ -333,7 +351,7 @@ class _DiscoveryState extends State<_Discovery> {
                                 style: Theme.of(context)
                                     .textTheme
                                     .titleSmall
-                                    ?.copyWith(fontWeight: FontWeight.w800),
+                                    ?.copyWith(fontWeight: FontWeight.w600),
                               ),
                             ),
                             if (count > 0) ...[
@@ -352,7 +370,7 @@ class _DiscoveryState extends State<_Discovery> {
                                   style: TextStyle(
                                     color: scheme.onPrimary,
                                     fontSize: 11,
-                                    fontWeight: FontWeight.w800,
+                                    fontWeight: FontWeight.w600,
                                   ),
                                 ),
                               ),
@@ -462,18 +480,26 @@ class _DiscoveryState extends State<_Discovery> {
       floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
       floatingActionButton: _showMates
           ? null
-          : SizedBox(
-              width: 58,
-              height: 58,
-              child: FloatingActionButton(
-                key: const Key('recruitment-create'),
-                heroTag: null,
-                shape: const CircleBorder(),
-                backgroundColor: scheme.primary,
-                foregroundColor: scheme.onPrimary,
-                tooltip: '모집글 작성',
-                onPressed: _create,
-                child: const Icon(Icons.add_rounded, size: 27),
+          : Padding(
+              padding: EdgeInsets.only(
+                bottom: (MediaQuery.paddingOf(context).bottom -
+                        MediaQuery.viewPaddingOf(context).bottom)
+                    .clamp(0.0, double.infinity)
+                    .toDouble(),
+              ),
+              child: SizedBox(
+                width: 58,
+                height: 58,
+                child: FloatingActionButton(
+                  key: const Key('recruitment-create'),
+                  heroTag: null,
+                  shape: const CircleBorder(),
+                  backgroundColor: scheme.primary,
+                  foregroundColor: scheme.onPrimary,
+                  tooltip: '모집글 작성',
+                  onPressed: _create,
+                  child: const Icon(Icons.add_rounded, size: 27),
+                ),
               ),
             ),
       body: Align(
@@ -503,7 +529,9 @@ class _DiscoveryState extends State<_Discovery> {
                             key: PageStorageKey(
                               _showMine ? 'my-groups-list' : 'find-groups-list',
                             ),
-                            padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
+                            padding: EdgeInsets.fromLTRB(
+                              16, 8, 16, 100 + MediaQuery.paddingOf(context).bottom,
+                            ),
                             children: [
                               if (_showMine) ..._myGroups(app, now) else ...[
                                 _sectionHeading(
@@ -511,13 +539,20 @@ class _DiscoveryState extends State<_Discovery> {
                                   '함께 운동하고 싶은 종목을 선택해보세요.',
                                   action: TextButton(
                                     key: const Key('match-all-sports'),
+                                    style: TextButton.styleFrom(
+                                      disabledBackgroundColor: scheme.primary,
+                                      disabledForegroundColor: scheme.onPrimary,
+                                      minimumSize: const Size(0, 34),
+                                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                    ),
                                     onPressed: _sport == null
                                         ? null
                                         : () => _chooseSport(null),
-                                    child: const Text('전체 종목'),
+                                    child: const Text('전체 종목', style: TextStyle(fontSize: 12)),
                                   ),
                                 ),
-                                const SizedBox(height: 10),
+                                const SizedBox(height: 4),
                                 SportPhotoStrip(
                                   sports: RecruitmentMatcher.sports,
                                   selected: _sport,
@@ -527,9 +562,9 @@ class _DiscoveryState extends State<_Discovery> {
                                     _sport == sport ? null : sport,
                                   ),
                                 ),
-                                const SizedBox(height: 22),
+                                const SizedBox(height: 4),
                                 _dateSection(now, days, scheme),
-                                const SizedBox(height: 18),
+                                const SizedBox(height: 6),
                                 _filterPanel(
                                   options: options,
                                   app: app,
@@ -550,7 +585,7 @@ class _DiscoveryState extends State<_Discovery> {
                                                 .textTheme
                                                 .titleLarge
                                                 ?.copyWith(
-                                                  fontWeight: FontWeight.w900,
+                                                  fontWeight: FontWeight.w600,
                                                   letterSpacing: -0.4,
                                                 ),
                                           ),
@@ -582,7 +617,7 @@ class _DiscoveryState extends State<_Discovery> {
                                         '${results.length}개',
                                         style: TextStyle(
                                           color: scheme.onPrimaryContainer,
-                                          fontWeight: FontWeight.w800,
+                                          fontWeight: FontWeight.w600,
                                           fontSize: 12,
                                         ),
                                       ),
@@ -614,7 +649,7 @@ class _DiscoveryState extends State<_Discovery> {
                                               .textTheme
                                               .titleSmall
                                               ?.copyWith(
-                                                fontWeight: FontWeight.w800,
+                                                fontWeight: FontWeight.w600,
                                               ),
                                         ),
                                         const SizedBox(height: 4),
@@ -640,7 +675,7 @@ class _DiscoveryState extends State<_Discovery> {
                                         style: TextStyle(
                                           color: scheme.primary,
                                           fontSize: 12,
-                                          fontWeight: FontWeight.w700,
+                                          fontWeight: FontWeight.w600,
                                         ),
                                       ),
                                     ),

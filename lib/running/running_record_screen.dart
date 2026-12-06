@@ -134,7 +134,7 @@ class _ImportScreenState extends State<_ImportScreen> {
             children: [
               const Text(
                 '최근 30일의 러닝 기록',
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 20),
+                style: TextStyle(fontWeight: FontWeight.w600, fontSize: 20),
               ),
               const SizedBox(height: 8),
               const Text('기록을 선택하면 GPS 경로 접근을 요청해요. 경로가 없는 기록은 저장하지 않아요.'),

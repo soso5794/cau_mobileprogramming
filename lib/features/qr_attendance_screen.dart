@@ -107,7 +107,7 @@ class _IssueQrTabState extends State<_IssueQrTab> {
           'QR을 발급하는 것만으로는 경험치가 지급되지 않아요.',
           style: Theme.of(
             context,
-          ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+          ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
         ),
         const SizedBox(height: 6),
         Text(
@@ -175,7 +175,7 @@ class _IssueQrTabState extends State<_IssueQrTab> {
         ),
         const SizedBox(height: 16),
         if (previous.isNotEmpty) ...[
-          Text('발급한 운동 티켓', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
+          Text('발급한 운동 티켓', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
           for (final q in previous)
             Card(
               child: ListTile(
@@ -548,7 +548,7 @@ class _ScanQrTabState extends State<_ScanQrTab> {
             children: [
               Text(
                 '${session.sport} · ${session.teamName} vs ${session.opponentName}',
-                style: const TextStyle(fontWeight: FontWeight.w800),
+                style: const TextStyle(fontWeight: FontWeight.w600),
               ),
               const SizedBox(height: 8),
               Text('결과: ${session.resultLabel}'),
@@ -685,7 +685,7 @@ class _ScanQrTabState extends State<_ScanQrTab> {
                     color: _status!.contains('인증 완료')
                         ? scheme.primary
                         : scheme.error,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
                 TextButton.icon(
@@ -749,7 +749,7 @@ class _QrHistoryTab extends StatelessWidget {
             ),
             title: Text(
               '${session.sport} · ${session.teamName}',
-              style: const TextStyle(fontWeight: FontWeight.w800),
+              style: const TextStyle(fontWeight: FontWeight.w600),
             ),
             subtitle: Text(
               '${session.place}\n${session.resultLabel} · ${session.attendeeIds.length}명 출석 확인 · ${host && !session.attendeeIds.contains(session.hostId) ? '참가자 인증 대기' : 'XP 지급 조건 확인됨'}',

@@ -34,7 +34,7 @@ class RecruitmentMatcher {
     '포인트가드' || '슈팅가드' => '가드',
     '스몰포워드' || '파워포워드' => '포워드',
     '공격수' => 'FW', '미드필더' => 'MF', '수비수' => 'DF', '골키퍼' => 'GK',
-    '미정' || '없음' || null => '', _ => raw ?? '',
+    '미정' || '없음' || null => '', _ => raw,
   };
   static String? paceBand(String? raw) {
     if (raw == null) return null;

@@ -8,6 +8,7 @@ import '../members/member_models.dart';
 import '../models/app_state.dart';
 import '../models/sport_icons.dart';
 import '../routing/app_routes.dart';
+import '../theme/app_theme.dart';
 import '../weather/weather_forecast.dart';
 
 class PlannedWorkout {
@@ -116,7 +117,7 @@ class AiWorkoutPlanner {
             start: start,
             minutes: duration,
             place: place,
-            notes: '실제 7일 예보 · $hour:00 KST · 운동 환경지수 $suitability점',
+            notes: '실제 일주일간 예보 · $hour:00 KST · 운동 환경지수 $suitability점',
           );
           if (existing.any(event.overlaps)) continue;
           if (best == null || priority > bestPriority) {
@@ -191,6 +192,8 @@ class AiWorkoutPlannerCard extends StatefulWidget {
 
 class _AiWorkoutPlannerCardState extends State<AiWorkoutPlannerCard> {
   List<PlannedWorkout> _preview = const [];
+  final Set<String> _selectedPlanIds = <String>{};
+  String? _previewOwnerId;
   bool _saving = false;
   bool _generating = false;
   String? _message;
@@ -199,9 +202,12 @@ class _AiWorkoutPlannerCardState extends State<AiWorkoutPlannerCard> {
 
   Future<void> _generate(AppState app) async {
     final profile = app.members.profile;
-    if (profile == null || _generating) return;
+    if (profile == null || _generating || _saving) return;
     setState(() {
       _generating = true;
+      _preview = const [];
+      _selectedPlanIds.clear();
+      _previewOwnerId = null;
       _message = '실제 날씨 예보와 일정을 확인하고 있어요.';
       _aiSummary = null;
       _forecastFetchedAt = null;
@@ -292,41 +298,71 @@ class _AiWorkoutPlannerCardState extends State<AiWorkoutPlannerCard> {
     if (!mounted) return;
     setState(() {
       _generating = false;
-      _preview = plans;
-      _message = message;
-      _aiSummary = aiSummary;
-      _forecastFetchedAt = latestFetch;
+      _preview = app.members.profile?.id == profile.id ? plans : const [];
+      _previewOwnerId = profile.id;
+      _selectedPlanIds.clear();
+      _message = app.members.profile?.id == profile.id ? message : null;
+      _aiSummary = app.members.profile?.id == profile.id ? aiSummary : null;
+      _forecastFetchedAt = app.members.profile?.id == profile.id ? latestFetch : null;
     });
   }
 
   Future<void> _save(AppState app) async {
     final profile = app.members.profile;
-    if (profile == null || _preview.isEmpty || _saving) return;
+    if (profile == null || profile.id != _previewOwnerId ||
+        _saving || _generating) return;
+    final selected = _preview
+        .where((plan) => _selectedPlanIds.contains(plan.event.id))
+        .toList(growable: false);
+    if (selected.isEmpty) return;
     setState(() => _saving = true);
-    var saved = 0;
-    for (final plan in _preview) {
+    final savedIds = <String>{};
+    var skipped = 0;
+    for (final plan in selected) {
       final current = app.members.profile;
       if (current == null || current.id != profile.id) break;
-      if (current.events.any((event) => event.overlaps(plan.event))) continue;
+      // Recheck against the live calendar, including league/running entries.
+      if (app.calendarEvents.any((event) =>
+          event.id == plan.event.id || event.overlaps(plan.event))) {
+        skipped++;
+        continue;
+      }
       final ok = await app.members.saveEvent(plan.event, ownerId: profile.id);
       if (ok) {
-        saved++;
+        savedIds.add(plan.event.id);
       } else {
         break;
       }
     }
     if (!mounted) return;
     final error = app.members.error;
+    final sameAccount = app.members.profile?.id == profile.id;
     setState(() {
       _saving = false;
-      _message = saved > 0
-          ? '$saved개의 운동 계획을 내 캘린더에 저장했어요.'
-          : error ?? '일정을 저장하지 못했어요.';
-      if (saved > 0) _preview = const [];
+      if (!sameAccount) {
+        _preview = const [];
+        _selectedPlanIds.clear();
+        _previewOwnerId = null;
+        _message = null;
+        _aiSummary = null;
+        _forecastFetchedAt = null;
+        return;
+      }
+      final unsaved = selected.length - savedIds.length - skipped;
+      _message = '${savedIds.length}개의 운동 계획을 내 캘린더에 저장했어요.'
+          '${skipped > 0 ? ' 중복되거나 겹치는 일정 $skipped개는 저장하지 않았어요.' : ''}'
+          '${unsaved > 0 ? ' 미저장 $unsaved개: ${error ?? '다시 시도해주세요.'}' : ''}';
+      _preview = _preview
+          .where((plan) => !savedIds.contains(plan.event.id))
+          .toList(growable: false);
+      _selectedPlanIds.removeAll(savedIds);
+      if (_preview.isEmpty) _aiSummary = null;
     });
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(_message!)));
+    if (sameAccount) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(_message!)),
+      );
+    }
   }
 
   Widget _sportLocationSelector(
@@ -353,7 +389,7 @@ class _AiWorkoutPlannerCardState extends State<AiWorkoutPlannerCard> {
                 width: 54,
                 child: Text(
                   sport,
-                  style: const TextStyle(fontWeight: FontWeight.w800),
+                  style: const TextStyle(fontWeight: FontWeight.w600),
                 ),
               ),
               const SizedBox(width: 8),
@@ -381,14 +417,17 @@ class _AiWorkoutPlannerCardState extends State<AiWorkoutPlannerCard> {
                         ),
                       ),
                   ],
-                  onChanged: places.isEmpty
+                  onChanged: places.isEmpty || _saving || _generating
                       ? null
                       : (value) {
                           if (value != null) {
                             setState(() {
                               _preview = const [];
+                              _selectedPlanIds.clear();
+                              _previewOwnerId = null;
                               _message = null;
                               _aiSummary = null;
+                              _forecastFetchedAt = null;
                             });
                             app.selectPlannerLocation(sport, value);
                           }
@@ -397,7 +436,7 @@ class _AiWorkoutPlannerCardState extends State<AiWorkoutPlannerCard> {
               ),
               IconButton(
                 tooltip: '$sport 장소 관리',
-                onPressed: () async {
+                onPressed: _saving || _generating ? null : () async {
                   await context.push(AppRoutes.locationsPath(sport));
                   if (mounted) setState(() {});
                 },
@@ -441,7 +480,7 @@ class _AiWorkoutPlannerCardState extends State<AiWorkoutPlannerCard> {
                   child: Text(
                     'AI 맞춤형 운동 플래너',
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w900,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),
@@ -459,12 +498,13 @@ class _AiWorkoutPlannerCardState extends State<AiWorkoutPlannerCard> {
               style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12),
             ),
             const SizedBox(height: 12),
-            for (final sport in profile.sports.where(
+            for (final sport in sportsInDisplayOrder(profile.sports.where(
               (sport) => ExerciseConditions.sports.contains(sport),
-            ))
+            )))
               _sportLocationSelector(context, app, sport),
             const SizedBox(height: 8),
             FilledButton.icon(
+              key: const Key('weekly-plan-generate'),
               onPressed: _saving || _generating ? null : () => _generate(app),
               icon: _generating
                   ? const SizedBox(
@@ -481,14 +521,14 @@ class _AiWorkoutPlannerCardState extends State<AiWorkoutPlannerCard> {
                           : 'AI 주간 운동 계획 생성'),
               ),
             ),
-            if (_message != null) ...[
+            if (_message != null && (_previewOwnerId == null || _previewOwnerId == profile.id)) ...[
               const SizedBox(height: 8),
               Text(
                 _message!,
                 style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12),
               ),
             ],
-            if (_forecastFetchedAt != null)
+            if (_forecastFetchedAt != null && _previewOwnerId == profile.id)
               Padding(
                 padding: const EdgeInsets.only(top: 5),
                 child: Text(
@@ -499,7 +539,7 @@ class _AiWorkoutPlannerCardState extends State<AiWorkoutPlannerCard> {
                   ),
                 ),
               ),
-            if (_aiSummary != null) ...[
+            if (_aiSummary != null && _previewOwnerId == profile.id) ...[
               const SizedBox(height: 8),
               Container(
                 padding: const EdgeInsets.all(12),
@@ -512,7 +552,7 @@ class _AiWorkoutPlannerCardState extends State<AiWorkoutPlannerCard> {
                   children: [
                     const Text(
                       'AI 코치 설명',
-                      style: TextStyle(fontWeight: FontWeight.w800),
+                      style: TextStyle(fontWeight: FontWeight.w600),
                     ),
                     const SizedBox(height: 4),
                     Text(_aiSummary!, style: const TextStyle(height: 1.4)),
@@ -520,62 +560,112 @@ class _AiWorkoutPlannerCardState extends State<AiWorkoutPlannerCard> {
                 ),
               ),
             ],
-            if (_preview.isNotEmpty) ...[
+            if (_previewOwnerId == profile.id && _preview.isNotEmpty) ...[
               const SizedBox(height: 10),
-              for (final plan in _preview)
-                Container(
-                  margin: const EdgeInsets.only(bottom: 8),
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: scheme.surfaceContainerHighest.withAlpha(110),
-                    borderRadius: BorderRadius.circular(12),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      '추천 일정 ${_selectedPlanIds.length}/${_preview.length}개 선택',
+                      key: const Key('weekly-plan-selection-count'),
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
                   ),
-                  child: Row(
-                    children: [
-                      CircleAvatar(
-                        radius: 18,
-                        backgroundColor: sportColor(
-                          plan.event.sport,
-                        ).withAlpha(35),
-                        child: Icon(
-                          sportIcon(plan.event.sport),
-                          size: 18,
-                          color: sportColor(plan.event.sport),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              '${_dateLabel(plan.event.start)} · ${plan.event.start.hour.toString().padLeft(2, '0')}:00 · ${plan.event.sport}',
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w800,
+                  TextButton(
+                    key: const Key('weekly-plan-select-all'),
+                    onPressed: _saving || _generating ? null : () {
+                      setState(() {
+                        if (_selectedPlanIds.length == _preview.length) {
+                          _selectedPlanIds.clear();
+                        } else {
+                          _selectedPlanIds.addAll(
+                            _preview.map((plan) => plan.event.id),
+                          );
+                        }
+                      });
+                    },
+                    child: Text(_selectedPlanIds.length == _preview.length
+                        ? '전체 해제' : '전체 선택'),
+                  ),
+                ],
+              ),
+              for (final plan in _preview)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Semantics(
+                    key: ValueKey('weekly-plan-select-${plan.event.id}'),
+                    button: true,
+                    selected: _selectedPlanIds.contains(plan.event.id),
+                    child: Material(
+                      color: _selectedPlanIds.contains(plan.event.id)
+                          ? AppTheme.selectionLime
+                          : scheme.surfaceContainerHighest.withAlpha(110),
+                      borderRadius: BorderRadius.circular(12),
+                      clipBehavior: Clip.antiAlias,
+                      child: InkWell(
+                        onTap: _saving || _generating
+                            ? null
+                            : () {
+                                setState(() {
+                                  if (!_selectedPlanIds.add(plan.event.id)) {
+                                    _selectedPlanIds.remove(plan.event.id);
+                                  }
+                                });
+                              },
+                        child: Padding(
+                          padding: const EdgeInsets.all(10),
+                          child: Row(
+                            children: [
+                              CircleAvatar(
+                                radius: 18,
+                                backgroundColor: sportColor(
+                                  plan.event.sport,
+                                ).withAlpha(35),
+                                child: Icon(
+                                  sportIcon(plan.event.sport),
+                                  size: 18,
+                                  color: sportColor(plan.event.sport),
+                                ),
                               ),
-                            ),
-                            Text(
-                              '${plan.event.place} · ${plan.event.minutes}분 · ${plan.reason}',
-                              style: TextStyle(
-                                color: scheme.onSurfaceVariant,
-                                fontSize: 11,
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      '${_dateLabel(plan.event.start)} · ${plan.event.start.hour.toString().padLeft(2, '0')}:00 · ${plan.event.sport}',
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                    Text(
+                                      '${plan.event.place} · ${plan.event.minutes}분 · ${plan.reason}',
+                                      style: TextStyle(
+                                        color: scheme.onSurfaceVariant,
+                                        fontSize: 11,
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
-                            ),
-                          ],
+                              Text(
+                                '${plan.score}',
+                                style: TextStyle(
+                                  color: scheme.primary,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
-                      Text(
-                        '${plan.score}',
-                        style: TextStyle(
-                          color: scheme.primary,
-                          fontWeight: FontWeight.w900,
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
                 ),
               FilledButton.icon(
-                onPressed: _saving ? null : () => _save(app),
+                key: const Key('weekly-plan-save-selected'),
+                onPressed: _saving || _generating || _selectedPlanIds.isEmpty
+                    ? null : () => _save(app),
                 icon: _saving
                     ? const SizedBox(
                         width: 16,
@@ -583,7 +673,9 @@ class _AiWorkoutPlannerCardState extends State<AiWorkoutPlannerCard> {
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
                     : const Icon(Icons.calendar_month_rounded),
-                label: Text(_saving ? '캘린더 저장 중...' : '추천 일정을 캘린더에 저장'),
+                label: Text(_saving
+                    ? '캘린더 저장 중...'
+                    : '선택한 ${_selectedPlanIds.length}개 일정을 캘린더에 저장'),
               ),
             ],
             const SizedBox(height: 4),

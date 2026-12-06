@@ -147,6 +147,11 @@ class _NotificationInboxScreenState extends State<NotificationInboxScreen> {
                       onSelected: (_) => setState(() => _onlyUnread = true)),
                     ChoiceChip(key: const Key('notification-filter-all'),
                       label: const Text('전체'), selected: !_onlyUnread,
+                      selectedColor: Theme.of(context).colorScheme.primary,
+                      labelStyle: !_onlyUnread
+                          ? TextStyle(color: Theme.of(context).colorScheme.onPrimary)
+                          : null,
+                      checkmarkColor: Theme.of(context).colorScheme.onPrimary,
                       onSelected: (_) => setState(() => _onlyUnread = false)),
                   ]),
                 ),
@@ -177,7 +182,7 @@ class _NotificationInboxScreenState extends State<NotificationInboxScreen> {
                                 leading: Icon(n.isMerge ? Icons.groups_outlined : Icons.person_outline,
                                     color: n.isRead ? scheme.onSurfaceVariant : scheme.primary),
                                 title: Text(n.title, style: TextStyle(
-                                    fontWeight: n.isRead ? FontWeight.normal : FontWeight.bold)),
+                                    fontWeight: n.isRead ? FontWeight.normal : FontWeight.w600)),
                                 subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                                   Text(n.message),
                                   const SizedBox(height: 4),

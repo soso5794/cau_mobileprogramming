@@ -191,6 +191,7 @@ void main() {
     expect(find.text('2028년 3월'), findsOneWidget);
     await keyTap(tester, 'calendar-prev');
     await keyTap(tester, 'calendar-day-29');
+    await keyTap(tester, 'calendar-schedule-toggle-label');
     await keyTap(tester, 'calendar-add');
     await tester.enterText(find.byKey(const Key('event-title')), '학교 농구');
     await keyTap(tester, 'event-save');

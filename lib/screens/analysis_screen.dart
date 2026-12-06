@@ -60,12 +60,19 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
           Wrap(
             spacing: 8,
             children: [
-              for (final item in app.selectedSports)
+              for (final item in sportsInDisplayOrder(app.selectedSports))
                 ChoiceChip(
                   key: Key('analysis-sport-$item'),
-                  avatar: Icon(sportIcon(item), size: 16),
+                  avatar: Icon(sportIcon(item), size: 16,
+                    color: item == selectedSport
+                        ? sportSelectionForeground(sportColor(item))
+                        : sportColor(item)),
                   label: Text(item),
                   selected: item == selectedSport,
+                    selectedColor: sportSelectionColor(item),
+                    labelStyle: item == selectedSport && sportSelectionColor(item) != null
+                        ? TextStyle(color: sportSelectionForeground(sportSelectionColor(item)!)) : null,
+                    checkmarkColor: sportSelectionColor(item) == null ? null : sportSelectionForeground(sportSelectionColor(item)!),
                   onSelected: (_) {
                     final locations = app.locationsOf(item);
                     if (locations.isNotEmpty) {
@@ -190,7 +197,7 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
               Wrap(
                 spacing: 8,
                 children: [
-                  for (final s in app.selectedSports)
+                  for (final s in sportsInDisplayOrder(app.selectedSports))
                     OutlinedButton(
                       onPressed: () => context.push(AppRoutes.locationsPath(s)),
                       child: Text('$s 장소 등록'),
@@ -220,7 +227,7 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('${forecast.place.name} · ${koreanWeatherTime(forecast.fetchedAt)} 조회', style: const TextStyle(fontWeight: FontWeight.w700)),
+        Text('${forecast.place.name} · ${koreanWeatherTime(forecast.fetchedAt)} 조회', style: const TextStyle(fontWeight: FontWeight.w600)),
         const SizedBox(height: 12),
         const Text('날짜 선택'),
         const SizedBox(height: 6),
@@ -269,7 +276,7 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
                         shape: BoxShape.circle,
                         border: Border.all(color: scores[i] == null ? scheme.outlineVariant : ScoreColors.of(scores[i]!)),
                       ),
-                      child: Text(scores[i]?.toString() ?? '—', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: scores[i] == null ? scheme.onSurfaceVariant : ScoreColors.of(scores[i]!))),
+                      child: Text(scores[i]?.toString() ?? '—', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: scores[i] == null ? scheme.onSurfaceVariant : ScoreColors.of(scores[i]!))),
                     ),
                   ],
                 ),
@@ -290,8 +297,8 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text('$sport · ${koreanWeatherTime(sample.time)} KST', style: const TextStyle(fontWeight: FontWeight.w800)),
-                    Text('${evaluation.score} / 100', style: Theme.of(context).textTheme.headlineMedium?.copyWith(color: color, fontWeight: FontWeight.w900)),
+                    Text('$sport · ${koreanWeatherTime(sample.time)} KST', style: const TextStyle(fontWeight: FontWeight.w600)),
+                    Text('${evaluation.score} / 100', style: Theme.of(context).textTheme.headlineMedium?.copyWith(color: color, fontWeight: FontWeight.w600)),
                     Wrap(spacing: 6, runSpacing: 6, children: [
                       _metric('기온', '${sample.temperature.toStringAsFixed(1)}°C'),
                       _metric('습도', '${sample.humidity.round()}%'),
@@ -300,7 +307,7 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
                       _metric('강수확률', '${sample.rainProbability?.round() ?? 0}%'),
                     ]),
                     const SizedBox(height: 10),
-                    const Text('점수 산정 근거', style: TextStyle(fontWeight: FontWeight.w800)),
+                    const Text('점수 산정 근거', style: TextStyle(fontWeight: FontWeight.w600)),
                     for (final reason in evaluation.reasons)
                       Padding(padding: const EdgeInsets.only(top: 4), child: Text('• $reason', style: const TextStyle(fontSize: 12))),
                   ],

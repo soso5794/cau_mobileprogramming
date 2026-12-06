@@ -5,31 +5,52 @@ import '../models/sport_icons.dart';
 /// 사진 중심 디자인 부품 모음 (홈·세부 화면 공용).
 ///
 /// 참고한 분위기: 큰 사진 배너 + 굵은 흰 글씨, 사진 위에 글씨를 얹은 종목 타일,
-/// 왼쪽 사진 · 오른쪽 정보의 목록 카드, 어두운 남색 안내 띠.
+/// 왼쪽 사진 · 오른쪽 정보의 목록 카드, 어두운 무채색 안내 띠.
 /// 다른 서비스의 이미지·로고는 쓰지 않고, 팀이 넣은 assets/sports 사진만 쓴다.
 ///
 /// [10강 Themes] 색은 Theme.of(context).colorScheme에서 꺼내 쓰고,
 /// 사진 위 글씨처럼 테마와 무관하게 항상 흰색이어야 하는 곳만 직접 지정한다.
 
+/// Keep home tiles and recruitment photography separate from shared banners.
+enum SportPhotoVariant { standard, homeTile, recruitment }
+
 /// 종목 → 사진 파일. 사진이 없는 종목은 null (아이콘 + 색 배경으로 대신).
-String? sportPhotoAsset(String sport) => switch (sport) {
-  '농구' => 'assets/sports/basketball.jpg',
-  '축구' => 'assets/sports/soccer.jpg',
-  '런닝' || '러닝' => 'assets/sports/running.jpg',
-  _ => null,
-};
+String? sportPhotoAsset(
+  String sport, {
+  SportPhotoVariant variant = SportPhotoVariant.standard,
+}) {
+  final name = switch (sport) {
+    '농구' => 'basketball',
+    '축구' => 'soccer',
+    '런닝' || '러닝' => 'running',
+    _ => null,
+  };
+  if (name == null) return null;
+  final prefix = switch (variant) {
+    SportPhotoVariant.standard => '',
+    SportPhotoVariant.homeTile => 'home_',
+    SportPhotoVariant.recruitment => 'recruitment_',
+  };
+  return 'assets/sports/$prefix$name.jpg';
+}
 
 /// 화면에 보여줄 종목 이름 ('런닝' → '러닝').
 String sportDisplayName(String sport) => sport == '런닝' ? '러닝' : sport;
 
-/// 안내 띠·사진 위 글씨에 쓰는 진한 남색.
-const photoInk = Color(0xFF14232B);
+/// 안내 띠·사진 위 글씨에 쓰는 진한 검정.
+const photoInk = Color(0xFF111111);
 
 /// 종목 사진. 파일이 없거나 못 읽으면 종목 아이콘이 들어간 색 배경으로 대신한다.
 class SportPhoto extends StatelessWidget {
-  const SportPhoto({super.key, required this.sport, this.iconSize = 40});
+  const SportPhoto({
+    super.key,
+    required this.sport,
+    this.iconSize = 40,
+    this.variant = SportPhotoVariant.standard,
+  });
   final String sport;
   final double iconSize;
+  final SportPhotoVariant variant;
 
   @override
   Widget build(BuildContext context) {
@@ -46,11 +67,18 @@ class SportPhoto extends StatelessWidget {
         child: Icon(sportIcon(sport), size: iconSize, color: Colors.white70),
       ),
     );
-    final asset = sportPhotoAsset(sport);
+    final asset = sportPhotoAsset(sport, variant: variant);
     if (asset == null) return fallback();
+    final alignment = switch ((variant, sport)) {
+      (SportPhotoVariant.homeTile, '축구') => const Alignment(0, 0.65),
+      (SportPhotoVariant.homeTile, '농구') => Alignment.topLeft,
+      (SportPhotoVariant.recruitment, '농구') => const Alignment(0, 0.25),
+      _ => Alignment.center,
+    };
     return Image.asset(
       asset,
       fit: BoxFit.cover,
+      alignment: alignment,
       // 작은 원본 사진을 크게 늘릴 때 계단 현상을 줄인다
       filterQuality: FilterQuality.medium,
       errorBuilder: (_, _, _) => fallback(),
@@ -114,7 +142,7 @@ class PhotoHeroBanner extends StatelessWidget {
                     style: const TextStyle(
                       color: Colors.white70,
                       fontSize: 13,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -124,7 +152,7 @@ class PhotoHeroBanner extends StatelessWidget {
                       color: white,
                       fontSize: 30,
                       height: 1.15,
-                      fontWeight: FontWeight.w900,
+                      fontWeight: FontWeight.w600,
                       letterSpacing: -0.5,
                     ),
                   ),
@@ -145,7 +173,7 @@ class PhotoHeroBanner extends StatelessWidget {
   }
 }
 
-/// 사진 위에서 쓰는 알약 버튼. [filled]면 흰 바탕·남색 글씨, 아니면 흰 테두리.
+/// 사진 위에서 쓰는 알약 버튼. [filled]면 흰 바탕·검정 글씨, 아니면 흰 테두리.
 class PhotoPillButton extends StatelessWidget {
   const PhotoPillButton({
     super.key,
@@ -165,7 +193,7 @@ class PhotoPillButton extends StatelessWidget {
     const padding = EdgeInsets.symmetric(horizontal: 18, vertical: 12);
     final text = Text(
       label,
-      style: const TextStyle(fontWeight: FontWeight.w800),
+      style: const TextStyle(fontWeight: FontWeight.w600),
     );
     return filled
         ? FilledButton.icon(
@@ -204,10 +232,12 @@ class SportPhotoTile extends StatelessWidget {
     required this.onTap,
     this.highlighted = false,
     this.aspectRatio = 0.82,
+    this.variant = SportPhotoVariant.standard,
   });
   final String sport, caption;
   final VoidCallback onTap;
   final bool highlighted;
+  final SportPhotoVariant variant;
 
   /// 가로 ÷ 세로. 폰에서는 세로로 긴 타일, 넓은 화면에서는 가로로 긴 타일.
   final double aspectRatio;
@@ -234,7 +264,7 @@ class SportPhotoTile extends StatelessWidget {
             child: Stack(
               fit: StackFit.expand,
               children: [
-                SportPhoto(sport: sport),
+                SportPhoto(sport: sport, variant: variant),
                 const PhotoShade(strength: 0.7),
                 if (highlighted)
                   Positioned(
@@ -255,7 +285,7 @@ class SportPhotoTile extends StatelessWidget {
                           style: TextStyle(
                             color: Colors.white,
                             fontSize: 11,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
                       ),
@@ -278,7 +308,7 @@ class SportPhotoTile extends StatelessWidget {
                           style: const TextStyle(
                             color: Colors.white,
                             fontSize: 20,
-                            fontWeight: FontWeight.w900,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
                         Text(
@@ -286,7 +316,7 @@ class SportPhotoTile extends StatelessWidget {
                           style: const TextStyle(
                             color: Colors.white70,
                             fontSize: 12,
-                            fontWeight: FontWeight.w600,
+                            fontWeight: FontWeight.w500,
                           ),
                         ),
                       ],
@@ -315,11 +345,13 @@ class PhotoListCard extends StatelessWidget {
     required this.onTap,
     this.trailing,
     this.inkKey,
+    this.variant = SportPhotoVariant.standard,
   });
   final String sport, overline, title, footer;
   final List<(IconData, String)> chips;
   final VoidCallback onTap;
   final String? trailing;
+  final SportPhotoVariant variant;
 
   /// 테스트·접근성용으로 누르는 영역에 붙일 키
   final Key? inkKey;
@@ -348,7 +380,7 @@ class PhotoListCard extends StatelessWidget {
                 width: 108,
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(minHeight: 118),
-                  child: SportPhoto(sport: sport, iconSize: 32),
+                  child: SportPhoto(sport: sport, iconSize: 32, variant: variant),
                 ),
               ),
               Expanded(
@@ -366,7 +398,7 @@ class PhotoListCard extends StatelessWidget {
                               style: TextStyle(
                                 fontSize: 11,
                                 letterSpacing: 0.6,
-                                fontWeight: FontWeight.w700,
+                                fontWeight: FontWeight.w600,
                                 color: scheme.primary,
                               ),
                             ),
@@ -376,7 +408,7 @@ class PhotoListCard extends StatelessWidget {
                               trailing!,
                               style: const TextStyle(
                                 fontSize: 13,
-                                fontWeight: FontWeight.w800,
+                                fontWeight: FontWeight.w600,
                               ),
                             ),
                         ],
@@ -388,7 +420,7 @@ class PhotoListCard extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           fontSize: 16,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w600,
                           height: 1.25,
                         ),
                       ),
@@ -454,7 +486,7 @@ class _InfoChip extends StatelessWidget {
                 text,
                 style: const TextStyle(
                   fontSize: 12,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w500,
                 ),
               ),
             ),
@@ -495,7 +527,7 @@ class PhotoSectionHeading extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 10,
                     letterSpacing: 1.0,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w600,
                     color: scheme.onSurfaceVariant,
                   ),
                 ),
@@ -505,7 +537,7 @@ class PhotoSectionHeading extends StatelessWidget {
                   style: Theme.of(
                     context,
                   ).textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w900,
+                    fontWeight: FontWeight.w600,
                     letterSpacing: -0.45,
                   ),
                 ),
@@ -525,7 +557,7 @@ class PhotoSectionHeading extends StatelessWidget {
   }
 }
 
-/// 화면 아래 어두운 남색 안내 띠 (예: "근처 코트 찾기").
+/// 화면 아래 어두운 무채색 안내 띠 (예: "근처 코트 찾기").
 class InkBand extends StatelessWidget {
   const InkBand({
     super.key,
@@ -542,7 +574,7 @@ class InkBand extends StatelessWidget {
       gradient: const LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: [photoInk, Color(0xFF203D66)],
+        colors: [photoInk, Color(0xFF414141)],
       ),
       borderRadius: BorderRadius.circular(22),
     ),
@@ -557,7 +589,7 @@ class InkBand extends StatelessWidget {
               color: Colors.white60,
               fontSize: 11,
               letterSpacing: 1.2,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w600,
             ),
           ),
           const SizedBox(height: 6),
@@ -566,7 +598,7 @@ class InkBand extends StatelessWidget {
             style: const TextStyle(
               color: Colors.white,
               fontSize: 20,
-              fontWeight: FontWeight.w900,
+              fontWeight: FontWeight.w600,
             ),
           ),
           const SizedBox(height: 16),

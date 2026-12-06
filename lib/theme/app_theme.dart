@@ -7,110 +7,98 @@ import 'package:flutter/material.dart';
 class AppTheme {
   AppTheme._(); // 객체를 만들 필요 없는 "모음집" 클래스라 생성자를 막아둠
 
-  /// 브랜드 색. 스포티한 파랑 (참고 시안의 파란 버튼·강조색 느낌).
-  /// [10강] ColorScheme.fromSeed: 색 하나만 주면 전체 팔레트를 자동으로 만든다.
-  /// 자동 팔레트는 채도가 낮아져서, 버튼·강조색(primary)만 선명한 값으로 다시 지정한다.
-  static const Color seed = Color(0xFF2F6BFF);
-
-  /// 로그인 배경·AI 화면 등에 쓰는 파랑 그라데이션
-  static const Color gradientStart = Color(0xFF2F6BFF);
-  static const Color gradientEnd = Color(0xFF5FA2FF);
+  /// 무채색 브랜드 팔레트 (라이트 모드 전용).
+  static const Color selectionLime = Color(0xFFC7F53B);
+  static const Color seed = Color(0xFF111111);
+  static const Color gradientStart = Color(0xFF111111);
+  static const Color gradientEnd = Color(0xFF4A4A4A);
 
   /// 글꼴: Pretendard를 줄인 AssistSans (assets/fonts/NOTICE.md 참고)
   static const String fontFamily = 'AssistSans';
 
-  static ThemeData light() => _build(Brightness.light);
-  static ThemeData dark() => _build(Brightness.dark);
+  static ThemeData light() => _build();
 
-  /// 가독성 기준으로 직접 고른 바탕·글자 색.
-  /// 본문 글자는 바탕과 대비가 충분한 진한 색, 보조 글자도 너무 연하지 않게 했다.
-  static ColorScheme _scheme(Brightness brightness) {
-    final base = ColorScheme.fromSeed(seedColor: seed, brightness: brightness);
-    if (brightness == Brightness.light) {
-      return base.copyWith(
-        primary: const Color(0xFF2F6BFF),
-        onPrimary: Colors.white,
-        primaryContainer: const Color(0xFFDCE6FF),
-        onPrimaryContainer: const Color(0xFF0B2A6B),
-        secondaryContainer: const Color(0xFFE3EBFF),
-        onSecondaryContainer: const Color(0xFF0B2A6B),
-        tertiary: const Color(0xFFF97316), // 포인트 주황 (메달·강조)
-        tertiaryContainer: const Color(0xFFFFE8D6),
-        onTertiaryContainer: const Color(0xFF7A2E00),
-        surface: Colors.white,
-        onSurface: const Color(0xFF0F172A), // 본문: 거의 검정
-        onSurfaceVariant: const Color(0xFF475569), // 보조 글자: 진한 회색
-        surfaceContainerLowest: Colors.white,
-        surfaceContainerLow: const Color(0xFFF8FAFC),
-        surfaceContainer: const Color(0xFFF1F4F9),
-        surfaceContainerHigh: const Color(0xFFE9EEF5),
-        surfaceContainerHighest: const Color(0xFFE2E8F0),
-        outline: const Color(0xFF94A3B8),
-        outlineVariant: const Color(0xFFDDE3EC),
-      );
-    }
+  static ColorScheme _scheme() {
+    // 기존 오류색과 주황색 기능 강조는 유지하고 브랜드 역할만 무채색화.
+    final base = ColorScheme.fromSeed(
+      seedColor: const Color(0xFF2F6BFF),
+      brightness: Brightness.light,
+    );
     return base.copyWith(
-      primary: const Color(0xFF5B8CFF),
+      primary: seed,
       onPrimary: Colors.white,
-      primaryContainer: const Color(0xFF1E3A7A),
-      onPrimaryContainer: const Color(0xFFDCE6FF),
-      secondaryContainer: const Color(0xFF233A6E),
-      onSecondaryContainer: const Color(0xFFDCE6FF),
-      tertiary: const Color(0xFFFB923C),
-      tertiaryContainer: const Color(0xFF4A2410),
-      onTertiaryContainer: const Color(0xFFFFE8D6),
-      surface: const Color(0xFF11161F),
-      onSurface: const Color(0xFFF1F5F9),
-      onSurfaceVariant: const Color(0xFFB4C0D3),
-      surfaceContainerLowest: const Color(0xFF0A0E14),
-      surfaceContainerLow: const Color(0xFF151B25),
-      surfaceContainer: const Color(0xFF1A2130),
-      surfaceContainerHigh: const Color(0xFF202838),
-      surfaceContainerHighest: const Color(0xFF283142),
-      outline: const Color(0xFF64748B),
-      outlineVariant: const Color(0xFF2E3748),
+      primaryContainer: const Color(0xFFEDEDED),
+      onPrimaryContainer: seed,
+      primaryFixed: const Color(0xFFEDEDED),
+      primaryFixedDim: const Color(0xFFD0D0D0),
+      onPrimaryFixed: seed,
+      onPrimaryFixedVariant: const Color(0xFF333333),
+      secondary: const Color(0xFF525252),
+      onSecondary: Colors.white,
+      secondaryContainer: const Color(0xFFEDEDED),
+      onSecondaryContainer: seed,
+      secondaryFixed: const Color(0xFFEDEDED),
+      secondaryFixedDim: const Color(0xFFD0D0D0),
+      onSecondaryFixed: seed,
+      onSecondaryFixedVariant: const Color(0xFF333333),
+      tertiary: const Color(0xFFF97316), // 기존 기능 포인트 주황
+      tertiaryContainer: const Color(0xFFFFE8D6),
+      onTertiaryContainer: const Color(0xFF7A2E00),
+      surface: Colors.white,
+      onSurface: seed,
+      onSurfaceVariant: const Color(0xFF616161),
+      surfaceContainerLowest: Colors.white,
+      surfaceContainerLow: const Color(0xFFF5F5F5),
+      surfaceContainer: const Color(0xFFEDEDED),
+      surfaceContainerHigh: const Color(0xFFE5E5E5),
+      surfaceContainerHighest: const Color(0xFFDEDEDE),
+      surfaceDim: const Color(0xFFDADADA),
+      surfaceBright: Colors.white,
+      outline: const Color(0xFF858585),
+      outlineVariant: const Color(0xFFD9D9D9),
+      inverseSurface: const Color(0xFF303030),
+      onInverseSurface: const Color(0xFFF5F5F5),
+      inversePrimary: const Color(0xFFE0E0E0),
+      surfaceTint: seed,
     );
   }
 
-  /// 글자 스타일: 제목은 굵고 촘촘하게, 본문은 줄 간격을 넉넉하게.
+  /// 글자 스타일: 제목은 SemiBold, 보조 라벨은 Medium, 본문은 Regular.
   static TextTheme _text(ColorScheme scheme) {
     final base =
-        (scheme.brightness == Brightness.dark
-                ? Typography.material2021().white
-                : Typography.material2021().black)
+        Typography.material2021().black
             .apply(
               fontFamily: fontFamily,
               bodyColor: scheme.onSurface,
               displayColor: scheme.onSurface,
             );
-    TextStyle? heavy(TextStyle? s, FontWeight w, [double spacing = -0.3]) =>
+    TextStyle? heading(TextStyle? s, FontWeight w, [double spacing = -0.3]) =>
         s?.copyWith(fontWeight: w, letterSpacing: spacing, height: 1.25);
     return base.copyWith(
-      displayLarge: heavy(base.displayLarge, FontWeight.w900, -1),
-      displayMedium: heavy(base.displayMedium, FontWeight.w900, -1),
-      displaySmall: heavy(base.displaySmall, FontWeight.w800, -0.8),
-      headlineLarge: heavy(base.headlineLarge, FontWeight.w800, -0.6),
-      headlineMedium: heavy(base.headlineMedium, FontWeight.w800, -0.5),
-      headlineSmall: heavy(base.headlineSmall, FontWeight.w800, -0.4),
-      titleLarge: heavy(base.titleLarge, FontWeight.w800),
-      titleMedium: heavy(base.titleMedium, FontWeight.w700, -0.2),
-      titleSmall: heavy(base.titleSmall, FontWeight.w700, -0.1),
+      displayLarge: heading(base.displayLarge, FontWeight.w600, -1),
+      displayMedium: heading(base.displayMedium, FontWeight.w600, -1),
+      displaySmall: heading(base.displaySmall, FontWeight.w600, -0.8),
+      headlineLarge: heading(base.headlineLarge, FontWeight.w600, -0.6),
+      headlineMedium: heading(base.headlineMedium, FontWeight.w600, -0.5),
+      headlineSmall: heading(base.headlineSmall, FontWeight.w600, -0.4),
+      titleLarge: heading(base.titleLarge, FontWeight.w600),
+      titleMedium: heading(base.titleMedium, FontWeight.w600, -0.2),
+      titleSmall: heading(base.titleSmall, FontWeight.w600, -0.1),
       bodyLarge: base.bodyLarge?.copyWith(height: 1.45, letterSpacing: -0.1),
       bodyMedium: base.bodyMedium?.copyWith(height: 1.4, letterSpacing: -0.1),
       bodySmall: base.bodySmall?.copyWith(
         height: 1.4,
         color: scheme.onSurfaceVariant,
       ),
-      labelLarge: base.labelLarge?.copyWith(fontWeight: FontWeight.w700),
-      labelMedium: base.labelMedium?.copyWith(fontWeight: FontWeight.w600),
-      labelSmall: base.labelSmall?.copyWith(fontWeight: FontWeight.w600),
+      labelLarge: base.labelLarge?.copyWith(fontWeight: FontWeight.w600),
+      labelMedium: base.labelMedium?.copyWith(fontWeight: FontWeight.w500),
+      labelSmall: base.labelSmall?.copyWith(fontWeight: FontWeight.w500),
     );
   }
 
-  static ThemeData _build(Brightness brightness) {
-    final scheme = _scheme(brightness);
+  static ThemeData _build() {
+    final scheme = _scheme();
     final text = _text(scheme);
-    final isDark = brightness == Brightness.dark;
 
     // 둥근 모서리를 앱 전체에서 같은 값으로 맞춘다
     final rounded = RoundedRectangleBorder(
@@ -120,16 +108,14 @@ class AppTheme {
       borderRadius: BorderRadius.circular(20),
       side: BorderSide(color: scheme.outlineVariant.withAlpha(190)),
     );
-    final background = isDark
-        ? const Color(0xFF0A0E14)
-        : const Color(0xFFF4F6FB);
+    const background = Color(0xFFF5F5F5);
 
     return ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
       fontFamily: fontFamily,
       textTheme: text,
-      // 배경은 아주 연한 회청색(다크: 거의 검정) → 흰 카드가 떠 보인다
+      // 중립적인 연회색 배경과 흰색 카드
       scaffoldBackgroundColor: background,
 
       appBarTheme: AppBarTheme(
@@ -142,12 +128,12 @@ class AppTheme {
         titleSpacing: 20,
         titleTextStyle: text.titleLarge?.copyWith(
           fontSize: 20,
-          fontWeight: FontWeight.w900,
+          fontWeight: FontWeight.w600,
           letterSpacing: -0.45,
         ),
       ),
       cardTheme: CardThemeData(
-        color: isDark ? scheme.surfaceContainer : Colors.white,
+        color: Colors.white,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         shape: cardShape,
@@ -166,13 +152,33 @@ class AppTheme {
         shape: const StadiumBorder(),
         side: BorderSide(color: scheme.outlineVariant),
         labelStyle: text.labelLarge?.copyWith(fontSize: 13),
-        backgroundColor: isDark ? scheme.surfaceContainerHigh : Colors.white,
-        selectedColor: scheme.secondaryContainer,
+        backgroundColor: Colors.white,
+        selectedColor: selectionLime,
+        checkmarkColor: seed,
+        secondarySelectedColor: selectionLime,
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      ),
+      checkboxTheme: CheckboxThemeData(
+        fillColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.disabled)) return null;
+          return states.contains(WidgetState.selected) ? selectionLime : null;
+        }),
+        checkColor: WidgetStateProperty.resolveWith((states) =>
+            states.contains(WidgetState.disabled) ? null : seed),
+      ),
+      segmentedButtonTheme: SegmentedButtonThemeData(
+        style: ButtonStyle(
+          backgroundColor: WidgetStateProperty.resolveWith((states) =>
+              states.contains(WidgetState.selected) && !states.contains(WidgetState.disabled)
+                  ? selectionLime : null),
+          foregroundColor: WidgetStateProperty.resolveWith((states) =>
+              states.contains(WidgetState.selected) && !states.contains(WidgetState.disabled)
+                  ? seed : null),
+        ),
       ),
       navigationBarTheme: NavigationBarThemeData(
         height: 72,
-        backgroundColor: isDark ? scheme.surface : Colors.white,
+        backgroundColor: Colors.white,
         surfaceTintColor: Colors.transparent,
         indicatorColor: scheme.primaryContainer,
         indicatorShape: RoundedRectangleBorder(
@@ -191,8 +197,8 @@ class AppTheme {
           (states) => text.labelMedium?.copyWith(
             fontSize: 11,
             fontWeight: states.contains(WidgetState.selected)
-                ? FontWeight.w800
-                : FontWeight.w600,
+                ? FontWeight.w600
+                : FontWeight.w500,
             color: states.contains(WidgetState.selected)
                 ? scheme.onSurface
                 : scheme.onSurfaceVariant,
@@ -202,7 +208,7 @@ class AppTheme {
       tabBarTheme: TabBarThemeData(
         labelStyle: text.titleSmall,
         unselectedLabelStyle: text.titleSmall?.copyWith(
-          fontWeight: FontWeight.w600,
+          fontWeight: FontWeight.w500,
         ),
         labelColor: scheme.onSurface,
         unselectedLabelColor: scheme.onSurfaceVariant,
@@ -212,9 +218,7 @@ class AppTheme {
       dividerTheme: DividerThemeData(color: scheme.outlineVariant, space: 1),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: isDark
-            ? scheme.surfaceContainerHigh
-            : scheme.surfaceContainer,
+        fillColor: scheme.surfaceContainer,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
           borderSide: BorderSide.none,
@@ -287,7 +291,7 @@ class AppTheme {
       sliderTheme: const SliderThemeData(trackHeight: 5),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        backgroundColor: isDark ? scheme.surfaceContainerHigh : const Color(0xFF172338),
+        backgroundColor: const Color(0xFF222222),
         contentTextStyle: text.bodyMedium?.copyWith(color: Colors.white),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
@@ -340,7 +344,7 @@ InputDecoration appInputDecoration(
     fillColor: scheme.surfaceContainerHighest.withAlpha(110),
     border: border(Colors.transparent),
     enabledBorder: border(Colors.transparent),
-    focusedBorder: border(scheme.primary, 2), // 선택된 칸만 파란 테두리
+    focusedBorder: border(scheme.primary, 2), // 선택된 칸만 검은 테두리
     errorBorder: border(scheme.error),
     focusedErrorBorder: border(scheme.error, 2),
   );
@@ -362,23 +366,20 @@ class SectionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Container(
       padding: padding,
       decoration: BoxDecoration(
-        color: color ?? (isDark ? scheme.surfaceContainer : Colors.white),
+        color: color ?? Colors.white,
         borderRadius: BorderRadius.circular(22),
         border: Border.all(color: scheme.outlineVariant.withAlpha(190)),
-        boxShadow: isDark
-            ? null // 다크모드에선 그림자가 잘 안 보여서 생략
-            : [
-                BoxShadow(
-                  color: Colors.black.withAlpha(11),
-                  blurRadius: 18,
-                  offset: const Offset(0, 7),
-                ),
-              ],
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withAlpha(11),
+            blurRadius: 18,
+            offset: const Offset(0, 7),
+          ),
+        ],
       ),
       child: child,
     );
@@ -412,7 +413,7 @@ class SectionTitle extends StatelessWidget {
             text,
             style: Theme.of(
               context,
-            ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+            ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
           ),
         ),
       ],

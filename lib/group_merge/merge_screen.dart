@@ -124,7 +124,7 @@ class _MergeSourceHeader extends StatelessWidget {
                         style: const TextStyle(
                           color: Colors.white70,
                           fontSize: 12,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w600,
                           letterSpacing: 0.3,
                         ),
                       ),
@@ -138,7 +138,7 @@ class _MergeSourceHeader extends StatelessWidget {
                     color: Colors.white,
                     fontSize: 21,
                     height: 1.25,
-                    fontWeight: FontWeight.w900,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
                 const SizedBox(height: 10),
@@ -163,7 +163,7 @@ class _MergeSourceHeader extends StatelessWidget {
                             style: const TextStyle(
                               color: Colors.white,
                               fontSize: 12,
-                              fontWeight: FontWeight.w700,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
                         ),
@@ -202,7 +202,7 @@ class _MergeSectionTitle extends StatelessWidget {
           title,
           style: Theme.of(
             context,
-          ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+          ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
         ),
         if (caption != null)
           Text(
@@ -241,7 +241,7 @@ class _CriteriaChip extends StatelessWidget {
                 text,
                 style: TextStyle(
                   fontSize: 12.5,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w500,
                   color: scheme.onSurface,
                 ),
               ),
@@ -334,7 +334,7 @@ class _NoCandidates extends StatelessWidget {
                   child: Text(
                     '현재 조건을 충족하는 모임이 없어요.',
                     style: TextStyle(
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w600,
                       color: scheme.onSurface,
                     ),
                   ),
@@ -405,7 +405,7 @@ class _CandidateCard extends StatelessWidget {
                       style: TextStyle(
                         color: color,
                         fontSize: 18,
-                        fontWeight: FontWeight.w900,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                     Text('점', style: TextStyle(color: color, fontSize: 11)),
@@ -420,7 +420,7 @@ class _CandidateCard extends StatelessWidget {
                     Text(
                       c.posts.skip(1).map((p) => p.title).join(' + '),
                       style: TextStyle(
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w600,
                         color: scheme.onSurface,
                         height: 1.3,
                       ),
@@ -449,7 +449,7 @@ class _CandidateCard extends StatelessWidget {
                           : '추가 조건 AI 분석 가능',
                       style: TextStyle(
                         fontSize: 12,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w600,
                         color: scheme.primary,
                       ),
                     ),

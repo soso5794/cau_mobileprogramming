@@ -19,17 +19,17 @@ class WorkoutQrTicket extends StatelessWidget {
     return ClipPath(
       clipper: const _TicketClipper(),
       child: ColoredBox(color: scheme.surfaceContainerLow, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Padding(padding: const EdgeInsets.fromLTRB(20,16,20,14), child: Row(children: [Icon(Icons.confirmation_number_outlined,color:scheme.primary), const SizedBox(width:8), Expanded(child: Text('운동 Assist · 운동 인증',style:TextStyle(color:scheme.primary,fontWeight:FontWeight.w800)))])),
+        Padding(padding: const EdgeInsets.fromLTRB(20,16,20,14), child: Row(children: [Icon(Icons.confirmation_number_outlined,color:scheme.primary), const SizedBox(width:8), Expanded(child: Text('운동 Assist · 운동 인증',style:TextStyle(color:scheme.primary,fontWeight:FontWeight.w600)))])),
         SizedBox(height: 170, child: Stack(fit: StackFit.expand, children:[
           if(image!=null)Image.asset('assets/sports/$image.jpg',fit:BoxFit.cover,errorBuilder:(_,_,_)=>ColoredBox(color:scheme.primary)) else ColoredBox(color:scheme.primary),
           const DecoratedBox(decoration:BoxDecoration(gradient:LinearGradient(begin:Alignment.topCenter,end:Alignment.bottomCenter,colors:[Colors.black12,Colors.black87]))),
-          Padding(padding:const EdgeInsets.all(16),child:Column(mainAxisAlignment:MainAxisAlignment.end,crossAxisAlignment:CrossAxisAlignment.start,children:[Icon(sportIcon(session.sport),color:Colors.white),Text('${session.sport} · ${session.teamName}',maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(color:Colors.white,fontWeight:FontWeight.w900,fontSize:21))])),
+          Padding(padding:const EdgeInsets.all(16),child:Column(mainAxisAlignment:MainAxisAlignment.end,crossAxisAlignment:CrossAxisAlignment.start,children:[Icon(sportIcon(session.sport),color:Colors.white),Text('${session.sport} · ${session.teamName}',maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(color:Colors.white,fontWeight:FontWeight.w600,fontSize:21))])),
         ])),
         Padding(padding:const EdgeInsets.fromLTRB(20,12,20,12),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-          Text('완료한 운동 · 참가 인증용',style:TextStyle(color:scheme.primary,fontWeight:FontWeight.bold)),
+          Text('완료한 운동 · 참가 인증용',style:TextStyle(color:scheme.primary,fontWeight:FontWeight.w600)),
           const SizedBox(height:10),
           Text('운동 장소',style:Theme.of(context).textTheme.bodySmall),
-          Text(session.place,style:Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight:FontWeight.w800)),
+          Text(session.place,style:Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight:FontWeight.w600)),
           const SizedBox(height:12),
           Wrap(spacing:24,runSpacing:10,children:[
             Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Text('운동 일시'),Text('${date.year}.${date.month}.${date.day}',style:Theme.of(context).textTheme.titleLarge),Text(_clock(date),style:Theme.of(context).textTheme.titleMedium)]),

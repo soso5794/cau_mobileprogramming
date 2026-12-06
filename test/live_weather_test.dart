@@ -418,7 +418,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(LiveWeatherScreen), findsNothing);
     expect(find.byType(WorkoutCalendar), findsOneWidget);
-    expect(find.byKey(const Key('calendar-weather-place')), findsOneWidget);
+    expect(find.byKey(const Key('calendar-weather-summary')), findsOneWidget);
+    expect(find.byKey(const Key('weather-region-query')), findsNothing);
     expect(find.text('내정보'), findsWidgets);
     await tester.pumpWidget(const SizedBox.shrink());
     app.dispose();

@@ -104,7 +104,7 @@ class _ProfileTabsState extends State<_ProfileTabs>
         final labelWidth = TextPainter(
           text: const TextSpan(
             text: '내정보캘린더',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
           ),
           textDirection: Directionality.of(context),
           textScaler: scale,
@@ -134,11 +134,11 @@ class _ProfileTabsState extends State<_ProfileTabs>
           unselectedLabelColor: scheme.onSurfaceVariant,
           labelStyle: const TextStyle(
             fontSize: 18,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w600,
           ),
           unselectedLabelStyle: const TextStyle(
             fontSize: 18,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w600,
           ),
           indicatorColor: scheme.primary,
           indicatorSize: TabBarIndicatorSize.label,
@@ -194,7 +194,9 @@ class _ProfileTabsState extends State<_ProfileTabs>
         key: const PageStorageKey('profile-calendar-scroll'),
         controller: _calendarScroll,
         primary: false,
-        padding: const EdgeInsets.fromLTRB(18, 12, 18, 36),
+        padding: EdgeInsets.fromLTRB(
+          18, 12, 18, 36 + MediaQuery.paddingOf(context).bottom,
+        ),
         children: [
           WorkoutCalendar(
             key: ValueKey('calendar-${p.id}'),
@@ -256,7 +258,7 @@ class _ProfileTabsState extends State<_ProfileTabs>
               padding: EdgeInsets.fromLTRB(20, 0, 20, 4),
               child: Text(
                 '추가할 운동을 선택하세요',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
               ),
             ),
             const Padding(
@@ -313,7 +315,9 @@ class _ProfileTabsState extends State<_ProfileTabs>
           key: const PageStorageKey('profile-info-scroll'),
           controller: _infoScroll,
           primary: false,
-          padding: const EdgeInsets.fromLTRB(18, 12, 18, 36),
+          padding: EdgeInsets.fromLTRB(
+            18, 12, 18, 36 + MediaQuery.paddingOf(context).bottom,
+          ),
           children: [
             _header(context, p, vm.isOperator, scheme),
             if (vm.sharedMode && !p.isDemo && !vm.isOperator)
@@ -399,7 +403,7 @@ class _ProfileTabsState extends State<_ProfileTabs>
                 _MenuItem(
                   Icons.person_outline,
                   '기본 정보·공개 범위',
-                  '알림 · 화면 테마 · 계정',
+                  '알림 · 계정',
                   () => context.push(AppRoutes.settings),
                 ),
               ],
@@ -454,7 +458,7 @@ class _ProfileTabsState extends State<_ProfileTabs>
                         style: const TextStyle(
                           color: Colors.white,
                           fontSize: 12,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w600,
                           letterSpacing: 1.2,
                         ),
                       ),
@@ -494,7 +498,7 @@ class _ProfileTabsState extends State<_ProfileTabs>
                       p.nickname,
                       style: Theme.of(context).textTheme.headlineSmall
                           ?.copyWith(
-                            fontWeight: FontWeight.w900,
+                            fontWeight: FontWeight.w600,
                             letterSpacing: -0.5,
                           ),
                     ),
@@ -512,7 +516,7 @@ class _ProfileTabsState extends State<_ProfileTabs>
                       spacing: 6,
                       runSpacing: 6,
                       children: [
-                        for (final s in p.sports) _SportPill(sport: s),
+                        for (final s in sportsInDisplayOrder(p.sports)) _SportPill(sport: s),
                         if (p.sports.isEmpty)
                           const Text(
                             '운동을 선택해주세요',
@@ -556,9 +560,9 @@ class _ProfileTabsState extends State<_ProfileTabs>
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
         decoration: BoxDecoration(
-          color: tint.withAlpha(14),
+          color: tint,
           borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: tint.withAlpha(42)),
+          border: Border.all(color: scheme.outlineVariant),
         ),
         child: Row(
           children: [
@@ -566,10 +570,10 @@ class _ProfileTabsState extends State<_ProfileTabs>
               width: 42,
               height: 42,
               decoration: BoxDecoration(
-                color: tint.withAlpha(24),
+                color: Colors.black.withAlpha(16),
                 borderRadius: BorderRadius.circular(14),
               ),
-              child: Icon(icon, color: tint, size: 22),
+              child: Icon(icon, color: scheme.onSurface, size: 22),
             ),
             const SizedBox(width: 10),
             Expanded(
@@ -583,7 +587,7 @@ class _ProfileTabsState extends State<_ProfileTabs>
                     style: TextStyle(
                       color: scheme.onSurfaceVariant,
                       fontSize: 12,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                   const SizedBox(height: 2),
@@ -592,7 +596,7 @@ class _ProfileTabsState extends State<_ProfileTabs>
                     style: Theme.of(context).textTheme.titleLarge?.copyWith(
                       color: scheme.onSurface,
                       fontSize: 22,
-                      fontWeight: FontWeight.w900,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ],
@@ -609,14 +613,14 @@ class _ProfileTabsState extends State<_ProfileTabs>
           icon: Icons.event_available_rounded,
           label: '참여한 일정',
           value: joined,
-          tint: scheme.primary,
+          tint: scheme.primaryContainer,
         ),
         const SizedBox(width: 10),
         metric(
           icon: Icons.check_circle_rounded,
           label: '완료한 운동',
           value: done,
-          tint: const Color(0xFF16A36A),
+          tint: AppTheme.selectionLime,
         ),
       ],
     );
@@ -666,7 +670,7 @@ class _ProfileTabsState extends State<_ProfileTabs>
                         '나의 운동 티어',
                         style: TextStyle(
                           fontSize: 13,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                       Text(
@@ -674,7 +678,7 @@ class _ProfileTabsState extends State<_ProfileTabs>
                         style: Theme.of(context).textTheme.headlineSmall
                             ?.copyWith(
                               color: tier.color,
-                              fontWeight: FontWeight.w900,
+                              fontWeight: FontWeight.w600,
                             ),
                       ),
                       Text(
@@ -699,7 +703,7 @@ class _ProfileTabsState extends State<_ProfileTabs>
                 Flexible(
                   child: Text(
                     next == null ? '최고 티어 달성!' : '다음 티어 · ${next.displayName}',
-                    style: const TextStyle(fontWeight: FontWeight.w800),
+                    style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -709,7 +713,7 @@ class _ProfileTabsState extends State<_ProfileTabs>
                     textAlign: TextAlign.end,
                     style: TextStyle(
                       color: scheme.primary,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),
@@ -761,7 +765,7 @@ class _ProfileTabsState extends State<_ProfileTabs>
               Text(
                 '티어 등급표',
                 style: Theme.of(sheetContext).textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.w900,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
               const SizedBox(height: 4),
@@ -793,7 +797,7 @@ class _ProfileTabsState extends State<_ProfileTabs>
                         title: Text(
                           tier.displayName,
                           style: TextStyle(
-                            fontWeight: FontWeight.w900,
+                            fontWeight: FontWeight.w600,
                             color: tier.color,
                           ),
                         ),
@@ -839,6 +843,7 @@ class _ProfileTabsState extends State<_ProfileTabs>
         ),
       );
     }
+    final displaySports = sportsInDisplayOrder(p.sports);
     final color = sportColor(sport);
     final tier = WorkoutTier.forXp(p.tierExperiencePoints);
     final skill = _answer(p, sport, 'skill', '미설정');
@@ -851,10 +856,10 @@ class _ProfileTabsState extends State<_ProfileTabs>
       children: [
         Row(
           children: [
-            for (final s in p.sports)
+            for (final s in displaySports)
               Expanded(
                 child: Padding(
-                  padding: EdgeInsets.only(right: s == p.sports.last ? 0 : 8),
+                  padding: EdgeInsets.only(right: s == displaySports.last ? 0 : 8),
                   child: SportPhotoTile(
                     key: Key('sport-toggle-$s'),
                     sport: s,
@@ -909,7 +914,7 @@ class _ProfileTabsState extends State<_ProfileTabs>
                       '1회 ${_answer(p, sport, 'duration', '시간 미설정')}',
                       style: const TextStyle(
                         fontSize: 17,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
@@ -1000,7 +1005,7 @@ class _ProfileTabsState extends State<_ProfileTabs>
                   goal == 0
                       ? '이번 주 일정이 아직 없어요'
                       : '${done.length} / $goal회 완료 · 총 $minutes분',
-                  style: const TextStyle(fontWeight: FontWeight.w700),
+                  style: const TextStyle(fontWeight: FontWeight.w600),
                 ),
               ),
               if (goal > 0 && done.length >= goal)
@@ -1054,7 +1059,7 @@ class _ProfileTabsState extends State<_ProfileTabs>
             dday,
             style: TextStyle(
               color: scheme.onPrimary,
-              fontWeight: FontWeight.bold,
+              fontWeight: FontWeight.w600,
             ),
           ),
         ),
@@ -1068,7 +1073,7 @@ class _ProfileTabsState extends State<_ProfileTabs>
                 e.title,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontWeight: FontWeight.bold),
+                style: const TextStyle(fontWeight: FontWeight.w600),
               ),
               Text(
                 '${e.start.month}월 ${e.start.day}일 (${_weekdays[e.start.weekday - 1]}) '
@@ -1095,7 +1100,7 @@ class _Heading extends StatelessWidget {
       text,
       style: Theme.of(
         context,
-      ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+      ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600),
     ),
   );
 }
@@ -1176,7 +1181,7 @@ class _MenuGroup extends StatelessWidget {
               title: Text(
                 items[i].title,
                 style: highlightIcons
-                    ? const TextStyle(fontWeight: FontWeight.w700)
+                    ? const TextStyle(fontWeight: FontWeight.w600)
                     : null,
               ),
               subtitle: Text(items[i].subtitle),

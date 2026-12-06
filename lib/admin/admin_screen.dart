@@ -1,3 +1,4 @@
+import '../models/sport_icons.dart';
 import '../league/league_screens.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -148,7 +149,7 @@ class _AdminScreenState extends State<AdminScreen> {
             const SizedBox(height: 16),
             const Text(
               '기존 주간 활동 랭킹',
-              style: TextStyle(fontWeight: FontWeight.bold),
+              style: TextStyle(fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: 8),
             FilledButton.icon(
@@ -277,11 +278,11 @@ class _AdminScreenState extends State<AdminScreen> {
           children: [
             Text(
               p.nickname,
-              style: const TextStyle(fontWeight: FontWeight.bold),
+              style: const TextStyle(fontWeight: FontWeight.w600),
             ),
             Text(p.email),
             Text(p.isDemo ? 'DEMO 회원' : '일반/운영 회원'),
-            Text(p.sports.isEmpty ? '관심 종목 미설정' : p.sports.join(' · ')),
+            Text(p.sports.isEmpty ? '관심 종목 미설정' : sportsInDisplayOrder(p.sports).join(' · ')),
             if ((p.common['bio'] ?? '').isNotEmpty) Text(p.common['bio']!),
             TextButton(
               key: Key('admin-profile-${p.id}'),
@@ -309,7 +310,7 @@ class _AdminScreenState extends State<AdminScreen> {
           children: [
             Text(
               '${p.nickname} · ${events.length}개 일정',
-              style: const TextStyle(fontWeight: FontWeight.bold),
+              style: const TextStyle(fontWeight: FontWeight.w600),
             ),
             TextButton.icon(
               key: Key('admin-event-add-${p.id}'),

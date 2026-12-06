@@ -1,6 +1,7 @@
 import 'package:exercise_assist/calendar/workout_event.dart';
 import 'package:exercise_assist/community/community_data.dart';
 import 'package:exercise_assist/community/recruitment_card.dart';
+import 'package:exercise_assist/design/photo_cards.dart';
 import 'package:exercise_assist/models/app_state.dart';
 import 'package:exercise_assist/screens/home_dashboard_screen.dart';
 import 'package:flutter/material.dart';
@@ -55,6 +56,11 @@ void main() {
       final router = await openApp(tester, app, size: const Size(450, 950));
       expect(find.byType(HomeDashboardScreen), findsOneWidget);
       expect(find.byKey(const Key('home-qr-attendance')), findsOneWidget);
+      final tilePhoto = tester.widget<SportPhoto>(find.descendant(
+        of: find.byKey(const Key('home-sport-농구')),
+        matching: find.byType(SportPhoto),
+      ));
+      expect(tilePhoto.variant, SportPhotoVariant.homeTile);
       await keyTap(tester, 'home-community');
       expect(router.routeInformationProvider.value.uri.path, '/community');
       for (final sport in ['농구','런닝','축구']) {
@@ -65,6 +71,11 @@ void main() {
       expect(router.routeInformationProvider.value.uri.path, '/community');
       await keyTap(tester, 'recruitment-basketball-3v3');
       expect(find.byType(RecruitmentDetailScreen), findsOneWidget);
+      final detailPhotos = tester.widgetList<SportPhoto>(find.descendant(
+        of: find.byType(RecruitmentDetailScreen),
+        matching: find.byType(SportPhoto),
+      ));
+      expect(detailPhotos.any((p) => p.variant == SportPhotoVariant.recruitment), isTrue);
       expect(find.text('농구화 · 물 · 개인 수건'), findsOneWidget);
       await tester.pageBack();
       await tester.pumpAndSettle();
@@ -113,6 +124,20 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+  testWidgets('home sport order is fixed even for a running-only profile', (tester) async {
+    final app = makeApp();
+    await app.members.initialize();
+    await app.members.useDemo('demo-running');
+    await openApp(tester, app, size: const Size(600, 950));
+    final basketball = tester.getTopLeft(find.byKey(const Key('home-sport-농구'))).dx;
+    final running = tester.getTopLeft(find.byKey(const Key('home-sport-런닝'))).dx;
+    final soccer = tester.getTopLeft(find.byKey(const Key('home-sport-축구'))).dx;
+    expect(basketball, lessThan(running));
+    expect(running, lessThan(soccer));
+    expect(app.members.profile!.sports, ['런닝']);
+    expect(app.members.profile!.favorites, {'런닝'});
+    expect(tester.takeException(), isNull);
+  });
   testWidgets(
     'home photo tiles open that sport community; court band opens the map',
     (tester) async {
@@ -179,11 +204,11 @@ void main() {
     '/community/posts/basketball-3v3',
   ]) {
     for (final width in [320.0, 1100.0]) {
-      testWidgets('responsive dark layout $path at $width with large text', (
+      testWidgets('responsive light layout $path at $width with large text', (
         tester,
       ) async {
         final app = await basketballApp();
-        app.toggleTheme();
+
         await openApp(
           tester,
           app,

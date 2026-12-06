@@ -203,7 +203,7 @@ class _RecruitmentCreateScreenState extends State<RecruitmentCreateScreen> {
     padding: const EdgeInsets.only(top: 18, bottom: 8),
     child: Text(
       label,
-      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
     ),
   );
   Widget _number(TextEditingController c, String label) => TextFormField(
@@ -232,7 +232,7 @@ class _RecruitmentCreateScreenState extends State<RecruitmentCreateScreen> {
               children: [
                 const Text(
                   '함께 운동할 사람을 모집해요',
-                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900),
+                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.w600),
                 ),
                 Text(
                   '조건을 선택하면 AI가 모집글 초안을 작성해요.',
@@ -343,6 +343,10 @@ class _RecruitmentCreateScreenState extends State<RecruitmentCreateScreen> {
                           label: Text(option),
                           selected:
                               _fields[entry.key]?.contains(option) ?? false,
+                          selectedColor: filterSelectionColor(option),
+                          labelStyle: (_fields[entry.key]?.contains(option) ?? false) && filterSelectionColor(option) != null
+                              ? TextStyle(color: sportSelectionForeground(filterSelectionColor(option)!)) : null,
+                          checkmarkColor: filterSelectionColor(option) == null ? null : sportSelectionForeground(filterSelectionColor(option)!),
                           onSelected: _busy
                               ? null
                               : (selected) => setState(() {

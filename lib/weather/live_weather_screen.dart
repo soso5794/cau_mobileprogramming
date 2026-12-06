@@ -1,3 +1,4 @@
+import '../models/sport_icons.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -235,6 +236,10 @@ class _LiveWeatherScreenState extends State<LiveWeatherScreen> {
                     ChoiceChip(
                       label: Text(sport),
                       selected: _sport == sport,
+                    selectedColor: sportSelectionColor(sport),
+                    labelStyle: _sport == sport && sportSelectionColor(sport) != null
+                        ? TextStyle(color: sportSelectionForeground(sportSelectionColor(sport)!)) : null,
+                    checkmarkColor: sportSelectionColor(sport) == null ? null : sportSelectionForeground(sportSelectionColor(sport)!),
                       onSelected: (_) => setState(() => _sport = sport),
                     ),
                 ],
@@ -356,7 +361,7 @@ class _LiveWeatherScreenState extends State<LiveWeatherScreen> {
                 '${evaluation.score} / 100',
                 key: const Key('weather-score'),
                 style: Theme.of(context).textTheme.headlineLarge?.copyWith(
-                  fontWeight: FontWeight.bold,
+                  fontWeight: FontWeight.w600,
                   color: scheme.onPrimaryContainer,
                 ),
               ),

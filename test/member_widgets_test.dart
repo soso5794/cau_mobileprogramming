@@ -231,10 +231,10 @@ void main() {
     '/me/applications',
     '/sports/basketball/setup',
   ]) {
-    testWidgets('small screen 200% dark layout: $path', (tester) async {
+    testWidgets('small screen 200% light layout: $path', (tester) async {
       final app = makeApp();
       await app.members.initialize();
-      app.toggleTheme();
+
       if (path.startsWith('/me') || path.startsWith('/sports')) {
         await app.members.useDemo('demo-basketball');
       }

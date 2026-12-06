@@ -52,12 +52,10 @@ class RankBadge extends StatelessWidget {
           child: Text(
             '$rank',
             style: TextStyle(
-              fontWeight: FontWeight.w900,
+              fontWeight: FontWeight.w600,
+              height: 1,
               fontSize: size * 0.45,
-              color: medal == null ? scheme.onSurface : Colors.white,
-              shadows: medal == null
-                  ? null
-                  : const [Shadow(color: Colors.black26, blurRadius: 2)],
+              color: medal == null ? scheme.onSurface : const Color(0xFF422B16),
             ),
           ),
         ),
@@ -128,7 +126,7 @@ class PersonalRankingSummary extends StatelessWidget {
                   key: const Key('ranking-mine-title'),
                   style: const TextStyle(
                     fontSize: 11,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
                 if (source != null)
@@ -175,7 +173,7 @@ class _PersonalRankingLine extends StatelessWidget {
   Widget build(BuildContext context) {
     final nameStyle = DefaultTextStyle.of(
       context,
-    ).style.copyWith(fontSize: 14, fontWeight: FontWeight.w800);
+    ).style.copyWith(fontSize: 14, fontWeight: FontWeight.w600);
     final entry = row.entry;
     final name = '${row.rankLabel} · ${entry.name}';
     final pace = entry.sport == RankingSport.running
@@ -217,7 +215,7 @@ class _PersonalRankingLine extends StatelessWidget {
           final value = Text.rich(score);
           if (textWidth(TextSpan(text: name, style: nameStyle)) +
                   textWidth(score) +
-                  12 >
+                  16 >
               constraints.maxWidth) {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -237,161 +235,6 @@ class _PersonalRankingLine extends StatelessWidget {
   }
 }
 
-class RankingPodium extends StatelessWidget {
-  const RankingPodium({
-    super.key,
-    required this.rows,
-    this.accountId,
-    this.onOpen,
-  });
-  final void Function(SportRankingEntry)? onOpen;
-  final List<RankedSportEntry> rows;
-  final String? accountId;
-  @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, constraints) {
-      final compact =
-          rows.length > 3 ||
-          constraints.maxWidth < 290 ||
-          MediaQuery.textScalerOf(context).scale(14) > 21;
-      final distinctPodium =
-          rows.length == 3 &&
-          rows[0].rank == 1 &&
-          rows[1].rank == 2 &&
-          rows[2].rank == 3;
-      final ordered = !compact && distinctPodium
-          ? [rows[1], rows[0], rows[2]]
-          : rows;
-      if (compact) {
-        return Column(
-          children: [
-            for (final row in ordered)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: InkWell(
-                  onTap: onOpen == null ? null : () => onOpen!(row.entry),
-                  child: _PodiumCard(
-                    row: row,
-                    mine: row.entry.belongsTo(accountId),
-                  ),
-                ),
-              ),
-          ],
-        );
-      }
-      return IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (final row in ordered)
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 3),
-                  child: InkWell(
-                    onTap: onOpen == null ? null : () => onOpen!(row.entry),
-                    child: _PodiumCard(
-                      row: row,
-                      mine: row.entry.belongsTo(accountId),
-                    ),
-                  ),
-                ),
-              ),
-          ],
-        ),
-      );
-    },
-  );
-}
-
-class _PodiumCard extends StatelessWidget {
-  const _PodiumCard({required this.row, required this.mine});
-  final RankedSportEntry row;
-  final bool mine;
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final medal = medalColors(row.rank);
-    final accent = rankingSportColor(row.entry.sport);
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    // 메달 색을 옅게 깐 카드: 위쪽은 메달 색, 아래로 갈수록 카드 바탕색
-    final tint = medal == null
-        ? scheme.surfaceContainerLow
-        : Color.lerp(medal.$2, scheme.surface, dark ? 0.75 : 0.35)!;
-    return Container(
-      key: Key('ranking-podium-${row.entry.id}'),
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [tint, scheme.surface],
-        ),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: mine
-              ? scheme.primary
-              : (medal?.$1.withValues(alpha: 0.55) ?? scheme.outlineVariant),
-          width: mine ? 2.5 : 1.2,
-        ),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          RankBadge(rank: row.rank, size: row.rank == 1 ? 40 : 34),
-          const SizedBox(height: 4),
-          Text(
-            row.rankLabel,
-            style: const TextStyle(fontWeight: FontWeight.w900),
-          ),
-          const SizedBox(height: 8),
-          CircleAvatar(
-            backgroundColor: accent.withValues(alpha: 0.15),
-            foregroundColor: accent,
-            child: Icon(rankingSportIcon(row.entry.sport)),
-          ),
-          const SizedBox(height: 8),
-          Tooltip(
-            message: row.entry.name,
-            child: Text(
-              row.entry.name,
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontWeight: FontWeight.w800),
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            row.entry.valueLabel,
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            row.entry.sport == RankingSport.running
-                ? row.entry.averagePaceLabel
-                : row.entry.detailLabel.replaceFirst(' · ', '\n'),
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
-          ),
-          if (mine) ...[
-            const SizedBox(height: 4),
-            Text(
-              row.entry.sport == RankingSport.running ? '내 기록' : '내 팀',
-              style: TextStyle(
-                color: scheme.primary,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ],
-          Text(
-            row.entry.isDemo ? '예시' : '기기 기록',
-            style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class SportRankingRow extends StatelessWidget {
   const SportRankingRow({super.key, required this.row, required this.mine});
   final RankedSportEntry row;
@@ -399,15 +242,20 @@ class SportRankingRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final medal = medalColors(row.rank);
     return Container(
       key: Key('ranking-row-${row.entry.id}'),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
       margin: const EdgeInsets.only(bottom: 8),
       decoration: BoxDecoration(
-        color: mine ? scheme.primaryContainer : scheme.surface,
+        color: medal == null ? (mine ? scheme.primaryContainer : scheme.surface) : null,
+        gradient: medal == null ? null : LinearGradient(
+          begin: Alignment.centerLeft, end: Alignment.centerRight,
+          colors: [Color.lerp(medal.$2, scheme.surface, 0.35)!, scheme.surface],
+        ),
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: mine ? scheme.primary : scheme.outlineVariant,
+          color: mine ? scheme.primary : (medal?.$1.withValues(alpha: 0.55) ?? scheme.outlineVariant),
           width: mine ? 1.6 : 1,
         ),
       ),
@@ -418,24 +266,44 @@ class SportRankingRow extends StatelessWidget {
             children: [
               Text(
                 '${row.rankLabel} · ${row.entry.name}',
-                style: const TextStyle(fontWeight: FontWeight.w800),
+                style: const TextStyle(fontWeight: FontWeight.w600),
               ),
               const SizedBox(height: 4),
               Text(
                 '${row.entry.sport == RankingSport.running ? row.entry.averagePaceLabel : row.entry.detailLabel} · ${row.entry.isDemo ? '예시' : '기기 기록'}',
                 style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
               ),
+              if (mine) Text(row.entry.sport == RankingSport.running ? '내 기록' : '내 팀',
+                style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant)),
             ],
           );
-          final value = Text(
-            row.entry.valueLabel,
-            style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16),
+          final value = Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 6,
+            children: [
+              SizedBox(
+                width: 22,
+                child: medal == null
+                    ? null
+                    : Icon(
+                        Icons.emoji_events_rounded,
+                        key: Key('ranking-trophy-${row.entry.id}'),
+                        color: medal.$1,
+                        size: 22,
+                        semanticLabel: '${row.rank}위 트로피',
+                      ),
+              ),
+              Text(
+                row.entry.valueLabel,
+                style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16),
+              ),
+            ],
           );
-          if (constraints.maxWidth < 300 ||
+          if (constraints.maxWidth < 210 ||
               MediaQuery.textScalerOf(context).scale(14) > 21) {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              children: [content, const SizedBox(height: 6), value],
+              children: [Row(children: [RankBadge(rank: row.rank, size: 32), const SizedBox(width: 8), Expanded(child: content)]), const SizedBox(height: 6), value],
             );
           }
           return Row(

@@ -342,17 +342,12 @@ void main() {
         find.descendant(of: find.byType(AppBar), matching: refresh),
         findsOneWidget,
       );
-      expect(
-        tester.getCenter(refresh).dx,
-        lessThan(tester.getCenter(find.byTooltip('다크 모드')).dx),
-      );
+      expect(find.byTooltip('다크 모드'), findsNothing);
       final before = tester.getRect(refresh);
       await tester.drag(rankingScroll, const Offset(0, -250));
       await tester.pumpAndSettle();
       expect(tester.getRect(refresh), before);
-      await tester.tap(find.byTooltip('다크 모드'));
-      await tester.pumpAndSettle();
-      expect(find.byTooltip('라이트 모드'), findsOneWidget);
+      expect(find.byTooltip('라이트 모드'), findsNothing);
       router.go('/me');
       await tester.pumpAndSettle();
       expect(find.byType(AppBar), findsOneWidget);
@@ -938,7 +933,7 @@ void main() {
     },
   );
   testWidgets(
-    'podium cards have equal sizes, multiline details and separate remainder',
+    'all ranks appear in a single ordered list with medal colors for top three',
     (tester) async {
       final app = makeRankingApp();
       await app.members.initialize();
@@ -947,65 +942,26 @@ void main() {
       for (final sport in RankingSport.values) {
         await rankingTop(tester);
         await keyTap(tester, 'ranking-sport-${sport.name}');
-        final rows = rankSportEntries(
-          app.members.operations.sportRankings,
-          sport,
-        );
-        final firstCard = tester.getRect(
-          find.byKey(Key('ranking-podium-${rows.first.entry.id}')),
-        );
-        for (final row in rows.take(3)) {
-          final card = find.byKey(Key('ranking-podium-${row.entry.id}'));
-          final rect = tester.getRect(card);
-          expect(rect.width, closeTo(firstCard.width, .001));
-          expect(rect.height, closeTo(firstCard.height, .001));
-          expect(rect.top, closeTo(firstCard.top, .001));
-          expect(
-            find.descendant(of: card, matching: find.text(row.rankLabel)),
-            findsOneWidget,
-          );
-          expect(
-            find.descendant(of: card, matching: find.text(row.entry.name)),
-            findsOneWidget,
-          );
-          expect(
-            find.descendant(
-              of: card,
-              matching: find.text(row.entry.valueLabel),
-            ),
-            findsOneWidget,
-          );
-          expect(
-            find.descendant(
-              of: card,
-              matching: find.text(switch (sport) {
-                RankingSport.basketball =>
-                  '${row.entry.wins}승 ${row.entry.losses}패\n${row.entry.games}경기',
-                RankingSport.soccer =>
-                  '${row.entry.wins}승 ${row.entry.draws}무 ${row.entry.losses}패\n득실차 +${row.entry.goalDifference}',
-                RankingSport.running => row.entry.averagePaceLabel,
-              }),
-            ),
-            findsOneWidget,
-          );
-          expect(find.byKey(Key('ranking-row-${row.entry.id}')), findsNothing);
+        final rows = rankSportEntries(app.members.operations.sportRankings, sport);
+        for (final row in rows.take(4)) {
+          final card = find.byKey(Key('ranking-row-${row.entry.id}'));
+          if (card.evaluate().isEmpty) {
+            await tester.scrollUntilVisible(card, 150, scrollable: rankingScroll);
+          }
+          await tester.ensureVisible(card);
+          await tester.pumpAndSettle();
+          expect(card, findsOneWidget);
+          expect(find.descendant(of: card, matching: find.text('${row.rankLabel} · ${row.entry.name}')), findsOneWidget);
+          expect(find.descendant(of: card, matching: find.text(row.entry.valueLabel)), findsOneWidget);
+          final decoration = tester.widget<Container>(card).decoration as BoxDecoration;
+          expect(decoration.gradient != null, row.rank <= 3);
+          expect(find.byKey(Key('ranking-podium-${row.entry.id}')), findsNothing);
         }
         await keyTap(tester, 'ranking-row-${rows[3].entry.id}');
         expect(find.byType(AlertDialog), findsOneWidget);
         await tap(tester, find.text('닫기'));
         expect(find.text('나머지 순위'), findsNothing);
-        expect(
-          find.text(switch (sport) {
-            RankingSport.basketball => '팀 · 승·패 · 승률',
-            RankingSport.soccer => '팀 · 승·무·패 · 승점',
-            RankingSport.running => '러너 · 평균 페이스 · 최고 기록',
-          }),
-          findsOneWidget,
-        );
-        if (sport == RankingSport.running) {
-          await rankingTop(tester);
-          expect(find.text('내 기록'), findsOneWidget);
-        }
+        expect(tester.takeException(), isNull);
       }
     },
   );
@@ -1036,35 +992,37 @@ void main() {
           await keyTap(tester, 'ranking-refresh');
         }
         expect(find.text('나머지 순위'), findsNothing);
-        expect(find.text('팀 · 승·패 · 승률'), findsNothing);
-        expect(find.byKey(const Key('ranking-podium-joint-0')), findsOneWidget);
+        expect(find.text('팀 · 승·패 · 승률'), findsOneWidget);
+        expect(find.byKey(const Key('ranking-row-joint-0')), findsOneWidget);
         expect(find.text('내 팀'), findsOneWidget);
-        expect(find.byKey(const Key('ranking-row-joint-0')), findsNothing);
         if (count == 3) {
+          final third = find.byKey(const Key('ranking-row-joint-2'));
+          if (third.evaluate().isEmpty) await tester.scrollUntilVisible(third, 150, scrollable: rankingScroll);
           final positions = [
             for (var i = 0; i < 3; i++)
-              tester.getTopLeft(find.byKey(Key('ranking-podium-joint-$i'))).dx,
+              tester.getTopLeft(find.byKey(Key('ranking-row-joint-$i'))).dy,
           ];
           expect(positions[0], lessThan(positions[1]));
           expect(positions[1], lessThan(positions[2]));
         }
         if (count == 4) {
+          final fourth = find.byKey(const Key('ranking-row-joint-3'));
+          if (fourth.evaluate().isEmpty) await tester.scrollUntilVisible(fourth, 150, scrollable: rankingScroll);
           await tester.ensureVisible(
-            find.byKey(const Key('ranking-podium-joint-3')),
+            find.byKey(const Key('ranking-row-joint-3')),
           );
           await tester.pumpAndSettle();
           expect(
-            find.byKey(const Key('ranking-podium-joint-3')),
+            find.byKey(const Key('ranking-row-joint-3')),
             findsOneWidget,
           );
-          expect(find.byKey(const Key('ranking-row-joint-3')), findsNothing);
           expect(
             tester
-                .getTopLeft(find.byKey(const Key('ranking-podium-joint-3')))
+                .getTopLeft(find.byKey(const Key('ranking-row-joint-3')))
                 .dy,
             greaterThan(
               tester
-                  .getTopLeft(find.byKey(const Key('ranking-podium-joint-0')))
+                  .getTopLeft(find.byKey(const Key('ranking-row-joint-0')))
                   .dy,
             ),
           );
@@ -1094,8 +1052,9 @@ void main() {
       ]);
       await openApp(tester, app, location: '/ranking');
       for (var i = 1; i < 4; i++) {
-        expect(find.byKey(Key('ranking-podium-tie-run-$i')), findsOneWidget);
-        expect(find.byKey(Key('ranking-row-tie-run-$i')), findsNothing);
+        final card = find.byKey(Key('ranking-row-tie-run-$i'));
+        if (card.evaluate().isEmpty) await tester.scrollUntilVisible(card, 150, scrollable: rankingScroll);
+        expect(card, findsOneWidget);
       }
       expect(
         tester
@@ -1157,7 +1116,7 @@ void main() {
           await tester.pumpAndSettle();
           await rankingTop(tester);
           for (var i = 0; i < 5; i++) {
-            final card = find.byKey(Key('ranking-podium-boundary-$i'));
+            final card = find.byKey(Key('ranking-row-boundary-$i'));
             if (card.evaluate().isEmpty) {
               await tester.scrollUntilVisible(
                 card,
@@ -1168,10 +1127,9 @@ void main() {
             await tester.ensureVisible(card);
             await tester.pumpAndSettle();
             expect(card, findsOneWidget);
-            expect(find.byKey(Key('ranking-row-boundary-$i')), findsNothing);
             if (i >= 2) {
               expect(
-                find.descendant(of: card, matching: find.text('공동 3위')),
+                find.descendant(of: card, matching: find.textContaining('공동 3위 ·')),
                 findsOneWidget,
               );
             }
@@ -1332,11 +1290,12 @@ void main() {
           findsOneWidget,
         );
         for (final row in rows.take(3)) {
-          final card = find.byKey(Key('ranking-podium-${row.entry.id}'));
+          final card = find.byKey(Key('ranking-row-${row.entry.id}'));
+          if (card.evaluate().isEmpty) await tester.scrollUntilVisible(card, 150, scrollable: rankingScroll);
           expect(
             find.descendant(
               of: card,
-              matching: find.text(row.entry.averagePaceLabel),
+              matching: find.textContaining(row.entry.averagePaceLabel),
             ),
             findsOneWidget,
           );
@@ -1387,6 +1346,16 @@ void main() {
       await actual.members.useDemo('demo-basketball');
       await openApp(tester, actual, location: '/ranking');
       final before = store.reads;
+      final winner = rankSportEntries(
+        actual.localRankings,
+        RankingSport.basketball,
+      ).singleWhere((row) => row.entry.name == '중앙 위너스');
+      final winnerRow = find.byKey(Key('ranking-row-${winner.entry.id}'));
+      final winnerName = find.descendant(
+        of: winnerRow,
+        matching: find.text('${winner.rankLabel} · ${winner.entry.name}'),
+      );
+      expect(winnerName, findsOneWidget);
       store.pending = Completer<String?>();
       await tester.tap(find.byKey(const Key('ranking-refresh')));
       await tester.pump();
@@ -1398,11 +1367,11 @@ void main() {
         isNull,
       );
       expect(store.reads, before + 1);
-      expect(find.text('중앙 위너스'), findsWidgets);
+      expect(winnerName, findsOneWidget);
       store.pending!.completeError(StateError('connection interrupted'));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('ranking-load-error')), findsOneWidget);
-      expect(find.text('중앙 위너스'), findsWidgets);
+      expect(winnerName, findsOneWidget);
       store.pending = null;
       await tap(tester, find.text('다시 시도'));
       expect(find.byKey(const Key('ranking-load-error')), findsNothing);
@@ -1460,13 +1429,13 @@ void main() {
     const Size(850, 320),
     const Size(1100, 850),
   ]) {
-    testWidgets('large text dark layout, long names and rotation at $size', (
+    testWidgets('large text light layout, long names and rotation at $size', (
       tester,
     ) async {
       final store = RankingTestStore(), app = makeRankingApp(store: store);
       await app.members.initialize();
       await app.members.useDemo('demo-basketball');
-      app.toggleTheme();
+
       await replaceRecords(store, [
         SportRankingEntry(
           id: 'long',

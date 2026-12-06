@@ -7,6 +7,7 @@ import '../community/community_data.dart';
 import '../design/photo_cards.dart';
 import '../models/app_state.dart';
 import '../routing/app_routes.dart';
+import '../ranking/ranking_widgets.dart' show medalColors;
 import '../theme/app_theme.dart';
 
 List<WorkoutEvent> upcomingEvents(List<WorkoutEvent> events, DateTime now) =>
@@ -31,11 +32,8 @@ class HomeDashboardScreen extends StatelessWidget {
       profile?.favorites ?? {},
       source: app.members.operations.posts,
     );
-    // 관심 종목을 앞에 두고 나머지 기본 종목을 뒤에 둔다 (사진 타일 순서)
-    final tileSports = [
-      ...app.selectedSports.where(_homeSports.contains),
-      ..._homeSports.where((s) => !app.selectedSports.contains(s)),
-    ];
+    // 사진 타일 표시 순서는 고정하되 관심 종목 및 추천 순서는 유지한다.
+    const tileSports = _homeSports;
     final now = DateTime.now();
     int openCount(String sport) => app.members.operations.posts
         .where(
@@ -53,7 +51,9 @@ class HomeDashboardScreen extends StatelessWidget {
         constraints: const BoxConstraints(maxWidth: 1000),
         child: ListView(
           key: const PageStorageKey('home-dashboard'),
-          padding: const EdgeInsets.fromLTRB(18, 12, 18, 36),
+          padding: EdgeInsets.fromLTRB(
+            18, 12, 18, 36 + MediaQuery.paddingOf(context).bottom,
+          ),
           children: [
             // ── 1. 큰 사진 배너: 인사 + 러닝 시작 / 모집 찾기 ──
             PhotoHeroBanner(
@@ -95,6 +95,7 @@ class HomeDashboardScreen extends StatelessWidget {
                       child: SportPhotoTile(
                         key: Key('home-sport-${tileSports[i]}'),
                         sport: tileSports[i],
+                        variant: SportPhotoVariant.homeTile,
                         caption: '모집 ${openCount(tileSports[i])}개',
                         highlighted: app.selectedSports.contains(tileSports[i]),
                         aspectRatio: constraints.maxWidth >= 600 ? 1.35 : 0.82,
@@ -146,7 +147,7 @@ class HomeDashboardScreen extends StatelessWidget {
                             const SizedBox(height: 12),
                             const Text(
                               '다가오는 운동 일정이 없어요.',
-                              style: TextStyle(fontWeight: FontWeight.bold),
+                              style: TextStyle(fontWeight: FontWeight.w600),
                             ),
                             const SizedBox(height: 6),
                             const Text('캘린더에 다음 운동을 계획해보세요.'),
@@ -223,6 +224,7 @@ class HomeDashboardScreen extends StatelessWidget {
                         child: PhotoListCard(
                           inkKey: Key('recruitment-${post.id}'),
                           sport: post.sport,
+                          variant: SportPhotoVariant.recruitment,
                           overline:
                               '${sportDisplayName(post.sport)} · ${post.sourceLabel}',
                           title: post.title,
@@ -269,7 +271,7 @@ class HomeDashboardScreen extends StatelessWidget {
 }
 
 /// 홈 종목 타일에 항상 보여줄 기본 종목 (사진이 있는 종목)
-const _homeSports = ['농구', '축구', '런닝'];
+const _homeSports = ['농구', '런닝', '축구'];
 
 class DashboardHeading extends StatelessWidget {
   const DashboardHeading({
@@ -292,7 +294,7 @@ class DashboardHeading extends StatelessWidget {
           title,
           style: Theme.of(
             context,
-          ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+          ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600),
         ),
         TextButton(onPressed: onTap, child: Text(action)),
       ],
@@ -352,6 +354,7 @@ class _RankingSpotlightState extends State<RankingSpotlight> {
     final index = _index % entries.length;
     final entry = entries[index];
     final row = (entry.name, '이번 주 ${entry.count}회', '${index + 1}');
+    final medal = medalColors(index + 1)!;
     return SectionCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -383,12 +386,12 @@ class _RankingSpotlightState extends State<RankingSpotlight> {
                 children: [
                   CircleAvatar(
                     radius: 28,
-                    backgroundColor: scheme.tertiaryContainer,
+                    backgroundColor: medal.$2,
                     child: Text(
                       '${row.$3}위',
                       style: TextStyle(
-                        color: scheme.onTertiaryContainer,
-                        fontWeight: FontWeight.w900,
+                        color: const Color(0xFF171717),
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
@@ -403,7 +406,7 @@ class _RankingSpotlightState extends State<RankingSpotlight> {
                           Text(
                             row.$1,
                             style: Theme.of(context).textTheme.titleLarge
-                                ?.copyWith(fontWeight: FontWeight.w900),
+                                ?.copyWith(fontWeight: FontWeight.w600),
                           ),
                           const SizedBox(height: 5),
                           Text(row.$2),
@@ -411,9 +414,9 @@ class _RankingSpotlightState extends State<RankingSpotlight> {
                       ),
                     ),
                   ),
-                  const Icon(
+                  Icon(
                     Icons.emoji_events_outlined,
-                    color: Color(0xFFBA8B25),
+                    color: medal.$1,
                   ),
                 ],
               ),
@@ -507,7 +510,7 @@ class _ScheduleCard extends StatelessWidget {
                         '${event.start.month}월',
                         style: TextStyle(
                           fontSize: 12,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w600,
                           color: Theme.of(
                             context,
                           ).colorScheme.onPrimaryContainer,
@@ -517,7 +520,7 @@ class _ScheduleCard extends StatelessWidget {
                         '${event.start.day}',
                         style: TextStyle(
                           fontSize: 26,
-                          fontWeight: FontWeight.w900,
+                          fontWeight: FontWeight.w600,
                           color: Theme.of(
                             context,
                           ).colorScheme.onPrimaryContainer,
@@ -556,7 +559,7 @@ class _ScheduleCard extends StatelessWidget {
                       scheduleTime(event),
                       style: TextStyle(
                         color: Theme.of(context).colorScheme.primary,
-                        fontWeight: FontWeight.bold,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -564,7 +567,7 @@ class _ScheduleCard extends StatelessWidget {
                       event.title,
                       style: const TextStyle(
                         fontSize: 16,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                     const SizedBox(height: 4),

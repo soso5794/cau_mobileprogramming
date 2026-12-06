@@ -1,3 +1,4 @@
+import '../models/sport_icons.dart';
 import '../shared/local_services.dart';
 import 'dart:async';
 import 'package:flutter/services.dart';
@@ -35,7 +36,7 @@ class DemoAccountScreen extends StatelessWidget {
                         p.nickname,
                         style: Theme.of(context).textTheme.titleLarge,
                       ),
-                      Text('${p.sports.join(' · ')} · ${p.common['region']}'),
+                      Text('${sportsInDisplayOrder(p.sports).join(' · ')} · ${p.common['region']}'),
                       const SizedBox(height: 12),
                       FilledButton(
                         key: Key(p.id),

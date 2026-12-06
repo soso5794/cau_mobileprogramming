@@ -1,3 +1,5 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -68,14 +70,17 @@ class _HomeShellState extends State<HomeShell> {
         currentPath.startsWith('${AppRoutes.runningRecords}/');
 
     return Scaffold(
+      // In short ranking viewports, keep the scroll/touch area above the
+      // floating bar rather than letting the bar cover most of the list.
+      extendBody: !isFeaturePage &&
+          (index != 3 || MediaQuery.sizeOf(context).height >= 400),
       // Ranking and profile own their headers and page state.
       appBar: isFeaturePage || index == 3 || index == 4
           ? null
           : HomeAppBar(index: index),
       body: TabScrollRequest(counts: _scrollRequests, child: navigationShell),
-      bottomNavigationBar: NavigationBar(
+      bottomNavigationBar: _GlassNavigationBar(
         selectedIndex: index,
-        animationDuration: const Duration(milliseconds: 220),
         onDestinationSelected: (i) {
           navigationShell.goBranch(
             i,
@@ -87,6 +92,121 @@ class _HomeShellState extends State<HomeShell> {
           });
         },
         destinations: _destinations,
+      ),
+    );
+  }
+}
+
+/// A floating capsule with real backdrop blur, retaining Material navigation
+/// semantics, destinations, keyboard focus and the existing tab callbacks.
+class _GlassNavigationBar extends StatelessWidget {
+  const _GlassNavigationBar({
+    required this.selectedIndex,
+    required this.onDestinationSelected,
+    required this.destinations,
+  });
+
+  final int selectedIndex;
+  final ValueChanged<int> onDestinationSelected;
+  final List<NavigationDestination> destinations;
+
+  @override
+  Widget build(BuildContext context) {
+    const radius = BorderRadius.all(Radius.circular(44));
+    final narrow = MediaQuery.sizeOf(context).width < 360;
+    final largeLabels = MediaQuery.textScalerOf(context).scale(12) > 15;
+    final horizontalInset = narrow || largeLabels ? 8.0 : 36.0;
+    final duration = MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 220);
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(horizontalInset, 4, horizontalInset, 8),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: radius,
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.12),
+                blurRadius: 16,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: ClipRRect(
+            borderRadius: radius,
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 5, sigmaY: 5),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  borderRadius: radius,
+                  color: Colors.white.withValues(alpha: 0.58),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.85),
+                    width: 1.2,
+                  ),
+                ),
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final width = constraints.maxWidth / destinations.length;
+                    return Stack(
+                      children: [
+                        AnimatedPositioned(
+                          duration: duration,
+                          curve: Curves.easeOutCubic,
+                          left: width * selectedIndex + 3,
+                          top: 4,
+                          bottom: 4,
+                          width: width - 6,
+                          child: IgnorePointer(
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                color: Colors.black.withValues(alpha: 0.12),
+                                borderRadius: BorderRadius.circular(40),
+                              ),
+                            ),
+                          ),
+                        ),
+                        NavigationBarTheme(
+                          data: NavigationBarTheme.of(context).copyWith(
+                            iconTheme: const WidgetStatePropertyAll(
+                              IconThemeData(size: 24, color: Color(0xFF111111)),
+                            ),
+                            labelTextStyle: WidgetStateProperty.resolveWith(
+                              (states) => TextStyle(
+                                fontSize: 11,
+                                color: const Color(0xFF111111),
+                                fontWeight: states.contains(WidgetState.selected)
+                                    ? FontWeight.w700
+                                    : FontWeight.w500,
+                              ),
+                            ),
+                          ),
+                          child: NavigationBar(
+                            height: largeLabels ? 72 : 56,
+                            backgroundColor: Colors.transparent,
+                            surfaceTintColor: Colors.transparent,
+                            shadowColor: Colors.transparent,
+                            elevation: 0,
+                            indicatorColor: Colors.transparent,
+			    labelPadding: EdgeInsets.zero,
+                            labelBehavior:
+                                NavigationDestinationLabelBehavior.alwaysShow,
+                            selectedIndex: selectedIndex,
+                            animationDuration: duration,
+                            onDestinationSelected: onDestinationSelected,
+                            destinations: destinations,
+                          ),
+                        ),
+                      ],
+                    );
+                  },
+                ),
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -117,7 +237,6 @@ class HomeAppBar extends StatelessWidget implements PreferredSizeWidget {
   Widget build(BuildContext context) {
     final app = context.watch<AppState>();
 
-    final isDark = app.themeMode == ThemeMode.dark;
     return AppBar(
       title:
           title ??
@@ -126,7 +245,7 @@ class HomeAppBar extends StatelessWidget implements PreferredSizeWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(
-              fontWeight: FontWeight.w900,
+              fontWeight: FontWeight.w600,
               letterSpacing: -0.45,
             ),
           ),
@@ -190,15 +309,6 @@ class HomeAppBar extends StatelessWidget implements PreferredSizeWidget {
             onPressed: onRankingRefresh,
             icon: const Icon(Icons.refresh_rounded),
           ),
-        IconButton(
-          constraints: const BoxConstraints(minWidth: 40, minHeight: 48),
-          padding: EdgeInsets.zero,
-          tooltip: isDark ? '라이트 모드' : '다크 모드',
-          icon: Icon(
-            isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
-          ),
-          onPressed: () => context.read<AppState>().toggleTheme(),
-        ),
         const SizedBox(width: 5),
       ],
     );

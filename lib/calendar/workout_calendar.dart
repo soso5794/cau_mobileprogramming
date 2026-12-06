@@ -6,6 +6,7 @@ import '../models/app_state.dart';
 import '../members/member_widgets.dart';
 import '../theme/app_theme.dart';
 import '../design/photo_cards.dart';
+import '../routing/app_routes.dart';
 import 'event_editor.dart';
 import 'workout_event.dart';
 import '../weather/calendar_weather_controller.dart';
@@ -131,7 +132,6 @@ class _WorkoutCalendarState extends State<WorkoutCalendar>
     if (p == null) return const SizedBox.shrink();
     final scheme = Theme.of(context).colorScheme;
     final weather = _weather!;
-    final scale = MediaQuery.textScalerOf(context);
     final count = DateTime(month.year, month.month + 1, 0).day;
     final offset = month.weekday % 7;
     final cells = ((count + offset) / 7).ceil() * 7;
@@ -164,7 +164,7 @@ class _WorkoutCalendarState extends State<WorkoutCalendar>
               value,
               style: Theme.of(context).textTheme.titleLarge?.copyWith(
                 fontSize: 21,
-                fontWeight: FontWeight.w900,
+                fontWeight: FontWeight.w600,
               ),
             ),
             const SizedBox(height: 1),
@@ -174,7 +174,7 @@ class _WorkoutCalendarState extends State<WorkoutCalendar>
               style: TextStyle(
                 fontSize: 11,
                 color: scheme.onSurfaceVariant,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ],
@@ -190,7 +190,7 @@ class _WorkoutCalendarState extends State<WorkoutCalendar>
             '내 운동 캘린더',
             style: Theme.of(context).textTheme.titleLarge?.copyWith(
               color: scheme.onSurface,
-              fontWeight: FontWeight.w900,
+              fontWeight: FontWeight.w600,
               letterSpacing: -0.4,
             ),
           ),
@@ -200,7 +200,7 @@ class _WorkoutCalendarState extends State<WorkoutCalendar>
             style: TextStyle(
               color: scheme.onSurfaceVariant,
               fontSize: 12,
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w500,
             ),
           ),
           const SizedBox(height: 12),
@@ -214,13 +214,6 @@ class _WorkoutCalendarState extends State<WorkoutCalendar>
             ],
           ),
           const SizedBox(height: 12),
-          FilledButton.icon(
-            key: const Key('calendar-add'),
-            onPressed: vm.busy ? null : () => edit(),
-            icon: const Icon(Icons.add_rounded),
-            label: const Text('운동 일정 추가'),
-          ),
-          const SizedBox(height: 8),
           Wrap(
             spacing: 8,
             runSpacing: 8,
@@ -257,7 +250,7 @@ class _WorkoutCalendarState extends State<WorkoutCalendar>
                   child: Text(
                     '${month.year}년 ${month.month}월',
                     textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900),
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
                   ),
                 ),
                 IconButton(
@@ -279,145 +272,170 @@ class _WorkoutCalendarState extends State<WorkoutCalendar>
                 style: Theme.of(context).textTheme.bodySmall,
               ),
             ),
-          Padding(
-            padding: const EdgeInsets.only(top: 8, bottom: 2),
-            child: Row(
-              children: [
-                for (var i = 0; i < 7; i++)
-                  Expanded(
-                    child: Center(
-                      child: Text(
-                        ['일', '월', '화', '수', '목', '금', '토'][i],
-                        style: TextStyle(
-                          color: i == 0
-                              ? scheme.tertiary
-                              : i == 6
-                                  ? scheme.primary
-                                  : scheme.onSurfaceVariant,
-                          fontWeight: FontWeight.w800,
-                          fontSize: 12,
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          GridView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: cells,
-            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 7,
-              mainAxisExtent:
-                  84 +
-                  (scale.scale(14) - 14).clamp(0, 100) * 1.5 +
-                  (scale.scale(12) - 12).clamp(0, 100) * 1.5,
-            ),
-            itemBuilder: (c, i) {
-              final day = i - offset + 1;
-              if (day < 1 || day > count) return const SizedBox.shrink();
-              final date = DateTime(month.year, month.month, day);
-              final active = date == selected;
-              final hasEvents = allEvents.any((e) => e.occursOn(date));
-              final today = DateUtils.isSameDay(date, weather.today);
-              final sample = weather.sample(
-                date,
-                atHour: CalendarWeatherController.calendarHour,
-              );
-              return Semantics(
-                label:
-                    '${month.month}월 $day일${hasEvents ? ', 일정 있음' : ''}${sample == null ? '' : ', 18시 ${weather.isPast(date) ? '과거 날씨' : '예보'} ${weatherCondition(sample.code).label}, ${sample.temperature.toStringAsFixed(1)}도'}',
-                selected: active,
-                button: true,
-                child: InkWell(
-                  key: ValueKey('calendar-day-$day'),
-                  borderRadius: BorderRadius.circular(12),
-                  onTap: () {
-                    setState(() => selected = date);
-                    weather.refreshIfStale();
-                  },
-                  child: ExcludeSemantics(
-                    child: Container(
-                      margin: const EdgeInsets.all(2),
-                      decoration: BoxDecoration(
-                        color: active
-                            ? scheme.primary
-                            : today
-                                ? scheme.primaryContainer.withAlpha(150)
-                                : scheme.surfaceContainerLow,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(
-                          color: active
-                              ? scheme.primary
-                              : today
-                                  ? scheme.primary
-                                  : scheme.outlineVariant.withAlpha(75),
-                          width: today ? 1.5 : 0.7,
-                        ),
-                      ),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Text(
-                              '$day',
-                              maxLines: 1,
-                              style: TextStyle(
-                                color: active
-                                    ? scheme.onPrimary
-                                    : today
-                                        ? scheme.primary
-                                        : scheme.onSurface,
-                                fontWeight: active || today
-                                    ? FontWeight.w900
-                                    : FontWeight.w700,
-                                fontSize: 14,
+          // Full-width calendar with short elliptical date cells.
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final gridWidth = constraints.maxWidth;
+              final cellWidth = (gridWidth - 6 * 2) / 7;
+              final cellHeight = (cellWidth * 0.78).clamp(32.0, 44.0).toDouble();
+              return Center(
+                child: SizedBox(
+                  key: const Key('calendar-compact-grid'),
+                  width: gridWidth,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.only(top: 8, bottom: 2),
+                        child: Row(
+                          children: [
+                            for (var i = 0; i < 7; i++)
+                              Expanded(
+                                child: Center(
+                                  child: Text(
+                                    ['일', '월', '화', '수', '목', '금', '토'][i],
+                                    style: TextStyle(
+                                      color: i == 0
+                                          ? scheme.tertiary
+                                          : i == 6
+                                              ? scheme.primary
+                                              : scheme.onSurfaceVariant,
+                                      fontWeight: FontWeight.w600,
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                ),
                               ),
-                            ),
-                          ),
-                          if (sample != null) ...[
-                            Icon(
-                              weatherCondition(sample.code).icon,
-                              key: ValueKey('calendar-weather-icon-$day'),
-                              size: 18,
-                              color: active
-                                  ? scheme.onPrimary
-                                  : scheme.onSurfaceVariant,
-                            ),
-                            const SizedBox(height: 2),
-                            FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Text(
-                                '${sample.temperature.round()}°',
-                                key: ValueKey('calendar-weather-temp-$day'),
-                                maxLines: 1,
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: active
-                                      ? scheme.onPrimary
-                                      : scheme.onSurfaceVariant,
+                          ],
+                        ),
+                      ),
+                      GridView.builder(
+                        padding: EdgeInsets.zero,
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        itemCount: cells,
+                        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 7,
+                          mainAxisExtent: cellHeight,
+                          crossAxisSpacing: 2,
+                          mainAxisSpacing: 2,
+                        ),
+                        itemBuilder: (c, i) {
+                          final day = i - offset + 1;
+                          if (day < 1 || day > count) return const SizedBox.shrink();
+                          final date = DateTime(month.year, month.month, day);
+                          final active = date == selected;
+                          final hasEvents = allEvents.any((e) => e.occursOn(date));
+                          final today = DateUtils.isSameDay(date, weather.today);
+                          final sample = weather.sample(
+                            date,
+                            atHour: CalendarWeatherController.calendarHour,
+                          );
+                          return Semantics(
+                            label:
+                                '${month.month}월 $day일${hasEvents ? ', 일정 있음' : ''}${sample == null ? '' : ', 18시 ${weather.isPast(date) ? '과거 날씨' : '예보'} ${weatherCondition(sample.code).label}, ${sample.temperature.toStringAsFixed(1)}도'}',
+                            selected: active,
+                            button: true,
+                            child: InkWell(
+                              key: ValueKey('calendar-day-$day'),
+                              customBorder: const CircleBorder(eccentricity: 1.0),
+                              onTap: () {
+                                setState(() => selected = date);
+                                weather.refreshIfStale();
+                              },
+                              child: ExcludeSemantics(
+                                child: Container(
+                                  key: ValueKey('calendar-day-shape-$day'),
+                                  padding: const EdgeInsets.all(2),
+                                  decoration: ShapeDecoration(
+                                    color: today
+                                        ? AppTheme.selectionLime
+                                        : active
+                                            ? scheme.primary
+                                            : scheme.surfaceContainerLow,
+                                    shape: CircleBorder(
+                                      eccentricity: 1.0,
+                                      side: BorderSide(
+                                        color: today || active
+                                            ? scheme.primary
+                                            : scheme.outlineVariant.withAlpha(75),
+                                        width: today ? 1.5 : 0.7,
+                                      ),
+                                    ),
+                                  ),
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      mainAxisAlignment: MainAxisAlignment.center,
+                                      children: [
+                                        Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Text(
+                                              '$day',
+                                              maxLines: 1,
+                                              style: TextStyle(
+                                                color: active && !today ? scheme.onPrimary : scheme.onSurface,
+                                                fontWeight: active || today
+                                                    ? FontWeight.w600
+                                                    : FontWeight.w500,
+                                                fontSize: 14,
+                                              ),
+                                            ),
+                                            if (hasEvents) ...[
+                                              const SizedBox(width: 3),
+                                              Icon(
+                                                Icons.circle,
+                                                size: 4,
+                                                color: active && !today ? scheme.onPrimary : scheme.primary,
+                                              ),
+                                            ],
+                                          ],
+                                        ),
+                                        if (sample != null)
+                                          Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              Icon(
+                                                weatherCondition(sample.code).icon,
+                                                key: ValueKey('calendar-weather-icon-$day'),
+                                                size: 12,
+                                                color: active && !today
+                                                    ? scheme.onPrimary
+                                                    : scheme.onSurfaceVariant,
+                                              ),
+                                              const SizedBox(width: 2),
+                                              Text(
+                                                '${sample.temperature.round()}°',
+                                                key: ValueKey('calendar-weather-temp-$day'),
+                                                maxLines: 1,
+                                                style: TextStyle(
+                                                  fontSize: 11,
+                                                  color: active && !today
+                                                      ? scheme.onPrimary
+                                                      : scheme.onSurfaceVariant,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                      ],
+                                    ),
+                                  ),
                                 ),
                               ),
                             ),
-                          ],
-                          if (hasEvents)
-                            Icon(
-                              Icons.circle,
-                              size: 5,
-                              color: active ? scheme.onPrimary : scheme.primary,
-                            ),
-                        ],
+                          );
+                        },
                       ),
-                    ),
+                    ],
                   ),
                 ),
               );
             },
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(2, 8, 2, 10),
+            padding: const EdgeInsets.fromLTRB(2, 5, 2, 6),
             child: Wrap(
               spacing: 14,
               runSpacing: 6,
@@ -435,11 +453,14 @@ class _WorkoutCalendarState extends State<WorkoutCalendar>
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Container(
-                      width: 11,
-                      height: 11,
-                      decoration: BoxDecoration(
-                        border: Border.all(color: scheme.primary, width: 1.5),
-                        borderRadius: BorderRadius.circular(4),
+                      width: 14,
+                      height: 10,
+                      decoration: ShapeDecoration(
+                        color: AppTheme.selectionLime,
+                        shape: CircleBorder(
+                          eccentricity: 1.0,
+                          side: BorderSide(color: scheme.primary, width: 1.5),
+                        ),
                       ),
                     ),
                     const SizedBox(width: 6),
@@ -459,10 +480,9 @@ class _WorkoutCalendarState extends State<WorkoutCalendar>
             children: [
               Text(
                 '${selected.month}월 ${selected.day}일 · '
-                '${['월', '화', '수', '목', '금', '토', '일'][selected.weekday - 1]}요일 · '
-                '${events.length}개 일정',
+                '${['월', '화', '수', '목', '금', '토', '일'][selected.weekday - 1]}요일',
                 style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w900,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
               TextButton.icon(
@@ -476,166 +496,243 @@ class _WorkoutCalendarState extends State<WorkoutCalendar>
               ),
             ],
           ),
-          CalendarWeatherPanel(controller: weather, date: selected),
-          if (events.isEmpty)
-            Container(
-              margin: const EdgeInsets.only(top: 6, bottom: 12),
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: scheme.surfaceContainerLow,
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: scheme.outlineVariant.withAlpha(150)),
-              ),
-              child: Row(
-                children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(12),
-                    child: SizedBox(width: 62, height: 62, child: SportPhoto(sport: heroSport)),
+          _CalendarScheduleDisclosure(
+            eventCount: events.length,
+            children: [
+              if (events.isEmpty)
+                Container(
+                  margin: const EdgeInsets.only(top: 6, bottom: 12),
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: scheme.surfaceContainerLow,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: scheme.outlineVariant.withAlpha(150)),
                   ),
-                  const SizedBox(width: 12),
-                  const Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('아직 등록된 일정이 없어요', style: TextStyle(fontWeight: FontWeight.w800)),
-                        SizedBox(height: 3),
-                        Text('운동 계획을 추가하고 꾸준한 기록을 만들어보세요.', style: TextStyle(fontSize: 12)),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          for (final e in events)
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(10),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(12),
-                          child: SizedBox(
-                            width: 62,
-                            height: 62,
-                            child: Stack(
-                              fit: StackFit.expand,
-                              children: [
-                                SportPhoto(sport: e.sport),
-                                const PhotoShade(strength: 0.28),
-                              ],
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                e.title,
-                                style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15),
-                              ),
-                              const SizedBox(height: 3),
-                              Text(
-                                '${clock(e.start)} · ${e.minutes}분 · ${e.sport}${e.place.isEmpty ? '' : ' · ${e.place}'}',
-                                style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12),
-                              ),
-                              if (e.isRecruitment)
-                                Padding(
-                                  padding: const EdgeInsets.only(top: 3),
-                                  child: Text('모집 연동 일정', style: TextStyle(color: scheme.primary, fontSize: 11, fontWeight: FontWeight.w800)),
-                                ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                    if (e.notes.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text(e.notes)),
-                    if (allEvents.any(e.overlaps))
-                      Padding(
-                        padding: const EdgeInsets.only(top: 6),
-                        child: Text(
-                          '같은 시간에 겹치는 일정이 있어요. 참가할 모임을 확인해주세요.',
-                          style: TextStyle(color: scheme.error),
+                  child: Row(
+                    children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(12),
+                        child: SizedBox(width: 62, height: 62, child: SportPhoto(sport: heroSport)),
+                      ),
+                      const SizedBox(width: 12),
+                      const Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('아직 등록된 일정이 없어요', style: TextStyle(fontWeight: FontWeight.w600)),
+                            SizedBox(height: 3),
+                            Text('운동 계획을 추가하고 꾸준한 기록을 만들어보세요.', style: TextStyle(fontSize: 12)),
+                          ],
                         ),
                       ),
-                    if (!DateUtils.isSameDay(
-                      e.start,
-                      e.end.subtract(const Duration(microseconds: 1)),
-                    ))
-                      Padding(
-                        padding: const EdgeInsets.only(top: 5),
-                        child: Text(
-                          '${e.start.month}/${e.start.day} ${clock(e.start)} ~ ${e.end.month}/${e.end.day} ${clock(e.end)}',
-                        ),
-                      ),
-                    Wrap(
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        FilterChip(
-                          label: Text(e.completed ? '운동 완료' : '예정'),
-                          selected: e.completed,
-                          onSelected:
-                              vm.busy ||
-                                  app.league.busy ||
-                                  e.id.startsWith('running-') ||
-                                  e.id.startsWith('league-g-')
-                              ? null
-                              : (v) => e.id.startsWith('league-')
-                                    ? app.league.complete(e.id, v)
-                                    : vm.saveEvent(
-                                        e.withCompleted(v),
-                                        ownerId: p.id,
-                                      ),
-                        ),
-                        if (e.recruitmentId != null)
-                          TextButton.icon(
-                            key: Key('calendar-post-${e.recruitmentId}'),
-                            onPressed: () => context.push(
-                              '/community/posts/${Uri.encodeComponent(e.recruitmentId!)}',
-                            ),
-                            icon: const Icon(Icons.groups_outlined),
-                            label: const Text('모집 상세'),
-                          ),
-                        if (e.id.startsWith('running-'))
-                          TextButton(
-                            onPressed: () => context.push(
-                              '/me/running-records/${Uri.encodeComponent(e.id.substring(8))}',
-                            ),
-                            child: const Text('러닝 상세'),
-                          ),
-                        if (e.id.startsWith('league-'))
-                          TextButton(
-                            onPressed: () => openLinkedEvent(context, e.id),
-                            child: const Text('연결 상세'),
-                          ),
-                        if (!e.isRecruitment &&
-                            !e.id.startsWith('league-') &&
-                            !e.id.startsWith('running-'))
-                          IconButton(
-                            tooltip: '일정 수정',
-                            onPressed: vm.busy ? null : () => edit(e),
-                            icon: const Icon(Icons.edit_outlined),
-                          ),
-                        if (!e.isRecruitment &&
-                            !e.id.startsWith('league-') &&
-                            !e.id.startsWith('running-'))
-                          IconButton(
-                            tooltip: '일정 삭제',
-                            onPressed: vm.busy ? null : () => remove(e),
-                            icon: const Icon(Icons.delete_outline),
-                          ),
-                      ],
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
+              for (final e in events)
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(10),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(12),
+                              child: SizedBox(
+                                width: 62,
+                                height: 62,
+                                child: Stack(
+                                  fit: StackFit.expand,
+                                  children: [
+                                    SportPhoto(sport: e.sport),
+                                    const PhotoShade(strength: 0.28),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    e.title,
+                                    style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
+                                  ),
+                                  const SizedBox(height: 3),
+                                  Text(
+                                    '${clock(e.start)} · ${e.minutes}분 · ${e.sport}${e.place.isEmpty ? '' : ' · ${e.place}'}',
+                                    style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12),
+                                  ),
+                                  if (e.isRecruitment)
+                                    Padding(
+                                      padding: const EdgeInsets.only(top: 3),
+                                      child: Text('모집 연동 일정', style: TextStyle(color: scheme.primary, fontSize: 11, fontWeight: FontWeight.w600)),
+                                    ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                        if (e.notes.isNotEmpty)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 8),
+                            child: Text(
+                              e.id.startsWith('weather-plan-') &&
+                                      e.notes.startsWith('실제 7일 예보 · ')
+                                  ? e.notes.replaceFirst(
+                                      '실제 7일 예보',
+                                      '실제 일주일간 예보',
+                                    )
+                                  : e.notes,
+                            ),
+                          ),
+                        if (allEvents.any(e.overlaps))
+                          Padding(
+                            padding: const EdgeInsets.only(top: 6),
+                            child: Text(
+                              '같은 시간에 겹치는 일정이 있어요. 참가할 모임을 확인해주세요.',
+                              style: TextStyle(color: scheme.error),
+                            ),
+                          ),
+                        if (!DateUtils.isSameDay(
+                          e.start,
+                          e.end.subtract(const Duration(microseconds: 1)),
+                        ))
+                          Padding(
+                            padding: const EdgeInsets.only(top: 5),
+                            child: Text(
+                              '${e.start.month}/${e.start.day} ${clock(e.start)} ~ ${e.end.month}/${e.end.day} ${clock(e.end)}',
+                            ),
+                          ),
+                        Wrap(
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            FilterChip(
+                              label: Text(e.completed ? '운동 완료' : '예정'),
+                              selected: e.completed,
+                              onSelected:
+                                  vm.busy ||
+                                      app.league.busy ||
+                                      e.id.startsWith('running-') ||
+                                      e.id.startsWith('league-g-')
+                                  ? null
+                                  : (v) => e.id.startsWith('league-')
+                                        ? app.league.complete(e.id, v)
+                                        : vm.saveEvent(
+                                            e.withCompleted(v),
+                                            ownerId: p.id,
+                                          ),
+                            ),
+                            if (e.recruitmentId != null)
+                              TextButton.icon(
+                                key: Key('calendar-post-${e.recruitmentId}'),
+                                onPressed: () => context.push(
+                                  '/community/posts/${Uri.encodeComponent(e.recruitmentId!)}',
+                                ),
+                                icon: const Icon(Icons.groups_outlined),
+                                label: const Text('모집 상세'),
+                              ),
+                            if (e.id.startsWith('running-'))
+                              TextButton(
+                                onPressed: () => context.push(
+                                  '/me/running-records/${Uri.encodeComponent(e.id.substring(8))}',
+                                ),
+                                child: const Text('러닝 상세'),
+                              ),
+                            if (e.id.startsWith('league-'))
+                              TextButton(
+                                onPressed: () => openLinkedEvent(context, e.id),
+                                child: const Text('연결 상세'),
+                              ),
+                            if (!e.isRecruitment &&
+                                !e.id.startsWith('league-') &&
+                                !e.id.startsWith('running-'))
+                              IconButton(
+                                tooltip: '일정 수정',
+                                onPressed: vm.busy ? null : () => edit(e),
+                                icon: const Icon(Icons.edit_outlined),
+                              ),
+                            if (!e.isRecruitment &&
+                                !e.id.startsWith('league-') &&
+                                !e.id.startsWith('running-'))
+                              IconButton(
+                                tooltip: '일정 삭제',
+                                onPressed: vm.busy ? null : () => remove(e),
+                                icon: const Icon(Icons.delete_outline),
+                              ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              const SizedBox(height: 8),
+              FilledButton.icon(
+                key: const Key('calendar-add'),
+                onPressed: vm.busy ? null : () => edit(),
+                icon: const Icon(Icons.add_rounded),
+                label: const Text('운동 일정 추가'),
               ),
-            ),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                onPressed: () => context.push(AppRoutes.planPage),
+                icon: const Icon(Icons.auto_awesome_outlined, size: 18),
+                key: const Key('calendar-ai-weekly-plan'),
+                label: const Text('AI 주간 운동 계획 만들기'),
+              ),
+            ],
+          ),
           if (vm.error != null) MemberError(vm),
+          const SizedBox(height: 12),
+          CalendarWeatherDisclosure(controller: weather, date: selected),
+        ],
+      ),
+    );
+  }
+}
+
+/// Keep the selected day's events and planning action in one inline section.
+class _CalendarScheduleDisclosure extends StatelessWidget {
+  const _CalendarScheduleDisclosure({
+    required this.eventCount,
+    required this.children,
+  });
+
+  final int eventCount;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Card(
+      key: const Key('calendar-schedule-summary'),
+      margin: EdgeInsets.zero,
+      color: scheme.surface,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: BorderSide(color: scheme.outlineVariant),
+      ),
+      child: ExpansionTile(
+        key: const PageStorageKey('calendar-schedule-toggle'),
+        initiallyExpanded: false,
+        shape: const Border(),
+        collapsedShape: const Border(),
+        tilePadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+        childrenPadding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
+        leading: const Icon(Icons.event_note_outlined, size: 28),
+        title: Text(
+          '운동 일정 · $eventCount개',
+          key: const Key('calendar-schedule-toggle-label'),
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
+        expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Divider(),
+          ...children,
         ],
       ),
     );

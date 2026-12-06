@@ -55,6 +55,7 @@ void main() {
     expectCount('이번 달 남은 일정', '1');
     expectCount('운동 완료', '0');
     await keyTap(tester, 'calendar-day-1');
+    await keyTap(tester, 'calendar-schedule-toggle-label');
     await tap(tester, find.widgetWithText(FilterChip, '예정'));
     expectCount('이번 달 남은 일정', '0');
     expect(app.members.profile!.events.first.completed, isTrue);
@@ -101,7 +102,8 @@ void main() {
       expect(find.text(title), findsOneWidget);
     }
     expect(find.text('실시간 운동 날씨'), findsNothing);
-    expect(find.byKey(const Key('calendar-weather-place')), findsOneWidget);
+    expect(find.byKey(const Key('calendar-weather-summary')), findsOneWidget);
+    expect(find.byKey(const Key('weather-region-query')), findsNothing);
     expect(
       tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
       4,
@@ -188,6 +190,25 @@ void main() {
         findsOneWidget,
       );
       final selection = find.byKey(const Key('calendar-day-8'));
+      final cellSize = tester.getSize(selection);
+      expect(cellSize.height, lessThan(cellSize.width));
+      expect(cellSize.height, lessThanOrEqualTo(44));
+      final gridWidth = tester.getSize(
+        find.byKey(const Key('calendar-compact-grid')),
+      ).width;
+      expect(gridWidth, closeTo(cellSize.width * 7 + 12, 0.5));
+      final cell = tester.widget<InkWell>(selection);
+      expect(cell.customBorder, const CircleBorder(eccentricity: 1.0));
+      final decoration = tester.widget<Container>(
+        find.byKey(const Key('calendar-day-shape-8')),
+      ).decoration as ShapeDecoration;
+      final shape = decoration.shape as CircleBorder;
+      expect(shape.eccentricity, 1.0);
+      // A genuine ellipse has no flat top edge, unlike a capsule.
+      final path = shape.getOuterPath(Offset.zero & cellSize);
+      expect(path.contains(cellSize.center(Offset.zero)), isTrue);
+      expect(path.contains(Offset(cellSize.width * 0.25, cellSize.height * 0.02)),
+          isFalse);
       expect(
         tester
             .getSemantics(selection)
@@ -279,7 +300,7 @@ void main() {
   });
 
   testWidgets(
-    'calendar stays usable with narrow, rotated, large-text and dark views',
+    'calendar stays usable with narrow, rotated, large-text light views',
     (tester) async {
       final app = makeApp();
       await app.members.initialize();
@@ -291,7 +312,7 @@ void main() {
         findsOneWidget,
       );
       expect(tester.takeException(), isNull);
-      app.toggleTheme();
+
       tester.view.physicalSize = const Size(844, 390);
       tester.platformDispatcher.textScaleFactorTestValue = 2;
       await tester.pumpAndSettle();

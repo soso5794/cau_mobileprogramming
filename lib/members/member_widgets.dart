@@ -1,3 +1,4 @@
+import '../models/sport_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -105,7 +106,7 @@ class MemberHeading extends StatelessWidget {
           title,
           style: Theme.of(
             context,
-          ).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w800),
+          ).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w600),
         ),
         const SizedBox(height: 8),
         Text(subtitle, style: Theme.of(context).textTheme.bodyLarge),
@@ -149,7 +150,7 @@ class ChoiceGroup extends StatelessWidget {
           label,
           style: Theme.of(
             context,
-          ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+          ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
         ),
         const SizedBox(height: 8),
         Wrap(
@@ -161,6 +162,10 @@ class ChoiceGroup extends StatelessWidget {
                 key: ValueKey('$label:$v'),
                 label: Text(v),
                 selected: selected.contains(v),
+                    selectedColor: filterSelectionColor(v),
+                    labelStyle: selected.contains(v) && filterSelectionColor(v) != null
+                        ? TextStyle(color: sportSelectionForeground(filterSelectionColor(v)!)) : null,
+                    checkmarkColor: filterSelectionColor(v) == null ? null : sportSelectionForeground(filterSelectionColor(v)!),
                 onSelected: (_) => onSelected(v),
               ),
           ],

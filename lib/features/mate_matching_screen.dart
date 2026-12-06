@@ -59,14 +59,16 @@ class _MateMatchingScreenState extends State<MateMatchingScreen> {
       ),
       Expanded(child: ListView(
         key: PageStorageKey(_history ? 'mate-history-list' : 'mate-recommendations-list'),
-        padding: const EdgeInsets.fromLTRB(18, 12, 18, 28),
+        padding: EdgeInsets.fromLTRB(
+          18, 12, 18, 28 + MediaQuery.paddingOf(context).bottom,
+        ),
         children: [
           if (_history) const RecentWorkoutMates() else ...[
           Text(
             '나와 잘 맞는 운동 메이트',
             style: Theme.of(
               context,
-            ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w900),
+            ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 6),
           Text(
@@ -93,12 +95,13 @@ class _MateMatchingScreenState extends State<MateMatchingScreen> {
               ),
             )
           else ...[
-            Text('내 관심 종목', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
-            const SizedBox(height: 8),
+            Text('내 관심 종목', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
+            const SizedBox(height: 4),
             SportPhotoStrip(
               sports: sports,
               selected: selected,
               keyPrefix: 'mate-sport',
+              compact: true,
               onSelected: (sport) {
                 if (sport == selected) return;
                 setState(() {
@@ -110,7 +113,7 @@ class _MateMatchingScreenState extends State<MateMatchingScreen> {
                 });
               },
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 8),
             _MyMatchCriteria(profile: profile, sport: selected),
             if (app.usesLocalAi) ...[
               const SizedBox(height: 8),
@@ -165,7 +168,7 @@ class _MateMatchingScreenState extends State<MateMatchingScreen> {
                     children: [
                       const Text(
                         'AI 매칭 분석',
-                        style: TextStyle(fontWeight: FontWeight.w800),
+                        style: TextStyle(fontWeight: FontWeight.w600),
                       ),
                       const SizedBox(height: 5),
                       Text(_aiSummary!, style: const TextStyle(height: 1.4)),
@@ -180,7 +183,7 @@ class _MateMatchingScreenState extends State<MateMatchingScreen> {
                   child: Text(
                     '추천 결과',
                     style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),
@@ -188,7 +191,7 @@ class _MateMatchingScreenState extends State<MateMatchingScreen> {
                   '${suggestions.length}명',
                   style: TextStyle(
                     color: scheme.primary,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ],
@@ -361,7 +364,7 @@ $payload''';
                         Text(
                           member.nickname,
                           style: Theme.of(context).textTheme.titleLarge
-                              ?.copyWith(fontWeight: FontWeight.w800),
+                              ?.copyWith(fontWeight: FontWeight.w600),
                         ),
                         Text(
                           '${member.common['region'] ?? '지역 미설정'} · $sport 메이트 · ${WorkoutTier.forXp(member.tierExperiencePoints).displayName}',
@@ -470,7 +473,7 @@ class _MyMatchCriteria extends StatelessWidget {
             '내 매칭 기준',
             style: Theme.of(
               context,
-            ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
+            ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 9),
           Wrap(
@@ -577,7 +580,7 @@ class _SuggestionCard extends StatelessWidget {
                       Text(
                         title,
                         style: const TextStyle(
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w600,
                           fontSize: 16,
                         ),
                       ),
@@ -606,7 +609,7 @@ class _SuggestionCard extends StatelessWidget {
                     '${suggestion.score}점',
                     style: TextStyle(
                       color: scheme.onPrimaryContainer,
-                      fontWeight: FontWeight.w900,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),

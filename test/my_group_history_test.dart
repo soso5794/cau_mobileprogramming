@@ -46,6 +46,9 @@ void main() {
     await app.members.initialize();
     await app.members.useDemo('demo-basketball');
     await openApp(tester, app, location: '/community', size: const Size(450, 950));
+    final allDates = find.byKey(const Key('match-all-dates'));
+    expect(tester.getSize(allDates), const Size(48, 48));
+    final groupSportSize = tester.getSize(find.byKey(const Key('community-sport-농구')));
     final fab = find.byKey(const Key('recruitment-create'));
     expect(fab, findsOneWidget);
     expect(tester.widget<FloatingActionButton>(fab).shape, isA<CircleBorder>());
@@ -63,6 +66,7 @@ void main() {
     await keyTap(tester, 'community-category-mates');
     expect(fab, findsNothing);
     expect(find.byKey(const Key('mate-sport-농구')), findsOneWidget);
+    expect(tester.getSize(find.byKey(const Key('mate-sport-농구'))), groupSportSize);
     expect(find.byKey(const Key('mate-sport-런닝')), findsOneWidget);
     expect(find.byKey(const Key('mate-sport-축구')), findsNothing);
     await keyTap(tester, 'mate-sport-런닝');

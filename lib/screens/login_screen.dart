@@ -51,10 +51,13 @@ class _LoginScreenState extends State<LoginScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Icon(
-                Icons.sports_basketball_rounded,
-                size: 56,
-                color: Color(0xFF2F6BFF), // AppTheme.seed
+              Center(
+                child: CustomPaint(
+                  size: const Size(76, 44),
+                  painter: _OvalGlobePainter(
+                    Theme.of(context).colorScheme.primary,
+                  ),
+                ),
               ),
               const SizedBox(height: 24),
               const MemberHeading('함께 뛰는 일상', '나에게 맞는 운동 메이트를 만나보세요.'),
@@ -174,4 +177,35 @@ class _LoginScreenState extends State<LoginScreen> {
       ),
     );
   }
+}
+
+class _OvalGlobePainter extends CustomPainter {
+  const _OvalGlobePainter(this.color);
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.save();
+    canvas.scale(size.width / 160, size.height / 94);
+    final pen = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.5
+      ..strokeCap = StrokeCap.round;
+    const outline = Rect.fromLTRB(4, 5, 156, 89);
+    canvas.save();
+    canvas.clipPath(Path()..addOval(outline));
+    canvas.drawOval(const Rect.fromLTRB(45, 5, 115, 89), pen);
+    canvas.drawLine(const Offset(80, 5), const Offset(80, 89), pen);
+    canvas.drawLine(const Offset(4, 47), const Offset(156, 47), pen);
+    canvas.drawPath(Path()..moveTo(4, 18)..quadraticBezierTo(80, 44, 156, 18), pen);
+    canvas.drawPath(Path()..moveTo(4, 76)..quadraticBezierTo(80, 50, 156, 76), pen);
+    canvas.restore();
+    canvas.drawOval(outline, pen);
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _OvalGlobePainter oldDelegate) =>
+      oldDelegate.color != color;
 }
