@@ -35,6 +35,8 @@ Future<void> main() async {
       store: PreferencesMemberStore(
         storageKey: 'exercise_assist_device_league_v1',
       ),
+      // Example teams and tournaments so reviewers can try every feature.
+      seedExamples: true,
     ),
     members: MemberController(repository),
     notifications: NotificationCenter(

@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:exercise_assist/ai/ai_gateway.dart';
 import 'package:exercise_assist/ai/ai_settings.dart';
 import 'package:exercise_assist/ai/ai_settings_screen.dart';
+import 'package:exercise_assist/ai/offline_coach.dart';
 import 'package:exercise_assist/ai/openrouter_client.dart';
 import 'package:exercise_assist/ai/openrouter_gateway.dart';
 import 'package:exercise_assist/models/app_state.dart';
@@ -259,6 +260,42 @@ void main() {
     });
   });
 
+  group('Offline fallback', () {
+    test(
+      'coach chat answers with an offline tip when the AI is busy',
+      () async {
+        final gateway = OpenRouterAiGateway(
+          settings: AiSettingsController(MemoryAiSettingsStorage()),
+          client: OpenRouterClient(
+            apiKey: 'k',
+            client: MockClient((_) async => http.Response('{}', 429)),
+          ),
+        );
+        final answer = await gateway.answer(const [
+          AiTurn('How should I start running?', fromUser: true),
+        ]);
+        expect(answer, contains('Too many AI requests'));
+        expect(answer, contains('offline tip'));
+        expect(answer, contains('pace where you can still talk'));
+        expect(gateway.lastModel, 'offline tip');
+
+        await expectLater(
+          gateway.answer(const [
+            AiTurn('compare', fromUser: true),
+          ], purpose: AiRequestPurpose.mateMatch),
+          throwsA(isA<AiFailure>()),
+        );
+      },
+    );
+
+    test('offline tips understand English and Korean keywords', () {
+      expect(offlineCoachTip('my knee hurts'), contains('see a doctor'));
+      expect(offlineCoachTip('농구 드리블'), contains('layups'));
+      expect(offlineCoachTip('rainy day workout'), contains('indoors'));
+      expect(offlineCoachTip('hello'), contains('balanced week'));
+    });
+  });
+
   group('Photo scan', () {
     final today = DateTime(2026, 12, 7);
 
@@ -456,6 +493,10 @@ void main() {
       );
       await tester.tap(find.text('open'));
       await tester.pumpAndSettle();
+      // The built-in sample poster works without any photos on the device.
+      await tester.tap(find.byKey(const Key('photo-scan-sample')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('photo-scan-preview')), findsOneWidget);
       await tester.tap(find.byKey(const Key('photo-scan-gallery')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('photo-scan-preview')), findsOneWidget);

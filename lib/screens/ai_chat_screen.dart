@@ -125,7 +125,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
                 localAi
                     ? 'Offline coach (rule-based answers). Real AI needs an APK built with an OpenRouter key.'
                     : app.usesOpenRouter
-                    ? 'Free OpenRouter AI. Your question and recent chat are sent; your profile and calendar are not.${_lastModel == null ? '' : '\nLast answer by $_lastModel'}'
+                    ? 'Free OpenRouter AI. Your question and recent chat are sent; your profile and calendar are not.${_lastModel == null ? '' : _lastModel == 'offline tip' ? '\nLast answer: offline tip (online AI unavailable)' : '\nLast answer by $_lastModel'}'
                     : 'Your question and recent chat are sent to the AI server. Your profile and calendar are not.',
                 style: const TextStyle(fontSize: 12),
               ),

@@ -1,6 +1,7 @@
 import 'ai_gateway.dart';
 import 'ai_settings.dart';
 import 'openrouter_client.dart';
+import 'offline_coach.dart';
 
 /// English names for the app's internal sport keys (sent to the AI).
 const aiSportNames = {
@@ -75,22 +76,35 @@ class OpenRouterAiGateway implements AiGateway {
     AiRequestPurpose purpose = AiRequestPurpose.general,
   }) async {
     final s = settings.settings;
-    final reply = await client.complete(
-      model: s.model,
-      maxTokens: s.length == AiAnswerLength.short ? 400 : 900,
-      temperature: 0.6,
-      messages: [
-        {
-          'role': 'system',
-          'content': systemPrompt(
-            s,
-            purpose: purpose,
-            profile: profileSummary?.call(),
-          ),
-        },
-        for (final t in history) t.toJson(),
-      ],
-    );
+    final OpenRouterReply reply;
+    try {
+      reply = await client.complete(
+        model: s.model,
+        maxTokens: s.length == AiAnswerLength.short ? 400 : 900,
+        temperature: 0.6,
+        messages: [
+          {
+            'role': 'system',
+            'content': systemPrompt(
+              s,
+              purpose: purpose,
+              profile: profileSummary?.call(),
+            ),
+          },
+          for (final t in history) t.toJson(),
+        ],
+      );
+    } on AiFailure catch (e) {
+      // Mate matching shows its own message; the coach chat falls back to an
+      // offline tip so the user still gets a useful answer.
+      if (purpose != AiRequestPurpose.general) rethrow;
+      final question = history.lastWhere(
+        (t) => t.fromUser,
+        orElse: () => const AiTurn('', fromUser: true),
+      );
+      lastModel = 'offline tip';
+      return '⚠️ ${e.message}\n\nHere is an offline tip meanwhile:\n${offlineCoachTip(question.text)}';
+    }
     lastModel = reply.model;
     return reply.text;
   }

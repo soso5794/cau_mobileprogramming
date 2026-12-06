@@ -21,6 +21,14 @@ All options are free:
 
 If the selected model is unavailable, the app retries once with `openrouter/free`.
 
+## Trying it without your own photos
+
+The photo scan screen has a **Try a sample poster** button that loads a built-in English pickup-game poster (`assets/samples/sample_poster.png`), so the feature can be tested on any tablet.
+
+## Example teams and tournaments
+
+The app adds example data once per workspace (`lib/league/example_league.dart`): 6 teams (3 basketball, 3 soccer), 3 open tournaments (basketball 3x3, futsal league, Han River night run) and 1 finished cup with results. Example rows belong to fictional members and are marked `example: true`; users can apply to the teams and join the tournaments.
+
 ## Running with real AI
 
 1. Create a key at <https://openrouter.ai/settings/keys>. Use a **new key only for this app** and delete it after the evaluation.
@@ -38,8 +46,8 @@ Without the key the app still works: the AI Coach falls back to rule-based answe
 
 | Situation | What the user sees |
 |---|---|
-| Wi-Fi / data off | "No internet connection. Turn on Wi-Fi or mobile data and try again." + Try again |
-| Free-tier rate limit (429) | "Too many AI requests right now (free plan limit). Wait a minute and try again." |
+| Wi-Fi / data off | AI Coach: the reason + an **offline tip** so the user still gets an answer. Photo scan: "No internet connection…" + Try again |
+| Free-tier rate limit (429) | "Too many AI requests right now (free plan limit)…" — AI Coach also shows an offline tip |
 | Slow model (timeout 45 s) | "The AI took too long to answer…" |
 | Model removed / unavailable | Automatic retry with the free auto router |
 | Empty or non-JSON answer | Clear message; the form can still be filled manually |

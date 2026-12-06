@@ -115,6 +115,30 @@ class _PhotoScanScreenState extends State<PhotoScanScreen> {
     }
   }
 
+  /// Built-in English poster so the feature can be tried without a gallery.
+  static const samplePoster = 'assets/samples/sample_poster.png';
+
+  Future<void> _useSample() async {
+    if (_busy) return;
+    try {
+      final data = await DefaultAssetBundle.of(context).load(samplePoster);
+      if (!mounted) return;
+      setState(() {
+        _bytes = data.buffer.asUint8List(
+          data.offsetInBytes,
+          data.lengthInBytes,
+        );
+        _mime = 'image/png';
+        _result = null;
+        _error = null;
+      });
+    } catch (_) {
+      if (mounted) {
+        setState(() => _error = 'The sample poster could not be loaded.');
+      }
+    }
+  }
+
   Future<void> _scan() async {
     final bytes = _bytes;
     if (bytes == null || _busy) return;
@@ -209,6 +233,12 @@ class _PhotoScanScreenState extends State<PhotoScanScreen> {
                       : () => _pick(ImageSource.gallery),
                   icon: const Icon(Icons.photo_library_outlined),
                   label: const Text('Choose photo'),
+                ),
+                OutlinedButton.icon(
+                  key: const Key('photo-scan-sample'),
+                  onPressed: _busy || !available ? null : _useSample,
+                  icon: const Icon(Icons.image_outlined),
+                  label: const Text('Try a sample poster'),
                 ),
                 if (!kIsWeb)
                   FilledButton.tonalIcon(
