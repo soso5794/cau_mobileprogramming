@@ -86,7 +86,7 @@ class _MapScreenState extends State<MapScreen> {
 
   void _locateAfterFrame() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && _tabActive && _mapReady) unawaited(_locate());
+      if (mounted && _tabActive && _mapReady) unawaited(_locate(zoom: 13));
     });
   }
 
@@ -183,7 +183,7 @@ class _MapScreenState extends State<MapScreen> {
       ? null
       : distanceKm(_me!, GeoPoint(place.latitude, place.longitude));
 
-  Future<void> _locate() async {
+  Future<void> _locate({double zoom = 14}) async {
     if (_locating) return;
     final app = context.read<AppState>();
     final messenger = ScaffoldMessenger.of(context);
@@ -192,7 +192,7 @@ class _MapScreenState extends State<MapScreen> {
       final me = await app.locationService.current();
       if (!mounted || !_tabActive) return;
       setState(() => _me = me);
-      _map.move(_latLng(me.latitude, me.longitude), 14);
+      _map.move(_latLng(me.latitude, me.longitude), zoom);
     } on LocationFailure catch (e) {
       if (mounted && _tabActive) {
         messenger.showSnackBar(SnackBar(content: Text(e.message)));
@@ -545,7 +545,7 @@ class _MapScreenState extends State<MapScreen> {
               initialZoom: 12,
               onMapReady: () {
                 _mapReady = true;
-                if (mounted && _tabActive) unawaited(_locate());
+                if (mounted && _tabActive) unawaited(_locate(zoom: 13));
               },
               minZoom: 6,
               maxZoom: 18,

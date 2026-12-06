@@ -66,6 +66,8 @@ Future<void> showMapOverview(WidgetTester tester) async {
   // Explore the wider area before checking fixtures outside the nearby view.
   const center = SportPlaces.defaultCenter;
   mapController(tester).move(LatLng(center.latitude, center.longitude), 12);
+  // Visible markers refresh after the camera's 200 ms debounce.
+  await tester.pump(const Duration(milliseconds: 250));
   await tester.pumpAndSettle();
 }
 
@@ -211,7 +213,7 @@ void main() {
     await openMap(tester, location: location);
     expect(location.requests, 1);
     expectCenter(tester, point);
-    expect(mapController(tester).camera.zoom, 14);
+    expect(mapController(tester).camera.zoom, 13);
     expect(find.byKey(const ValueKey('map-my-location')), findsOneWidget);
     expect(find.text('0m · 종합운동장'), findsOneWidget);
   });
@@ -231,6 +233,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(location.requests, 2);
     expectCenter(tester, point);
+    expect(mapController(tester).camera.zoom, 14);
     expect(tester.takeException(), isNull);
   });
 
@@ -248,6 +251,7 @@ void main() {
     await tap(tester, find.widgetWithText(NavigationDestination, '지도'));
     expect(location.requests, 2);
     expectCenter(tester, point);
+    expect(mapController(tester).camera.zoom, 13);
     expect(
       tester
           .widget<TextField>(find.byKey(const ValueKey('map-search-field')))
