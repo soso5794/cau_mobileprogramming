@@ -19,6 +19,7 @@ dependencies:
   cryptography: ^2.9.0
   crypto: ^3.0.8
   http: ^1.6.0
+  image_picker: ^1.2.0
   # 8강 packages: 지도(OpenStreetMap, API 키 불필요) + 현재 위치
   flutter_map: ^8.3.2
   latlong2: ^0.9.1

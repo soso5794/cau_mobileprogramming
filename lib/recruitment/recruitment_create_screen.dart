@@ -6,6 +6,8 @@ import '../models/sport_icons.dart';
 import '../routing/app_routes.dart';
 import 'recruitment.dart';
 import 'recruitment_ai.dart';
+import 'photo_scan.dart';
+import 'photo_scan_screen.dart';
 import 'sport_fields.dart';
 import 'place_picker_screen.dart';
 import 'recruitment_location.dart';
@@ -36,7 +38,7 @@ class _RecruitmentCreateScreenState extends State<RecruitmentCreateScreen> {
   final _max = TextEditingController(text: '6');
   final _details = TextEditingController();
   final _fields = <String, Set<String>>{};
-  late final RecruitmentAi _ai = widget.ai ?? RecruitmentAi();
+  late final RecruitmentAi _ai;
   late final String _sport = widget.initialSport;
   String _intensity = '보통';
   DateTime _date = DateUtils.dateOnly(
@@ -50,6 +52,9 @@ class _RecruitmentCreateScreenState extends State<RecruitmentCreateScreen> {
   @override
   void initState() {
     super.initState();
+    _ai =
+        widget.ai ??
+        RecruitmentAi(settings: context.read<AppState>().aiSettings);
     final at = widget.initialLocation;
     if (at != null) {
       _location = at;
@@ -127,6 +132,74 @@ class _RecruitmentCreateScreenState extends State<RecruitmentCreateScreen> {
       _location = chosen;
       _place.text = chosen.name;
     });
+  }
+
+  /// Opens the AI photo scan and copies what it found into the form.
+  Future<void> _fillFromPhoto() async {
+    FocusScope.of(context).unfocus();
+    final r = await Navigator.of(context).push<PhotoScanResult>(
+      MaterialPageRoute(builder: (_) => PhotoScanScreen(formSport: _sport)),
+    );
+    if (!mounted || r == null) return;
+    var filled = 0;
+    setState(() {
+      if (r.place != null) {
+        _place.text = r.place!;
+        _location = null;
+        filled++;
+      }
+      if (r.date != null) {
+        _date = r.date!;
+        filled++;
+      }
+      final start = r.start;
+      if (start != null) {
+        final length = _at(_end).difference(_at(_start));
+        _start = start;
+        filled++;
+        if (r.end != null) {
+          _end = r.end!;
+          filled++;
+        } else {
+          final end = _at(start).add(
+            length <= Duration.zero ? const Duration(hours: 1) : length,
+          );
+          _end = end.day == _date.day
+              ? TimeOfDay(hour: end.hour, minute: end.minute)
+              : const TimeOfDay(hour: 23, minute: 59);
+        }
+      }
+      final min = r.minPeople, max = r.maxPeople;
+      final currentMax = int.tryParse(_max.text.trim()) ?? 100;
+      final currentMin = int.tryParse(_min.text.trim()) ?? 1;
+      if (min != null && min <= (max ?? currentMax)) {
+        _min.text = '$min';
+        filled++;
+      }
+      if (max != null && max >= (min ?? currentMin)) {
+        _max.text = '$max';
+        filled++;
+      }
+      if (r.notes != null) {
+        final joined = _details.text.trim().isEmpty
+            ? r.notes!
+            : '${_details.text.trim()}\n${r.notes!}';
+        _details.text = joined.length <= 1000 ? joined : joined.substring(0, 1000);
+        filled++;
+      }
+      _error = null;
+    });
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            filled == 0
+                ? 'Nothing from the photo could be used. Please fill in the form.'
+                : 'Filled $filled field${filled == 1 ? '' : 's'} from the photo. Please check them before posting.',
+          ),
+        ),
+      );
   }
 
   Future<void> _generate({required bool manual}) async {
@@ -237,6 +310,13 @@ class _RecruitmentCreateScreenState extends State<RecruitmentCreateScreen> {
                 Text(
                   '조건을 선택하면 AI가 모집글 초안을 작성해요.',
                   style: TextStyle(color: scheme.onSurfaceVariant),
+                ),
+                const SizedBox(height: 12),
+                OutlinedButton.icon(
+                  key: const Key('recruitment-photo-scan'),
+                  onPressed: _busy ? null : _fillFromPhoto,
+                  icon: const Icon(Icons.document_scanner_outlined),
+                  label: const Text('Fill from a photo (AI)'),
                 ),
                 _label('운동 종목'),
                 Chip(

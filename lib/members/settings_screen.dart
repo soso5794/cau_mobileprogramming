@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../ai/ai_settings_screen.dart';
 import '../models/app_state.dart';
 import '../routing/app_routes.dart';
 import 'member_widgets.dart';
@@ -25,6 +26,19 @@ class MemberSettingsScreen extends StatelessWidget {
             subtitle: const Text('모집글 · 팀 소식 · 다가오는 일정'),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => context.push(AppRoutes.notifications),
+          ),
+          ListTile(
+            key: const Key('settings-ai'),
+            leading: const Icon(Icons.smart_toy_outlined),
+            title: const Text('AI settings'),
+            subtitle: ListenableBuilder(
+              listenable: app.aiSettings,
+              builder: (context, _) => Text(app.aiSettings.settings.summary),
+            ),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const AiSettingsScreen()),
+            ),
           ),
           const Divider(height: 32),
           Text(p.nickname, style: Theme.of(context).textTheme.titleLarge),

@@ -1,3 +1,4 @@
+import 'package:exercise_assist/ai/ai_settings.dart';
 import 'package:exercise_assist/main.dart';
 import 'package:exercise_assist/map/location_service.dart';
 import 'package:exercise_assist/map/sport_place.dart';
@@ -40,6 +41,7 @@ AppState makeApp({
   RunningRecordController? runningRecords,
   RunLocationSource? runningLocationSource,
   RunningSessionController? runningSession,
+  AiSettingsController? aiSettings,
 }) => AppState(
   members: MemberController(
     MemberRepository(store: store ?? MemoryMemberStore(), hasher: TestHasher()),
@@ -50,6 +52,8 @@ AppState makeApp({
   runningRecords: runningRecords,
   runningLocationSource: runningLocationSource,
   runningSession: runningSession,
+  // AI settings live in memory so tests never touch device storage.
+  aiSettings: aiSettings ?? AiSettingsController(MemoryAiSettingsStorage()),
 );
 Future<GoRouter> openApp(
   WidgetTester tester,

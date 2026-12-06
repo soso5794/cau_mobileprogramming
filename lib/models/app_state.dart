@@ -5,6 +5,9 @@ import '../ranking/ranking_data.dart';
 import 'package:flutter/foundation.dart';
 
 import '../ai/ai_gateway.dart';
+import '../ai/ai_settings.dart';
+import '../ai/openrouter_client.dart';
+import '../ai/openrouter_gateway.dart';
 import '../shared/app_mode.dart';
 import '../shared/local_services.dart';
 import '../map/location_service.dart';
@@ -44,6 +47,7 @@ class AppState extends ChangeNotifier {
     MemberController? members,
     NotificationCenter? notifications,
     AiGateway? aiGateway,
+    AiSettingsController? aiSettings,
     WeatherService? weatherService,
     WeatherService? calendarWeatherService,
     DateTime Function()? weatherClock,
@@ -61,8 +65,7 @@ class AppState extends ChangeNotifier {
              AndroidRunningRecords(),
              demoSamples: demoRunningRecords,
            ),
-       aiGateway =
-           aiGateway ?? (useServer ? HttpAiGateway() : LocalAiGateway()),
+       aiSettings = aiSettings ?? AiSettingsController(),
        weatherService = weatherService ?? OpenMeteoWeatherService(),
        calendarWeatherService =
            calendarWeatherService ?? OpenMeteoWeatherService(pastDays: 92),
@@ -71,6 +74,19 @@ class AppState extends ChangeNotifier {
        members =
            members ??
            MemberController(MemberRepository(store: MemoryMemberStore())) {
+    // AI: shared server mode → server proxy; local mode with a build-time
+    // OpenRouter key → direct free models; otherwise rule-based fallback.
+    this.aiGateway =
+        aiGateway ??
+        (useServer
+            ? HttpAiGateway()
+            : OpenRouterClient.isConfigured
+            ? OpenRouterAiGateway(
+                settings: this.aiSettings,
+                profileSummary: _aiProfileSummary,
+              )
+            : LocalAiGateway());
+    this.aiSettings.load();
     this.members.addListener(_memberChanged);
     this.runningSession =
         runningSession ??
@@ -131,8 +147,20 @@ class AppState extends ChangeNotifier {
 
   final MemberController members;
   final NotificationCenter notifications;
-  final AiGateway aiGateway;
+  late final AiGateway aiGateway;
+
+  /// The user's saved AI preferences (model, tone, length, language).
+  final AiSettingsController aiSettings;
   bool get usesLocalAi => aiGateway is LocalAiGateway;
+
+  /// True when the app talks to OpenRouter directly (multimodal photo scan).
+  bool get usesOpenRouter => aiGateway is OpenRouterAiGateway;
+
+  String? _aiProfileSummary() {
+    final sports = members.profile?.sports ?? const <String>[];
+    if (sports.isEmpty) return null;
+    return 'favourite sports: ${sports.map((s) => aiSportNames[s] ?? s).join(', ')}';
+  }
   final WeatherService weatherService;
   final WeatherService calendarWeatherService;
   final DateTime Function() _weatherClock;
@@ -187,6 +215,7 @@ class AppState extends ChangeNotifier {
     members.dispose();
     notifications.dispose();
     aiGateway.close();
+    aiSettings.dispose();
     weatherService.close();
     if (!identical(calendarWeatherService, weatherService)) {
       calendarWeatherService.close();
