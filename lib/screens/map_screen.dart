@@ -22,7 +22,7 @@ import '../routing/app_routes.dart';
 /// 지도 탭: 종목별 운동 장소를 실제 지도(OpenStreetMap) 위에 보여준다.
 ///
 /// - [8강 packages] flutter_map + latlong2 (API 키가 필요 없는 오픈 지도)
-/// - [8강 packages] geolocator 로 "내 위치" (버튼을 눌렀을 때만 권한 요청)
+/// - [8강 packages] geolocator 로 지도 진입 시 현재 위치 표시, 버튼으로 다시 조회
 /// - [6강 async]   마커를 누르면 그 좌표의 실시간 날씨를 받아 운동 지수 표시
 /// - [5강 state]   저장한 장소는 AppState(Provider)에 넣어 다른 화면과 공유
 /// - 장소·주소 검색: 모집글 장소 선택과 같은 PlaceSearchService
@@ -45,6 +45,8 @@ class _MapScreenState extends State<MapScreen> {
   String? _sport; // null = 전체
   GeoPoint? _me;
   bool _locating = false;
+  bool _mapReady = false;
+  bool _tabActive = false;
   bool _showPosts = true; // 모집글 핀 표시 여부
   double _zoom = 12; // 확대 정도: 가까이 보면 마커 아래 장소 이름을 보여준다 (네이버지도식)
   String? _selectedId; // 마지막으로 누른 장소 (이름표를 항상 표시)
@@ -71,6 +73,22 @@ class _MapScreenState extends State<MapScreen> {
   bool _searching = false;
   int _searchRevision = 0;
   String? _searchMessage;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // StatefulShellRoute keeps inactive tabs mounted with TickerMode disabled.
+    final active = TickerMode.valuesOf(context).enabled;
+    final entering = active && !_tabActive;
+    _tabActive = active;
+    if (entering && _mapReady) _locateAfterFrame();
+  }
+
+  void _locateAfterFrame() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _tabActive && _mapReady) unawaited(_locate());
+    });
+  }
 
   @override
   void dispose() {
@@ -172,11 +190,13 @@ class _MapScreenState extends State<MapScreen> {
     setState(() => _locating = true);
     try {
       final me = await app.locationService.current();
-      if (!mounted) return;
+      if (!mounted || !_tabActive) return;
       setState(() => _me = me);
       _map.move(_latLng(me.latitude, me.longitude), 14);
     } on LocationFailure catch (e) {
-      if (mounted) messenger.showSnackBar(SnackBar(content: Text(e.message)));
+      if (mounted && _tabActive) {
+        messenger.showSnackBar(SnackBar(content: Text(e.message)));
+      }
     } finally {
       if (mounted) setState(() => _locating = false);
     }
@@ -523,6 +543,10 @@ class _MapScreenState extends State<MapScreen> {
                 SportPlaces.defaultCenter.longitude,
               ),
               initialZoom: 12,
+              onMapReady: () {
+                _mapReady = true;
+                if (mounted && _tabActive) unawaited(_locate());
+              },
               minZoom: 6,
               maxZoom: 18,
               backgroundColor: const Color(0xFFF2EFE9),
@@ -572,7 +596,10 @@ class _MapScreenState extends State<MapScreen> {
                       point: _latLng(_me!.latitude, _me!.longitude),
                       width: 44,
                       height: 44,
-                      child: const _MyLocationDot(),
+                      child: const IgnorePointer(
+                        key: ValueKey('map-my-location'),
+                        child: _MyLocationDot(),
+                      ),
                     ),
                   if (_showPosts)
                     for (final pin in pins)
@@ -888,6 +915,7 @@ class _MapScreenState extends State<MapScreen> {
                       elevation: 3,
                       shadowColor: Colors.black26,
                       child: IconButton(
+                        key: const ValueKey('map-locate-button'),
                         tooltip: '내 위치',
                         onPressed: _locating ? null : _locate,
                         icon: _locating

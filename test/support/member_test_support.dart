@@ -1,5 +1,6 @@
 import 'package:exercise_assist/main.dart';
 import 'package:exercise_assist/map/location_service.dart';
+import 'package:exercise_assist/map/sport_place.dart';
 import 'package:exercise_assist/models/app_state.dart';
 import 'package:exercise_assist/screens/map_screen.dart';
 import 'package:exercise_assist/weather/weather_service.dart';
@@ -23,6 +24,14 @@ class TestHasher extends PasswordHasher {
       stored['test'] == password;
 }
 
+// Widget tests use a deterministic position instead of native GPS/permissions.
+class TestLocationService implements LocationService {
+  const TestLocationService();
+
+  @override
+  Future<GeoPoint> current() async => SportPlaces.defaultCenter;
+}
+
 AppState makeApp({
   MemberStore? store,
   WeatherService? weatherService,
@@ -37,7 +46,7 @@ AppState makeApp({
   ),
   weatherService: weatherService,
   calendarWeatherService: calendarWeatherService ?? weatherService,
-  locationService: locationService,
+  locationService: locationService ?? const TestLocationService(),
   runningRecords: runningRecords,
   runningLocationSource: runningLocationSource,
   runningSession: runningSession,

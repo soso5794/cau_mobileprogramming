@@ -9,9 +9,11 @@ import 'package:exercise_assist/screens/map_screen.dart';
 import 'package:exercise_assist/weather/weather_forecast.dart';
 import 'package:exercise_assist/weather/weather_service.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:latlong2/latlong.dart' show LatLng;
 import 'package:provider/provider.dart';
 import 'dart:convert';
 
@@ -39,13 +41,32 @@ class FixtureWeatherService implements WeatherService {
 
 class FakeLocationService implements LocationService {
   FakeLocationService(this.result);
-  final Object result; // GeoPoint 또는 LocationFailure
+  Object result; // GeoPoint, Future<GeoPoint> 또는 LocationFailure
+  int requests = 0;
   @override
   Future<GeoPoint> current() async {
+    requests++;
     final r = result;
     if (r is GeoPoint) return r;
+    if (r is Future<GeoPoint>) return r;
     throw r;
   }
+}
+
+MapController mapController(WidgetTester tester) =>
+    tester.widget<FlutterMap>(find.byType(FlutterMap)).mapController!;
+
+void expectCenter(WidgetTester tester, GeoPoint point) {
+  final camera = mapController(tester).camera;
+  expect(camera.center.latitude, closeTo(point.latitude, 1e-6));
+  expect(camera.center.longitude, closeTo(point.longitude, 1e-6));
+}
+
+Future<void> showMapOverview(WidgetTester tester) async {
+  // Explore the wider area before checking fixtures outside the nearby view.
+  const center = SportPlaces.defaultCenter;
+  mapController(tester).move(LatLng(center.latitude, center.longitude), 12);
+  await tester.pumpAndSettle();
 }
 
 /// 지도 2줄 '장소' 필터(농구장·축구장·러닝 스팟)를 켜거나 끈다.
@@ -165,6 +186,7 @@ void main() {
 
   testWidgets('마커를 누르면 날씨 지수가 보이고 내 장소로 저장된다', (tester) async {
     await openMap(tester);
+    await showMapOverview(tester);
     await tester.tap(find.byKey(const ValueKey('marker-cau')));
     await tester.pumpAndSettle();
 
@@ -183,24 +205,124 @@ void main() {
     expect(chip.selected, isTrue);
   });
 
-  testWidgets('내 위치를 받으면 가까운 순으로 카드가 정렬된다', (tester) async {
-    await openMap(
-      tester,
-      location: FakeLocationService(const GeoPoint(37.5157, 127.0728)),
-    );
-    await tester.tap(find.byTooltip('내 위치'));
-    await tester.pumpAndSettle();
+  testWidgets('지도 진입 시 자동으로 내 위치를 중앙에 두고 가까운 순으로 정렬한다', (tester) async {
+    const point = GeoPoint(37.5157, 127.0728);
+    final location = FakeLocationService(point);
+    await openMap(tester, location: location);
+    expect(location.requests, 1);
+    expectCenter(tester, point);
+    expect(mapController(tester).camera.zoom, 14);
+    expect(find.byKey(const ValueKey('map-my-location')), findsOneWidget);
     expect(find.text('0m · 종합운동장'), findsOneWidget);
   });
 
-  testWidgets('위치 권한 실패는 스낵바로 안내한다', (tester) async {
-    await openMap(
-      tester,
-      location: FakeLocationService(const LocationFailure('위치 권한이 거부되었어요.')),
+  testWidgets('자동 위치 조회 실패 시 기본 지도를 유지하고 버튼으로 재시도한다', (tester) async {
+    final location = FakeLocationService(
+      const LocationFailure('위치 권한이 거부되었어요.'),
     );
+    await openMap(tester, location: location, layers: const []);
+    expect(location.requests, 1);
+    expectCenter(tester, SportPlaces.defaultCenter);
+    expect(mapController(tester).camera.zoom, 12);
+    expect(find.text('위치 권한이 거부되었어요.'), findsOneWidget);
+    const point = GeoPoint(37.5157, 127.0728);
+    location.result = point;
     await tester.tap(find.byTooltip('내 위치'));
     await tester.pumpAndSettle();
-    expect(find.text('위치 권한이 거부되었어요.'), findsOneWidget);
+    expect(location.requests, 2);
+    expectCenter(tester, point);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('다른 탭에서 돌아오면 위치를 새로 조회하고 검색과 필터는 유지한다', (tester) async {
+    final location = FakeLocationService(SportPlaces.defaultCenter);
+    await openMap(tester, location: location);
+    await tester.enterText(
+      find.byKey(const ValueKey('map-search-field')),
+      '서울',
+    );
+    expect(location.requests, 1);
+    await tap(tester, find.widgetWithText(NavigationDestination, '홈'));
+    const point = GeoPoint(37.5157, 127.0728);
+    location.result = point;
+    await tap(tester, find.widgetWithText(NavigationDestination, '지도'));
+    expect(location.requests, 2);
+    expectCenter(tester, point);
+    expect(
+      tester
+          .widget<TextField>(find.byKey(const ValueKey('map-search-field')))
+          .controller!
+          .text,
+      '서울',
+    );
+    expect(find.byKey(const ValueKey('marker-jamsil')), findsOneWidget);
+    // Rebuilds and selecting the already open tab preserve an explored view.
+    mapController(tester).move(const LatLng(37.5, 126.95), 12);
+    await tester.pumpAndSettle();
+    await tap(tester, find.widgetWithText(NavigationDestination, '지도'));
+    expect(location.requests, 2);
+    expectCenter(tester, const GeoPoint(37.5, 126.95));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('위치 조회 중 탭을 떠나면 실패 안내를 숨기고 재진입 시 다시 조회한다', (tester) async {
+    final pending = Completer<GeoPoint>();
+    final location = FakeLocationService(pending.future);
+    final app = makeApp(locationService: location);
+    await app.members.initialize();
+    await app.members.useDemo('demo-basketball');
+    final router = await openApp(tester, app);
+    expect(location.requests, 0); // Hidden maps must not request permission.
+    router.go('/map');
+    await tester.pump();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(location.requests, 1);
+    expect(
+      tester
+          .widget<IconButton>(find.byKey(const ValueKey('map-locate-button')))
+          .onPressed,
+      isNull,
+    );
+    router.go('/sports');
+    await tester.pump();
+    pending.completeError(const LocationFailure('위치 조회 시간 초과'));
+    await tester.pumpAndSettle();
+    expect(find.text('위치 조회 시간 초과'), findsNothing);
+    location.result = const GeoPoint(37.5157, 127.0728);
+    router.go('/map');
+    await tester.pumpAndSettle();
+    expect(location.requests, 2);
+    expectCenter(tester, location.result as GeoPoint);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('위치 조회 중 화면 회전이나 중복 진입은 조회를 중복하지 않는다', (tester) async {
+    final pending = Completer<GeoPoint>();
+    final location = FakeLocationService(pending.future);
+    final app = makeApp(locationService: location);
+    await app.members.initialize();
+    await app.members.useDemo('demo-basketball');
+    final router = await openApp(tester, app);
+    router.go('/map');
+    await tester.pump();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    // A pending location keeps the spinner animating, so use bounded pumps.
+    expect(location.requests, 1);
+    tester.view.physicalSize = const Size(844, 390);
+    await tester.pump();
+    router.go('/sports');
+    await tester.pump();
+    router.go('/map');
+    await tester.pump();
+    await tester.pump();
+    expect(location.requests, 1);
+    const point = GeoPoint(37.5157, 127.0728);
+    pending.complete(point);
+    await tester.pumpAndSettle();
+    expectCenter(tester, point);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('장소·주소 검색: 결과 선택 시 빨간 핀이 생기고 핀에서 날씨를 본다', (tester) async {
@@ -367,6 +489,7 @@ void main() {
 
   testWidgets('장소 시트의 "이 장소로 모집하기"는 장소·좌표를 채운 작성 화면을 연다', (tester) async {
     await openMap(tester);
+    await showMapOverview(tester);
     await tester.tap(find.byKey(const ValueKey('marker-cau')));
     await tester.pumpAndSettle();
     await tap(tester, find.byKey(const ValueKey('place-create-recruitment')));
@@ -381,6 +504,7 @@ void main() {
 
   testWidgets('기본 화면은 모집글만: 장소는 필터를 켜야 보인다', (tester) async {
     await openMap(tester, layers: const []);
+    await showMapOverview(tester);
     expect(find.byKey(const ValueKey('marker-cau')), findsNothing);
     expect(find.textContaining('장소는 위 필터로 켜서 보세요'), findsOneWidget);
     await showLayer(tester, '농구');

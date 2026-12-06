@@ -6,7 +6,7 @@ import 'package:exercise_assist/recruitment/recruitment_location.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'map_test.dart' show FixtureWeatherService;
+import 'map_test.dart' show FixtureWeatherService, showMapOverview;
 import 'support/member_test_support.dart';
 
 RecruitmentInput _input({
@@ -107,6 +107,7 @@ void main() {
     final post = app.members.operations.posts.first;
 
     await openApp(tester, app, location: '/map');
+    await showMapOverview(tester);
     final pin = find.byKey(const ValueKey('post-pin-37.5300,126.9800'));
     expect(pin, findsOneWidget);
     expect(find.text('모집 1'), findsOneWidget);
@@ -131,6 +132,7 @@ void main() {
       ownerId: 'demo-basketball',
     );
     await openApp(tester, app, location: '/map');
+    await showMapOverview(tester);
     expect(
       find.byKey(const ValueKey('post-pin-37.5300,126.9800')),
       findsOneWidget,
@@ -157,6 +159,7 @@ void main() {
     await app.members.repository.ensureLocalSamplePosts(DateTime.now());
     await app.members.useDemo('demo-basketball');
     await openApp(tester, app, location: '/map');
+    await showMapOverview(tester);
 
     // 기본 화면: 모집글 카드가 아래에 보인다
     expect(
