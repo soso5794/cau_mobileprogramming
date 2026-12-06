@@ -55,6 +55,7 @@ void main() {
     expectCount('이번 달 남은 일정', '1');
     expectCount('운동 완료', '0');
     await keyTap(tester, 'calendar-day-1');
+    await keyTap(tester, 'calendar-schedule-toggle-label');
     await tap(tester, find.widgetWithText(FilterChip, '예정'));
     expectCount('이번 달 남은 일정', '0');
     expect(app.members.profile!.events.first.completed, isTrue);
@@ -101,7 +102,8 @@ void main() {
       expect(find.text(title), findsOneWidget);
     }
     expect(find.text('실시간 운동 날씨'), findsNothing);
-    expect(find.byKey(const Key('calendar-weather-place')), findsOneWidget);
+    expect(find.byKey(const Key('calendar-weather-summary')), findsOneWidget);
+    expect(find.byKey(const Key('weather-region-query')), findsNothing);
     expect(
       tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
       4,

@@ -253,6 +253,7 @@ void main() {
     );
     await app.league.participate('upcoming', true);
     await tester.pumpAndSettle();
+    await keyTap(tester, 'calendar-schedule-toggle-label');
     await tap(tester, find.text('연결 상세'));
     expect(find.text('대회 상세'), findsOneWidget);
     expect(find.text('겨울 3대3 챌린지'), findsWidgets);

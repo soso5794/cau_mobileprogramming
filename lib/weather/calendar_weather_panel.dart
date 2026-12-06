@@ -7,6 +7,68 @@ import 'weather_condition.dart';
 import 'weather_forecast.dart';
 import 'weather_region_search_field.dart';
 
+/// Compact calendar summary; expands in place without navigating or fetching.
+class CalendarWeatherDisclosure extends StatelessWidget {
+  const CalendarWeatherDisclosure({
+    super.key,
+    required this.controller,
+    required this.date,
+  });
+
+  final CalendarWeatherController controller;
+  final DateTime date;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final sample = controller.sample(date);
+    final condition = sample == null ? null : weatherCondition(sample.code);
+    final time = '${controller.hour.toString().padLeft(2, '0')}:00';
+    final summary = controller.isTooOld(date)
+        ? '최근 92일까지만 조회할 수 있어요'
+        : controller.loading
+        ? '날씨를 불러오는 중…'
+        : controller.error != null
+        ? '날씨를 불러오지 못했어요 · 눌러서 확인'
+        : sample == null
+        ? '날씨 자료 없음 · 지역 및 시간 확인'
+        : '${sample.temperature.toStringAsFixed(1)}°C · ${condition!.label}';
+    return Card(
+      key: const Key('calendar-weather-summary'),
+      margin: EdgeInsets.zero,
+      color: scheme.surface,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: BorderSide(color: scheme.outlineVariant),
+      ),
+      child: ExpansionTile(
+        key: const PageStorageKey('calendar-weather-toggle'),
+        initiallyExpanded: false,
+        maintainState: true,
+        shape: const Border(),
+        collapsedShape: const Border(),
+        tilePadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+        childrenPadding: const EdgeInsets.fromLTRB(14, 0, 14, 0),
+        leading: Icon(condition?.icon ?? Icons.cloud_outlined, size: 28),
+        title: Text(
+          '날씨 · $summary',
+          key: const Key('calendar-weather-toggle-label'),
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
+        subtitle: Text(
+          '${controller.place?.name ?? '지역 미선택'} · ${date.month}/${date.day} $time KST',
+        ),
+        expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Divider(),
+          CalendarWeatherPanel(controller: controller, date: date),
+        ],
+      ),
+    );
+  }
+}
+
 class CalendarWeatherPanel extends StatelessWidget {
   const CalendarWeatherPanel({
     super.key,
@@ -102,7 +164,7 @@ class CalendarWeatherPanel extends StatelessWidget {
     if (controller.isTooOld(date)) {
       return [
         const Text('최근 92일까지만 조회할 수 있어요'),
-        const Text('저장한 운동 일정은 아래에서 확인할 수 있어요.'),
+        const Text('저장한 운동 일정은 캘린더에서 확인할 수 있어요.'),
       ];
     }
     if (controller.loading) {
@@ -292,7 +354,9 @@ class _HourlyWeatherStrip extends StatefulWidget {
 }
 
 class _HourlyWeatherStripState extends State<_HourlyWeatherStrip> {
-  final _scroll = ScrollController();
+  // The selected hour is revealed on mount; do not share PageStorage
+  // with the enclosing ExpansionTile, which stores a bool.
+  final _scroll = ScrollController(keepScrollOffset: false);
   final _cards = <int, GlobalKey>{};
   bool _revealScheduled = false;
 

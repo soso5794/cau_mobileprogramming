@@ -153,6 +153,7 @@ void main() {
           ),
         ),
       );
+      await keyTap(tester, 'calendar-schedule-toggle-label');
       expect(find.text('모집 연동 일정'), findsOneWidget);
       expect(find.textContaining('같은 시간에 겹치는 일정'), findsNWidgets(2));
       expect(
