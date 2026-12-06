@@ -323,12 +323,17 @@ class _DiscoveryState extends State<_Discovery> {
                       children: [
                         Row(
                           children: [
-                            Text(
-                              '상세 조건',
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .titleSmall
-                                  ?.copyWith(fontWeight: FontWeight.w800),
+                            // 큰 글씨에서 배지와 함께 줄이 넘치지 않게 말줄임
+                            Flexible(
+                              child: Text(
+                                '상세 조건',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .titleSmall
+                                    ?.copyWith(fontWeight: FontWeight.w800),
+                              ),
                             ),
                             if (count > 0) ...[
                               const SizedBox(width: 7),
