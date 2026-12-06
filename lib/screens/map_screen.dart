@@ -1,5 +1,6 @@
 import '../map/map_attribution.dart';
 import 'dart:async';
+import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -420,8 +421,9 @@ class _MapScreenState extends State<MapScreen> {
 
   void _onCamera(MapCamera camera, bool _) {
     final before = _zoom >= 13.5, after = camera.zoom >= 13.5;
+    final hintChanged = (_zoom < _osmZoom) != (camera.zoom < _osmZoom);
     _zoom = camera.zoom;
-    if (before != after && mounted) setState(() {}); // 이름표 표시 여부만 바뀔 때 다시 그림
+    if ((before != after || hintChanged) && mounted) setState(() {});
     // 끌고 있는 동안 매 프레임 다시 그리지 않도록, 멈춘 뒤 0.2초에 한 번만 범위를 갱신
     _cameraDebounce?.cancel();
     _cameraDebounce = Timer(const Duration(milliseconds: 200), () {
@@ -526,6 +528,11 @@ class _MapScreenState extends State<MapScreen> {
             e.sports.any(_layers.contains))
           _savedAsPlace(e.place, e.sports),
     ];
+    final hint = _layers.isEmpty && _showPosts && pins.isEmpty && unmapped > 0
+        ? _MapHintKind.unmapped
+        : hasOsm && _zoom < _osmZoom
+        ? _MapHintKind.zoom
+        : null;
 
     // 네이버지도식 구성: 지도가 화면 전체, 그 위에 떠 있는 검색창·카테고리·버튼·장소 카드
     return Stack(
@@ -651,11 +658,7 @@ class _MapScreenState extends State<MapScreen> {
               children: [
                 Padding(
                   padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
-                  child: Material(
-                    color: scheme.surface,
-                    elevation: 3,
-                    shadowColor: Colors.black26,
-                    borderRadius: BorderRadius.circular(12),
+                  child: _MapGlassSurface(
                     child: Row(
                       children: [
                         const SizedBox(width: 14),
@@ -863,11 +866,14 @@ class _MapScreenState extends State<MapScreen> {
           ),
         ),
 
-        // ── 아래: 요약 · 내 위치 버튼 · 장소 카드 ──
+        // ── 아래: 일시 안내 · 내 위치 버튼 · 장소 카드 ──
         Positioned(
           left: 0,
           right: 0,
-          bottom: 24 + MediaQuery.paddingOf(context).bottom,
+          // Leave room for the filter rows in short landscape viewports.
+          bottom:
+              (MediaQuery.sizeOf(context).height < 500 ? 4 : 24) +
+              MediaQuery.paddingOf(context).bottom,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -876,43 +882,15 @@ class _MapScreenState extends State<MapScreen> {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    Flexible(
-                      child: Material(
-                        color: scheme.surface.withAlpha(235),
-                        borderRadius: BorderRadius.circular(16),
-                        elevation: 1,
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 6,
-                          ),
-                          child: Text(
-                            [
-                              if (_layers.isEmpty)
-                                '장소는 위 필터로 켜서 보세요'
-                              else
-                                '장소 ${layerPlaces.length}곳',
-                              if (hasOsm && _zoom < _osmZoom) '확대하면 코트가 더 보여요',
-                              if (_showPosts) '모집글 $pinPostCount개',
-                              if (_showPosts && unmapped > 0)
-                                '위치 없는 글 $unmapped개',
-                            ].join(' · '),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: scheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ),
+                    Expanded(
+                      child: Align(
+                        alignment: Alignment.bottomLeft,
+                        child: _MapHint(kind: hint, active: _tabActive),
                       ),
                     ),
-                    const Spacer(),
-                    Material(
-                      color: scheme.surface,
-                      shape: const CircleBorder(),
-                      elevation: 3,
-                      shadowColor: Colors.black26,
+                    const SizedBox(width: 12),
+                    _MapGlassSurface(
+                      borderRadius: BorderRadius.circular(100),
                       child: IconButton(
                         key: const ValueKey('map-locate-button'),
                         tooltip: '내 위치',
@@ -988,6 +966,137 @@ class _MapScreenState extends State<MapScreen> {
   }
 }
 
+/// Only the map behind the surface is blurred; Material keeps ink and focus.
+class _MapGlassSurface extends StatelessWidget {
+  const _MapGlassSurface({
+    required this.child,
+    this.opacity = 0.58,
+    this.color,
+    this.borderRadius = const BorderRadius.all(Radius.circular(12)),
+  });
+
+  final Widget child;
+  final double opacity;
+  final Color? color;
+  final BorderRadius borderRadius;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      borderRadius: borderRadius,
+      boxShadow: [
+        BoxShadow(
+          color: Colors.black.withValues(alpha: 0.12),
+          blurRadius: 8,
+          offset: const Offset(0, 2),
+        ),
+      ],
+    ),
+    child: ClipRRect(
+      borderRadius: borderRadius,
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 5, sigmaY: 5),
+        child: Material(
+          color: (color ?? Theme.of(context).colorScheme.surface).withValues(
+            alpha: opacity,
+          ),
+          shape: RoundedRectangleBorder(
+            borderRadius: borderRadius,
+            side: BorderSide(
+              color: Colors.white.withValues(alpha: 0.85),
+              width: 1.2,
+            ),
+          ),
+          child: child,
+        ),
+      ),
+    ),
+  );
+}
+
+enum _MapHintKind {
+  unmapped('위치 정보가 없는 모집글은 지도에 표시되지 않아요.'),
+  zoom('확대하면 코트가 더 보여요.');
+
+  const _MapHintKind(this.message);
+  final String message;
+}
+
+/// A hint can appear once per tab visit, for at most four seconds.
+class _MapHint extends StatefulWidget {
+  const _MapHint({required this.kind, required this.active});
+
+  final _MapHintKind? kind;
+  final bool active;
+
+  @override
+  State<_MapHint> createState() => _MapHintState();
+}
+
+class _MapHintState extends State<_MapHint> {
+  final _seen = <_MapHintKind>{};
+  _MapHintKind? _visible;
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _sync();
+  }
+
+  @override
+  void didUpdateWidget(_MapHint oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _sync();
+  }
+
+  void _sync() {
+    if (!widget.active) {
+      _timer?.cancel();
+      _visible = null;
+      _seen.clear();
+      return;
+    }
+    if (_visible == widget.kind) return;
+    _timer?.cancel();
+    _visible = null;
+    final kind = widget.kind;
+    if (kind == null || !_seen.add(kind)) return;
+    _visible = kind;
+    _timer = Timer(const Duration(seconds: 4), () {
+      if (mounted) setState(() => _visible = null);
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final visible = _visible;
+    if (visible == null) return const SizedBox.shrink();
+    return Semantics(
+      liveRegion: true,
+      child: _MapGlassSurface(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          child: Text(
+            visible.message,
+            key: const ValueKey('map-hint'),
+            style: TextStyle(
+              fontSize: 12,
+              color: Theme.of(context).colorScheme.onSurface,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// 모집글 기간 필터. 칩을 누를 때마다 전체 → 오늘 → 7일 이내 순으로 바뀐다.
 enum _PostPeriod {
   all('기간 전체'),
@@ -1026,11 +1135,8 @@ class _PostCard extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     return SizedBox(
       width: 230,
-      child: Material(
-        color: scheme.surface,
-        elevation: 3,
-        shadowColor: Colors.black26,
-        borderRadius: BorderRadius.circular(12),
+      child: _MapGlassSurface(
+        opacity: 0.82,
         child: InkWell(
           borderRadius: BorderRadius.circular(12),
           onTap: onTap,
@@ -1129,11 +1235,10 @@ class _MapChip extends StatelessWidget {
     const selectedForeground = Colors.white;
     return Padding(
       padding: const EdgeInsets.only(right: 6),
-      child: Material(
-        color: selected ? selectedBackground : scheme.surface,
-        elevation: 2,
-        shadowColor: Colors.black26,
-        shape: const StadiumBorder(),
+      child: _MapGlassSurface(
+        color: selected ? selectedBackground : null,
+        opacity: selected ? 0.85 : 0.58,
+        borderRadius: BorderRadius.circular(100),
         child: InkWell(
           customBorder: const StadiumBorder(),
           onTap: onTap,
@@ -1343,11 +1448,8 @@ class _PlaceCard extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     return SizedBox(
       width: 220,
-      child: Material(
-        color: scheme.surface,
-        elevation: 3,
-        shadowColor: Colors.black26,
-        borderRadius: BorderRadius.circular(12),
+      child: _MapGlassSurface(
+        opacity: 0.82,
         child: InkWell(
           borderRadius: BorderRadius.circular(12),
           onTap: onTap,

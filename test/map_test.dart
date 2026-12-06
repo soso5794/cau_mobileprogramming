@@ -510,7 +510,7 @@ void main() {
     await openMap(tester, layers: const []);
     await showMapOverview(tester);
     expect(find.byKey(const ValueKey('marker-cau')), findsNothing);
-    expect(find.textContaining('장소는 위 필터로 켜서 보세요'), findsOneWidget);
+    expect(find.textContaining('장소는 위 필터로 켜서 보세요'), findsNothing);
     await showLayer(tester, '농구');
     expect(
       find.byKey(const ValueKey('marker-cau')),
