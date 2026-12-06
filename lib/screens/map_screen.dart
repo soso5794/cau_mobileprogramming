@@ -788,6 +788,7 @@ class _MapScreenState extends State<MapScreen> {
                       child: ConstrainedBox(
                         constraints: const BoxConstraints(maxHeight: 280),
                         child: ListView(
+                          key: const PageStorageKey('map-search-results'),
                           shrinkWrap: true,
                           padding: EdgeInsets.zero,
                           children: [

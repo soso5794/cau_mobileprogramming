@@ -14,6 +14,7 @@ import '../models/app_state.dart';
 import '../models/sport_icons.dart';
 import '../recruitment/sport_fields.dart';
 import '../routing/app_routes.dart';
+import '../design/tab_scroll_to_top.dart';
 
 /// Single discovery page; the old sport links open the same page prefiltered.
 class SportSelectScreen extends StatelessWidget {
@@ -652,7 +653,11 @@ class _DiscoveryState extends State<_Discovery> {
                       ],
                     ),
                     const MateMatchingScreen(embedded: true),
-                  ],
+                  ].indexed.map((entry) => TabScrollToTop(
+                    tabIndex: 1,
+                    active: entry.$1 == (_showMates ? 1 : 0),
+                    child: entry.$2,
+                  )).toList(),
                 ),
               ),
             ],

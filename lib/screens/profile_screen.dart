@@ -11,6 +11,7 @@ import '../members/member_models.dart';
 import '../members/member_widgets.dart';
 import '../models/app_state.dart';
 import '../design/photo_cards.dart';
+import '../design/tab_scroll_to_top.dart';
 import '../models/sport_icons.dart';
 import '../routing/app_routes.dart';
 import '../theme/app_theme.dart';
@@ -68,18 +69,12 @@ class _ProfileTabsState extends State<_ProfileTabs>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final request = ProfileScrollRequest.of(context);
+    final request = TabScrollRequest.of(context, 4);
     if (_lastScrollRequest != null && request != _lastScrollRequest) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
         final scroll = _tabs.index == 0 ? _infoScroll : _calendarScroll;
-        if (scroll.hasClients) {
-          scroll.animateTo(
-            0,
-            duration: const Duration(milliseconds: 400),
-            curve: Curves.easeOutCubic,
-          );
-        }
+        scrollTabToTop(scroll, context);
       });
     }
     _lastScrollRequest = request;
@@ -504,7 +499,10 @@ class _ProfileTabsState extends State<_ProfileTabs>
                     Text(
                       p.nickname,
                       style: Theme.of(context).textTheme.headlineSmall
-                          ?.copyWith(fontWeight: FontWeight.w900, letterSpacing: -0.5),
+                          ?.copyWith(
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: -0.5,
+                          ),
                     ),
                     const SizedBox(height: 2),
                     Text(

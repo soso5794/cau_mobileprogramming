@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../models/app_state.dart';
 import '../routing/app_routes.dart';
 import '../notifications/notification_screen.dart';
+import '../design/tab_scroll_to_top.dart';
 
 /// 앱 전체에서 유지되는 5개 기본 탭: 홈·커뮤니티·지도·랭킹·팀·내정보.
 class HomeShell extends StatefulWidget {
@@ -17,7 +18,7 @@ class HomeShell extends StatefulWidget {
 }
 
 class _HomeShellState extends State<HomeShell> {
-  int _profileScrollRequest = 0;
+  List<int> _scrollRequests = List.filled(5, 0);
 
   StatefulNavigationShell get navigationShell => widget.navigationShell;
 
@@ -71,10 +72,7 @@ class _HomeShellState extends State<HomeShell> {
       appBar: isFeaturePage || index == 3 || index == 4
           ? null
           : HomeAppBar(index: index),
-      body: ProfileScrollRequest(
-        count: _profileScrollRequest,
-        child: navigationShell,
-      ),
+      body: TabScrollRequest(counts: _scrollRequests, child: navigationShell),
       bottomNavigationBar: NavigationBar(
         selectedIndex: index,
         animationDuration: const Duration(milliseconds: 220),
@@ -83,33 +81,15 @@ class _HomeShellState extends State<HomeShell> {
             i,
             initialLocation: i == navigationShell.currentIndex,
           );
-          if (i == 4) setState(() => _profileScrollRequest++);
+          setState(() {
+            _scrollRequests = [..._scrollRequests];
+            _scrollRequests[i]++;
+          });
         },
         destinations: _destinations,
       ),
     );
   }
-}
-
-/// Signals an explicit bottom-navigation tap without resetting profile state.
-class ProfileScrollRequest extends InheritedWidget {
-  const ProfileScrollRequest({
-    super.key,
-    required this.count,
-    required super.child,
-  });
-
-  final int count;
-
-  static int of(BuildContext context) =>
-      context
-          .dependOnInheritedWidgetOfExactType<ProfileScrollRequest>()
-          ?.count ??
-      0;
-
-  @override
-  bool updateShouldNotify(ProfileScrollRequest oldWidget) =>
-      count != oldWidget.count;
 }
 
 /// Shared appearance and account/theme actions for the main tabs.

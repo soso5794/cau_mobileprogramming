@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../models/app_state.dart';
+import '../design/tab_scroll_to_top.dart';
 import '../league/league_screens.dart';
 import '../notifications/notification_screen.dart';
 import '../admin/admin_screen.dart';
@@ -177,7 +178,10 @@ GoRouter createAppRouter(AppState app, {String? initialLocation}) {
             routes: [
               GoRoute(
                 path: AppRoutes.sports,
-                builder: (context, state) => const HomeDashboardScreen(),
+                builder: (context, state) => const TabScrollToTop(
+                  tabIndex: 0,
+                  child: HomeDashboardScreen(),
+                ),
                 routes: [
                   GoRoute(
                     path: ':sport/setup',
@@ -277,7 +281,8 @@ GoRouter createAppRouter(AppState app, {String? initialLocation}) {
             routes: [
               GoRoute(
                 path: AppRoutes.map,
-                builder: (context, state) => const MapScreen(),
+                builder: (context, state) =>
+                    const TabScrollToTop(tabIndex: 2, child: MapScreen()),
               ),
             ],
           ),
@@ -285,7 +290,8 @@ GoRouter createAppRouter(AppState app, {String? initialLocation}) {
             routes: [
               GoRoute(
                 path: AppRoutes.ranking,
-                builder: (context, state) => const RankingScreen(),
+                builder: (context, state) =>
+                    const TabScrollToTop(tabIndex: 3, child: RankingScreen()),
               ),
             ],
           ),

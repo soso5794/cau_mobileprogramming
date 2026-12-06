@@ -9,6 +9,7 @@ import '../ranking/ranking_widgets.dart';
 import '../ranking/ranking_header.dart';
 import '../design/photo_cards.dart';
 import '../design/app_section_switcher.dart';
+import '../design/tab_scroll_to_top.dart';
 import '../theme/app_theme.dart';
 import 'home_shell.dart';
 
@@ -276,19 +277,24 @@ class _RankingPagerState extends State<_RankingPager>
                               maxWidth: 850,
                               maxHeight: constraints.maxHeight * .45,
                             ),
-                            child: SingleChildScrollView(
-                              key: const PageStorageKey('ranking-header-scroll'),
-                              primary: false,
-                              child: AnimatedBuilder(
-                                animation: _headerAnimation,
-                                builder: (context, _) => RankingHeader(
-                                  sport: _current.sport,
-                                  distance: _visibleDistance,
-                                  sportPosition: _sportSelection.value,
-                                  distancePosition: _distanceSelection.value,
-                                  runningVisibility: _runningVisibility.value,
-                                  onSportSelected: _selectSport,
-                                  onDistanceSelected: _selectDistance,
+                            child: TabScrollToTop(
+                              tabIndex: 3,
+                              child: SingleChildScrollView(
+                                key: const PageStorageKey(
+                                  'ranking-header-scroll',
+                                ),
+                                primary: true,
+                                child: AnimatedBuilder(
+                                  animation: _headerAnimation,
+                                  builder: (context, _) => RankingHeader(
+                                    sport: _current.sport,
+                                    distance: _visibleDistance,
+                                    sportPosition: _sportSelection.value,
+                                    distancePosition: _distanceSelection.value,
+                                    runningVisibility: _runningVisibility.value,
+                                    onSportSelected: _selectSport,
+                                    onDistanceSelected: _selectDistance,
+                                  ),
                                 ),
                               ),
                             ),
@@ -316,12 +322,16 @@ class _RankingPagerState extends State<_RankingPager>
                                 excluding: page != _current,
                                 child: ExcludeSemantics(
                                   excluding: page != _current,
-                                  child: _RankingPanel(
-                                    key: ValueKey(page),
-                                    page: page,
-                                    loading: _loading,
-                                    error: _error,
-                                    onRefresh: _refresh,
+                                  child: TabScrollToTop(
+                                    tabIndex: 3,
+                                    active: page == _current,
+                                    child: _RankingPanel(
+                                      key: ValueKey(page),
+                                      page: page,
+                                      loading: _loading,
+                                      error: _error,
+                                      onRefresh: _refresh,
+                                    ),
                                   ),
                                 ),
                               );
@@ -453,7 +463,6 @@ class _RankingPanel extends StatelessWidget {
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Padding(
-                        // 세로 여백 0: 기존 줄과 높이가 같아야 아래 순위표 위치가 그대로다
                         padding: const EdgeInsets.fromLTRB(14, 0, 4, 0),
                         child: Wrap(
                           alignment: WrapAlignment.spaceBetween,
@@ -494,12 +503,14 @@ class _RankingPanel extends StatelessWidget {
                           textAlign: TextAlign.center,
                         ),
                       ),
-                    if (rows.isNotEmpty)
+                    if (rows.isNotEmpty) ...[
+                      const SizedBox(height: 6),
                       RankingPodium(
                         rows: rows.where((row) => row.rank <= 3).toList(),
                         accountId: profile?.id,
                         onOpen: (e) => openRankingDetail(context, e),
                       ),
+                    ],
                   ],
                 ),
               ),
