@@ -240,8 +240,11 @@ class _DiscoveryState extends State<_Discovery> {
                             ]
                           : null,
                     ),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
+                    // 큰 글씨에서도 50px 칸 안에 들어가도록 내용만 비율대로 줄인다
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Column(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
                           isAll ? '전체' : '${day!.month}.${day.day}',
@@ -262,6 +265,7 @@ class _DiscoveryState extends State<_Discovery> {
                           ),
                         ),
                       ],
+                    ),
                     ),
                   ),
                 ),

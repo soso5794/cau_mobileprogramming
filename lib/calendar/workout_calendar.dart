@@ -188,26 +188,36 @@ class _WorkoutCalendarState extends State<WorkoutCalendar>
         children: [
           ClipRRect(
             borderRadius: BorderRadius.circular(18),
-            child: SizedBox(
-              height: 154,
+            // 높이를 고정하지 않고 최소 154만 보장: 큰 글씨에서는 배너가 늘어난다
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 154),
               child: Stack(
-                fit: StackFit.expand,
                 children: [
-                  SportPhoto(sport: heroSport, iconSize: 58),
-                  const PhotoShade(strength: 0.82),
+                  Positioned.fill(
+                    child: SportPhoto(sport: heroSport, iconSize: 58),
+                  ),
+                  const Positioned.fill(child: PhotoShade(strength: 0.82)),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(18, 16, 18, 17),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
                       children: [
                         const Row(
                           children: [
                             Icon(Icons.auto_awesome_rounded, color: Colors.white, size: 15),
                             SizedBox(width: 6),
-                            Text('MY WORKOUT CALENDAR', style: TextStyle(color: Colors.white70, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1.2)),
+                            Flexible(
+                              child: Text(
+                                'MY WORKOUT CALENDAR',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(color: Colors.white70, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1.2),
+                              ),
+                            ),
                           ],
                         ),
-                        const Spacer(),
+                        const SizedBox(height: 44),
                         const Text(
                           '내 운동 캘린더',
                           style: TextStyle(color: Colors.white, fontSize: 23, fontWeight: FontWeight.w900, letterSpacing: -0.4),

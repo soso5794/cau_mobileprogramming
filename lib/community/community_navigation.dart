@@ -83,8 +83,12 @@ class CommunitySubtabs extends StatelessWidget {
                                       : scheme.onSurfaceVariant,
                                 ),
                                 const SizedBox(width: 6),
-                                Text(
+                                // 좁은 화면·큰 글씨에서는 말줄임(…)으로 칸 안에 맞춘다
+                                Flexible(
+                                  child: Text(
                                   labels[index],
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
                                     color: (second ? index == 1 : index == 0)
                                         ? scheme.primary
@@ -95,6 +99,7 @@ class CommunitySubtabs extends StatelessWidget {
                                             ? FontWeight.w800
                                             : FontWeight.w600,
                                   ),
+                                ),
                                 ),
                               ],
                             ),
