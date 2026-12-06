@@ -98,6 +98,45 @@ void main() {
       expect(find.byType(HomeDashboardScreen), findsOneWidget);
     },
   );
+  testWidgets(
+    'recruitment detail shows a photo header and one info card row per field',
+    (tester) async {
+      final app = await basketballApp();
+      final router = await openApp(tester, app);
+      router.go('/community/posts/basketball-3v3');
+      await tester.pumpAndSettle();
+      expect(find.byType(RecruitmentDetailScreen), findsOneWidget);
+      for (final label in ['일시', '장소', '인원', '모집 조건', '소개', '준비물']) {
+        expect(find.text(label), findsOneWidget, reason: label);
+      }
+      expect(find.text('농구화 · 물 · 개인 수건'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+  testWidgets(
+    'home photo tiles open that sport community; court band opens the map',
+    (tester) async {
+      final app = await basketballApp();
+      final router = await openApp(tester, app);
+      // 관심 종목(농구)이 첫 번째 타일
+      expect(
+        tester.getTopLeft(find.byKey(const Key('home-sport-농구'))).dx,
+        lessThan(
+          tester.getTopLeft(find.byKey(const Key('home-sport-축구'))).dx,
+        ),
+      );
+      await keyTap(tester, 'home-sport-축구');
+      expect(
+        router.routeInformationProvider.value.uri.path,
+        '/community/soccer',
+      );
+      router.go('/sports'); // 홈으로 돌아오기
+      await tester.pumpAndSettle();
+      await keyTap(tester, 'home-find-courts');
+      expect(router.routeInformationProvider.value.uri.path, '/map');
+      expect(tester.takeException(), isNull);
+    },
+  );
   testWidgets('ranking cycles and can pause; old match link opens community', (
     tester,
   ) async {

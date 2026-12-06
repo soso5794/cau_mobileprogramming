@@ -10,6 +10,7 @@ import '../members/member_controller.dart';
 import '../members/member_models.dart';
 import '../members/member_widgets.dart';
 import '../models/app_state.dart';
+import '../design/photo_cards.dart';
 import '../models/sport_icons.dart';
 import '../routing/app_routes.dart';
 import '../theme/app_theme.dart';
@@ -439,19 +440,59 @@ class _ProfileTabsState extends State<_ProfileTabs>
     ColorScheme scheme,
   ) {
     final bio = p.common['bio'];
+    final coverSport = p.sports.isEmpty ? '런닝' : p.sports.first;
     return SectionCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          // 대표 종목 사진 띠 (관심 종목이 없으면 러닝 사진)
+          ClipRRect(
+            borderRadius: BorderRadius.circular(14),
+            child: SizedBox(
+              height: 76,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  SportPhoto(sport: coverSport, iconSize: 36),
+                  const PhotoShade(strength: 0.7),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
+                    child: Align(
+                      alignment: Alignment.bottomLeft,
+                      child: Text(
+                        'MY PROFILE · ${sportDisplayName(coverSport)}',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 1.2,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 14),
           Row(
             children: [
-              CircleAvatar(
-                radius: 34,
-                backgroundColor: scheme.primaryContainer,
-                child: Icon(
-                  Icons.person_rounded,
-                  size: 40,
-                  color: scheme.onPrimaryContainer,
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: scheme.primary, width: 2.5),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(2),
+                  child: CircleAvatar(
+                    radius: 32,
+                    backgroundColor: scheme.primaryContainer,
+                    child: Icon(
+                      Icons.person_rounded,
+                      size: 38,
+                      color: scheme.onPrimaryContainer,
+                    ),
+                  ),
                 ),
               ),
               const SizedBox(width: 16),

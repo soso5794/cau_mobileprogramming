@@ -3,6 +3,7 @@ import 'dart:ui' show FontFeature;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../models/app_state.dart';
+import '../design/photo_cards.dart';
 import '../ranking/ranking_data.dart';
 import 'local_league.dart';
 
@@ -453,9 +454,13 @@ class _TeamManagementPanelState extends State<TeamManagementPanel> {
             children: [
               Row(
                 children: [
-                  CircleAvatar(
-                    backgroundColor: Theme.of(context).colorScheme.primaryContainer,
-                    child: Icon(sport == RankingSport.basketball ? Icons.sports_basketball : Icons.sports_soccer, color: Theme.of(context).colorScheme.onPrimaryContainer),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(14),
+                    child: SizedBox(
+                      width: 56,
+                      height: 56,
+                      child: SportPhoto(sport: sport.label, iconSize: 26),
+                    ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(child: Column(
@@ -515,21 +520,34 @@ class _TeamManagementPanelState extends State<TeamManagementPanel> {
           key: const PageStorageKey('ranking-team-panel'),
           padding: const EdgeInsets.fromLTRB(16, 14, 16, 32),
           children: [
-            Card(
-              color: Theme.of(context).colorScheme.primaryContainer,
+            // 팀 탭 맨 위: 사진 배너 + 흰 글씨 + 알약 버튼
+            DecoratedBox(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(22),
+                image: sportBackdrop('농구', darken: 0.62),
+                color: photoInk,
+              ),
               child: Padding(
-                padding: const EdgeInsets.all(18),
+                padding: const EdgeInsets.fromLTRB(20, 22, 20, 20),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('운동 팀을 만들고 함께 성장해보세요', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900)),
+                    const Text('TEAM', style: TextStyle(color: Colors.white70, fontSize: 11, letterSpacing: 1.2, fontWeight: FontWeight.w700)),
+                    const SizedBox(height: 4),
+                    Text('운동 팀을 만들고 함께 성장해보세요', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900, color: Colors.white)),
                     const SizedBox(height: 5),
-                    const Text('함께 운동할 팀원을 모으고 가입 신청을 관리해보세요.'),
-                    const SizedBox(height: 14),
+                    const Text('함께 운동할 팀원을 모으고 가입 신청을 관리해보세요.', style: TextStyle(color: Colors.white70)),
+                    const SizedBox(height: 16),
                     Wrap(spacing: 8, runSpacing: 8, children: [
-                      FilledButton.icon(onPressed: league.busy ? null : _createTeam, icon: const Icon(Icons.add), label: const Text('팀 만들기')),
+                      FilledButton.icon(
+                        onPressed: league.busy ? null : _createTeam,
+                        style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: photoInk, shape: const StadiumBorder()),
+                        icon: const Icon(Icons.add),
+                        label: const Text('팀 만들기'),
+                      ),
                       OutlinedButton.icon(
                         key: const Key('team-management-open'),
+                        style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Colors.white70), shape: const StadiumBorder()),
                         onPressed: () => Navigator.of(context).push(
                           MaterialPageRoute<void>(
                             builder: (_) => const TeamManagementPage(),
@@ -668,18 +686,22 @@ class _TournamentManagementPanelState extends State<TournamentManagementPanel> {
           key: const PageStorageKey('ranking-tournament-panel'),
           padding: const EdgeInsets.fromLTRB(16, 14, 16, 32),
           children: [
-            Card(
-              color: Theme.of(context).colorScheme.primaryContainer,
+            // 대회 탭 맨 위: 축구장 사진 배너 + 흰 글씨
+            DecoratedBox(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(22),
+                image: sportBackdrop('축구', darken: 0.6),
+                color: photoInk,
+              ),
               child: Padding(
-                padding: const EdgeInsets.all(18),
+                padding: const EdgeInsets.fromLTRB(20, 22, 20, 20),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
                       children: [
-                        Icon(Icons.emoji_events_rounded,
-                            size: 28,
-                            color: Theme.of(context).colorScheme.onPrimaryContainer),
+                        const Icon(Icons.emoji_events_rounded,
+                            size: 28, color: Color(0xFFFFD25A)),
                         const SizedBox(width: 9),
                         Expanded(
                           child: Text(
@@ -687,13 +709,13 @@ class _TournamentManagementPanelState extends State<TournamentManagementPanel> {
                             style: Theme.of(context)
                                 .textTheme
                                 .titleLarge
-                                ?.copyWith(fontWeight: FontWeight.w900),
+                                ?.copyWith(fontWeight: FontWeight.w900, color: Colors.white),
                           ),
                         ),
                       ],
                     ),
                     const SizedBox(height: 6),
-                    const Text('새 대회를 만들고 참가 팀과 경기 결과를 한곳에서 관리할 수 있어요.'),
+                    const Text('새 대회를 만들고 참가 팀과 경기 결과를 한곳에서 관리할 수 있어요.', style: TextStyle(color: Colors.white70)),
                     const SizedBox(height: 14),
                     SizedBox(
                       width: double.infinity,
@@ -712,6 +734,7 @@ class _TournamentManagementPanelState extends State<TournamentManagementPanel> {
                       alignment: Alignment.centerLeft,
                       child: OutlinedButton.icon(
                         key: const Key('tournament-recent'),
+                        style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Colors.white70), shape: const StadiumBorder()),
                         onPressed: () => openLeague(context, kind: 'recent'),
                         icon: const Icon(Icons.history_rounded),
                         label: const Text('최근 본 경기·대회'),
@@ -1008,7 +1031,30 @@ class _LeagueTournamentHubCard extends StatelessWidget {
       ),
       child: InkWell(
         onTap: onTap,
-        child: Padding(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // 위쪽 종목 사진 띠 (사진 감성)
+            SizedBox(
+              height: 86,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  SportPhoto(sport: sport.label),
+                  const PhotoShade(strength: 0.55),
+                  Positioned(
+                    left: 14,
+                    bottom: 10,
+                    child: Icon(
+                      isBasketball ? Icons.sports_basketball_rounded : sport == RankingSport.soccer ? Icons.sports_soccer_rounded : Icons.directions_run_rounded,
+                      color: Colors.white,
+                      size: 26,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Padding(
           padding: const EdgeInsets.all(14),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1016,20 +1062,6 @@ class _LeagueTournamentHubCard extends StatelessWidget {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      color: colors.primaryContainer,
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: Icon(
-                      isBasketball ? Icons.sports_basketball_rounded : sport == RankingSport.soccer ? Icons.sports_soccer_rounded : Icons.directions_run_rounded,
-                      color: colors.onPrimaryContainer,
-                      size: 24,
-                    ),
-                  ),
-                  const SizedBox(width: 11),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1106,6 +1138,8 @@ class _LeagueTournamentHubCard extends StatelessWidget {
               ],
             ],
           ),
+        ),
+          ],
         ),
       ),
     );
@@ -1276,6 +1310,7 @@ class _TournamentHero extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
+        image: sportBackdrop(sport),
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
@@ -1378,8 +1413,11 @@ class _MatchHero extends StatelessWidget {
     required this.tournamentName,
     required this.isCancelled,
     required this.isConfirmed,
+    this.sport = '',
   });
 
+  /// 배경 사진용 종목 이름 (예: '농구')
+  final String sport;
   final String homeName;
   final String awayName;
   final int? homeScore;
@@ -1401,6 +1439,7 @@ class _MatchHero extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(18, 20, 18, 22),
       decoration: BoxDecoration(
+        image: sportBackdrop(sport, darken: 0.6),
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
@@ -2669,6 +2708,9 @@ class LeagueScreen extends StatelessWidget {
           tournamentName: t['name'] as String,
           isCancelled: g['status'] == 'cancelled',
           isConfirmed: g['status'] == 'confirmed',
+          sport: RankingSport.values
+              .byName(t['sport'] as String? ?? 'basketball')
+              .label,
         ));
         children.add(const SizedBox(height: 16));
         children.add(_LeagueSectionCard(

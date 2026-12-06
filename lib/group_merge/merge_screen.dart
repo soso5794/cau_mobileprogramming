@@ -4,6 +4,8 @@ import '../community/community_data.dart';
 import '../models/app_state.dart';
 import 'merge_model.dart';
 import 'merge_ai.dart';
+import '../design/photo_cards.dart';
+import '../models/sport_icons.dart';
 
 void openMergeRecommendations(BuildContext context, String postId) =>
     Navigator.of(context).push(
@@ -31,41 +33,433 @@ class MergeRecommendations extends StatelessWidget {
         actions: const [MergeRefreshButton()],
       ),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
         children: [
           if (source != null) ...[
-            Text(source.title, style: Theme.of(context).textTheme.titleLarge),
-            Text(
-              '현재 ${source.peopleLabel} · 최소 ${source.recruitmentInput?.minPeople ?? 0}명',
+            _MergeSourceHeader(
+              sport: source.sport,
+              title: source.title,
+              tags: [
+                '현재 ${source.peopleLabel}',
+                '최소 ${source.recruitmentInput?.minPeople ?? 0}명',
+              ],
             ),
+            const SizedBox(height: 14),
           ],
-          const Text('동일 종목 · 3km 이내 · 공통 시간 30분 이상 · 전체 최소/최대 인원 충족'),
-          const Text(
+          // 추천 기준: 네 가지 조건을 아이콘 칩으로
+          const _MergeSectionTitle(icon: Icons.rule, title: '추천 기준'),
+          const SizedBox(height: 8),
+          const Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              _CriteriaChip(icon: Icons.sports, text: '동일 종목'),
+              _CriteriaChip(icon: Icons.near_me_outlined, text: '3km 이내'),
+              _CriteriaChip(icon: Icons.schedule, text: '공통 시간 30분 이상'),
+              _CriteriaChip(
+                icon: Icons.groups_outlined,
+                text: '전체 최소/최대 인원 충족',
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          const _MergeNotice(
             '티어 및 실제 포지션 충족 여부는 아직 확인할 수 없어요. 모든 참가자가 최종 조건을 확인해야 합니다.',
           ),
-          const SizedBox(height: 12),
-          Text(
-            '병합 후보 ${candidates.length}개 (2~3개 모임 조합)',
-            style: Theme.of(context).textTheme.titleMedium,
+          const SizedBox(height: 20),
+          _MergeSectionTitle(
+            icon: Icons.call_merge,
+            title: '병합 후보 ${candidates.length}개',
+            caption: '2~3개 모임 조합',
           ),
-          if (candidates.isEmpty)
-            const Text('현재 조건을 충족하는 모임이 없어요. 병합 허용, 지도 좌표, 참가 인원과 일정을 확인해주세요.'),
+          const SizedBox(height: 8),
+          if (candidates.isEmpty) const _NoCandidates(),
           for (final c in candidates)
-            Card(
-              child: ListTile(
-                title: Text(c.posts.skip(1).map((p) => p.title).join(' + ')),
-                subtitle: Text(
-                  '${c.posts.length}개 모임 · 병합 후 ${c.members.length}/${c.input.maxPeople}명\n최대 거리 ${c.distanceKm.toStringAsFixed(2)}km · 공통 ${c.overlapMinutes}분\n${c.extras.where((e) => e.isNotEmpty).length <= 1 ? '추가 조건 수용 확인' : '추가 조건 AI 분석 가능'}',
-                ),
-                trailing: Text('${c.score}점'),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => MergeProposalScreen(candidate: c),
-                  ),
+            _CandidateCard(
+              candidate: c,
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => MergeProposalScreen(candidate: c),
                 ),
               ),
             ),
         ],
+      ),
+    );
+  }
+}
+
+/// 내 모집글 사진 헤더 (종목 사진 + 흰 제목 + 인원 태그).
+class _MergeSourceHeader extends StatelessWidget {
+  const _MergeSourceHeader({
+    required this.sport,
+    required this.title,
+    required this.tags,
+  });
+  final String sport, title;
+  final List<String> tags;
+
+  @override
+  Widget build(BuildContext context) => ClipRRect(
+    borderRadius: BorderRadius.circular(18),
+    child: Stack(
+      children: [
+        Positioned.fill(child: SportPhoto(sport: sport, iconSize: 56)),
+        const Positioned.fill(child: PhotoShade(strength: 0.82)),
+        ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 150),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  children: [
+                    Icon(sportIcon(sport), size: 16, color: Colors.white70),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        '내 모집글 · ${sportDisplayName(sport)}',
+                        style: const TextStyle(
+                          color: Colors.white70,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.3,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 40),
+                Text(
+                  title,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 21,
+                    height: 1.25,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    for (final t in tags)
+                      DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.18),
+                          borderRadius: BorderRadius.circular(99),
+                          border: Border.all(color: Colors.white24),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
+                          child: Text(
+                            t,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+/// 섹션 제목: 아이콘 + 굵은 제목 + (선택) 회색 설명.
+class _MergeSectionTitle extends StatelessWidget {
+  const _MergeSectionTitle({
+    required this.icon,
+    required this.title,
+    this.caption,
+  });
+  final IconData icon;
+  final String title;
+  final String? caption;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Wrap(
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 8,
+      children: [
+        Icon(icon, size: 20, color: scheme.primary),
+        Text(
+          title,
+          style: Theme.of(
+            context,
+          ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+        ),
+        if (caption != null)
+          Text(
+            caption!,
+            style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 13),
+          ),
+      ],
+    );
+  }
+}
+
+/// 추천 기준 하나를 보여주는 작은 칩.
+class _CriteriaChip extends StatelessWidget {
+  const _CriteriaChip({required this.icon, required this.text});
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: scheme.outlineVariant),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 15, color: scheme.primary),
+            const SizedBox(width: 5),
+            Flexible(
+              child: Text(
+                text,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                  color: scheme.onSurface,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 연한 파란 안내 상자.
+class _MergeNotice extends StatelessWidget {
+  const _MergeNotice(this.text);
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: scheme.primaryContainer.withValues(alpha: 0.45),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(Icons.info_outline, size: 18, color: scheme.primary),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                text,
+                style: TextStyle(
+                  color: scheme.onSurfaceVariant,
+                  fontSize: 13,
+                  height: 1.5,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 후보가 없을 때: 아이콘 + 안내 + 확인할 항목 체크리스트.
+class _NoCandidates extends StatelessWidget {
+  const _NoCandidates();
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    Widget check(String t) => Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: Row(
+        children: [
+          Icon(Icons.check_circle_outline, size: 16, color: scheme.primary),
+          const SizedBox(width: 6),
+          Expanded(child: Text(t, style: const TextStyle(fontSize: 13))),
+        ],
+      ),
+    );
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: scheme.outlineVariant),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                CircleAvatar(
+                  radius: 20,
+                  backgroundColor: scheme.primaryContainer,
+                  child: Icon(
+                    Icons.search_off,
+                    color: scheme.onPrimaryContainer,
+                    size: 22,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    '현재 조건을 충족하는 모임이 없어요.',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w800,
+                      color: scheme.onSurface,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Text(
+              '이런 것들을 확인해주세요',
+              style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 13),
+            ),
+            check('병합 허용이 켜져 있나요?'),
+            check('지도에서 장소(좌표)를 지정했나요?'),
+            check('참가 인원이 최소/최대 범위 안인가요?'),
+            check('비슷한 시간대의 일정인가요?'),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 병합 후보 카드: 왼쪽 점수 배지 + 모임 이름 + 정보 칩.
+class _CandidateCard extends StatelessWidget {
+  const _CandidateCard({required this.candidate, required this.onTap});
+  final MergeCandidate candidate;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = candidate;
+    final scheme = Theme.of(context).colorScheme;
+    final color = sportColor(c.input.sport);
+    Widget info(IconData icon, String text) => Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 14, color: scheme.onSurfaceVariant),
+        const SizedBox(width: 3),
+        Flexible(
+          child: Text(
+            text,
+            style: TextStyle(fontSize: 12.5, color: scheme.onSurfaceVariant),
+          ),
+        ),
+      ],
+    );
+    return Card(
+      margin: const EdgeInsets.only(bottom: 10),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 52,
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Column(
+                  children: [
+                    Text(
+                      '${c.score}',
+                      style: TextStyle(
+                        color: color,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                    Text('점', style: TextStyle(color: color, fontSize: 11)),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      c.posts.skip(1).map((p) => p.title).join(' + '),
+                      style: TextStyle(
+                        fontWeight: FontWeight.w800,
+                        color: scheme.onSurface,
+                        height: 1.3,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 10,
+                      runSpacing: 4,
+                      children: [
+                        info(Icons.layers_outlined, '${c.posts.length}개 모임'),
+                        info(
+                          Icons.groups_outlined,
+                          '병합 후 ${c.members.length}/${c.input.maxPeople}명',
+                        ),
+                        info(
+                          Icons.near_me_outlined,
+                          '최대 ${c.distanceKm.toStringAsFixed(2)}km',
+                        ),
+                        info(Icons.schedule, '공통 ${c.overlapMinutes}분'),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      c.extras.where((e) => e.isNotEmpty).length <= 1
+                          ? '추가 조건 수용 확인'
+                          : '추가 조건 AI 분석 가능',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: scheme.primary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_right, color: scheme.onSurfaceVariant),
+            ],
+          ),
+        ),
       ),
     );
   }

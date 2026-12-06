@@ -39,3 +39,21 @@ flutter:
   assets:
     - assets/sports/
     - assets/weather/regions.json
+
+  # 한글 가독성용 글꼴: Pretendard(OFL 1.1)를 자주 쓰는 글자만 남겨 줄인 AssistSans.
+  # 출처·라이선스: assets/fonts/NOTICE.md, assets/fonts/Pretendard-OFL.txt
+  fonts:
+    - family: AssistSans
+      fonts:
+        - asset: assets/fonts/AssistSans-Regular.otf
+          weight: 400
+        - asset: assets/fonts/AssistSans-Medium.otf
+          weight: 500
+        - asset: assets/fonts/AssistSans-SemiBold.otf
+          weight: 600
+        - asset: assets/fonts/AssistSans-Bold.otf
+          weight: 700
+        - asset: assets/fonts/AssistSans-ExtraBold.otf
+          weight: 800
+        - asset: assets/fonts/AssistSans-Black.otf
+          weight: 900
