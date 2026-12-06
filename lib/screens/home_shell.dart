@@ -171,11 +171,11 @@ class _GlassNavigationBar extends StatelessWidget {
                         NavigationBarTheme(
                           data: NavigationBarTheme.of(context).copyWith(
                             iconTheme: const WidgetStatePropertyAll(
-                              IconThemeData(size: 26, color: Color(0xFF111111)),
+                              IconThemeData(size: 24, color: Color(0xFF111111)),
                             ),
                             labelTextStyle: WidgetStateProperty.resolveWith(
                               (states) => TextStyle(
-                                fontSize: 12,
+                                fontSize: 11,
                                 color: const Color(0xFF111111),
                                 fontWeight: states.contains(WidgetState.selected)
                                     ? FontWeight.w700
