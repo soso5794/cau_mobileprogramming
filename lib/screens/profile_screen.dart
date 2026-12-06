@@ -11,7 +11,6 @@ import '../members/member_models.dart';
 import '../members/member_widgets.dart';
 import '../models/app_state.dart';
 import '../design/photo_cards.dart';
-import '../design/app_section_switcher.dart';
 import '../models/sport_icons.dart';
 import '../routing/app_routes.dart';
 import '../theme/app_theme.dart';
@@ -101,50 +100,94 @@ class _ProfileTabsState extends State<_ProfileTabs>
     final p = vm.profile;
     if (p == null) return const SizedBox.shrink();
 
-    final tabs = AppSectionSwitcher(
-      selectedIndex: _tabs.index,
-      onSelected: (index) {
-        // Consume the deep-link hint when explicitly leaving the calendar.
-        if (index == 0 && widget.openCalendar) {
-          context.replace(AppRoutes.me);
-        }
-        _tabs.animateTo(index);
-      },
-      options: const [
-        SectionTabOption(
-          label: '내정보',
-          icon: Icons.person_outline_rounded,
-          key: Key('profile-tab-info'),
-        ),
-        SectionTabOption(
-          label: '캘린더',
-          icon: Icons.calendar_month_rounded,
-          key: Key('profile-tab-calendar'),
-        ),
-      ],
-    );
-
-    return Scaffold(
-      appBar: HomeAppBar(
-        index: 4,
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(66),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 5, 16, 10),
-            child: tabs,
+    final scheme = Theme.of(context).colorScheme;
+    final scale = MediaQuery.textScalerOf(context);
+    final tabHeight = 48.0 + (scale.scale(18) - 18).clamp(0, double.infinity);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // Keep full labels and all account actions usable on narrow/large-text views.
+        final labelWidth = TextPainter(
+          text: const TextSpan(
+            text: '내정보캘린더',
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
           ),
-        ),
-      ),
-      body: PageStorage(
-        bucket: _scrollStorage,
-        child: IndexedStack(
-          index: _tabs.index,
-          children: [
-            _profileContent(context),
-            _calendarContent(context, p),
+          textDirection: Directionality.of(context),
+          textScaler: scale,
+        )..layout();
+        final actionWidth =
+            (vm.isOperator ? 0 : 48) +
+            (vm.sharedMode ? 48 : 0) +
+            (p.isDemo ? 48 : 0) +
+            48 +
+            40 +
+            5;
+        final needsSecondRow =
+            constraints.maxWidth < labelWidth.width + 40 + actionWidth + 32;
+        labelWidth.dispose();
+        final tabBar = TabBar(
+          controller: _tabs,
+          onTap: (index) {
+            // Consume the deep-link hint when explicitly leaving the calendar.
+            if (index == 0 && widget.openCalendar) {
+              context.replace(AppRoutes.me);
+            }
+          },
+          isScrollable: true,
+          tabAlignment: TabAlignment.start,
+          labelPadding: const EdgeInsets.symmetric(horizontal: 10),
+          labelColor: scheme.primary,
+          unselectedLabelColor: scheme.onSurfaceVariant,
+          labelStyle: const TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.w800,
+          ),
+          unselectedLabelStyle: const TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+          ),
+          indicatorColor: scheme.primary,
+          indicatorSize: TabBarIndicatorSize.label,
+          indicatorWeight: 3,
+          dividerColor: Colors.transparent,
+          tabs: [
+            Tab(
+              key: const Key('profile-tab-info'),
+              text: '내정보',
+              height: tabHeight,
+            ),
+            Tab(
+              key: const Key('profile-tab-calendar'),
+              text: '캘린더',
+              height: tabHeight,
+            ),
           ],
-        ),
-      ),
+        );
+        return Scaffold(
+          appBar: HomeAppBar(
+            index: 4,
+            title: needsSecondRow ? null : tabBar,
+            bottom: needsSecondRow
+                ? PreferredSize(
+                    preferredSize: Size.fromHeight(tabHeight + 3),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: tabBar,
+                    ),
+                  )
+                : null,
+          ),
+          body: PageStorage(
+            bucket: _scrollStorage,
+            child: IndexedStack(
+              index: _tabs.index,
+              children: [
+                _profileContent(context),
+                _calendarContent(context, p),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 
