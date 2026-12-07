@@ -55,7 +55,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(status.online, isFalse);
     expect(find.byKey(const Key('offline-banner')), findsOneWidget);
-    expect(find.textContaining("You're offline"), findsOneWidget);
+    expect(find.text("You're offline"), findsOneWidget);
     expect(find.text('home'), findsOneWidget, reason: 'the app stays usable');
 
     final before = probe.checks;
@@ -99,6 +99,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('offline-banner')), findsOneWidget);
     expect(tester.takeException(), isNull);
+    // The banner stays small so the screen below is still usable.
+    expect(
+      tester.getSize(find.byKey(const Key('offline-banner'))).height,
+      lessThan(640 / 3),
+    );
     status.dispose();
   });
 

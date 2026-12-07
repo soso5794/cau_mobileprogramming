@@ -72,25 +72,43 @@ class _Bar extends StatelessWidget {
                 ),
                 const SizedBox(width: 10),
                 Expanded(
-                  child: Text(
-                    offline
-                        ? "You're offline. Saved posts, teams and records still work. "
-                              'AI, weather, maps and place search need internet.'
-                        : 'Back online.',
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      height: 1.35,
-                    ),
+                  // At most 3 short lines, so the banner never pushes the
+                  // screen away on small phones or with very large text.
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        offline ? "You're offline" : 'Back online.',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      if (offline)
+                        const Text(
+                          'Saved data still works. AI, weather and maps need internet.',
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 12.5,
+                            height: 1.3,
+                          ),
+                        ),
+                    ],
                   ),
                 ),
                 if (offline)
-                  TextButton(
+                  IconButton(
                     key: const Key('offline-banner-retry'),
-                    style: TextButton.styleFrom(foregroundColor: Colors.white),
+                    tooltip: 'Check connection again',
+                    color: Colors.white,
                     onPressed: onRetry,
-                    child: const Text('Retry'),
+                    icon: const Icon(Icons.refresh_rounded),
                   ),
               ],
             ),
