@@ -10,6 +10,7 @@ import '../design/photo_cards.dart';
 import '../design/app_bar_scroll_view.dart';
 import '../ranking/ranking_data.dart';
 import 'local_league.dart';
+import '../shared/input_limits.dart';
 
 String when(LeagueRow r) => _dateTimeLabel(dateOf(r));
 
@@ -572,6 +573,8 @@ class _TeamManagementPanelState extends State<TeamManagementPanel> {
             sectionTitle('팀 찾기', subtitle: '가입하고 싶은 팀에 신청을 보내면 팀장이 승인 여부를 결정해요.', trailing: AppText('${discoverTeams.length}팀')),
             TextField(
               key: const Key('team-search'),
+              maxLength: InputLimits.teamSearch,
+              maxLengthEnforcement: MaxLengthEnforcement.enforced,
               onChanged: (value) => setState(() => _searchQuery = value),
               decoration: InputDecoration(
                 hintText: context.tr('팀 이름, 활동 지역, 소개로 검색'),

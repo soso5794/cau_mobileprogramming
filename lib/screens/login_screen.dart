@@ -9,6 +9,7 @@ import '../models/app_state.dart';
 import '../members/member_models.dart';
 import '../members/member_widgets.dart';
 import '../routing/app_routes.dart';
+import '../shared/input_limits.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -79,6 +80,8 @@ class _LoginScreenState extends State<LoginScreen> {
                 errorBuilder: (context, error) => AppText(error),
                 key: const Key('login-email'),
                 controller: _email,
+                maxLength: InputLimits.email,
+                maxLengthEnforcement: MaxLengthEnforcement.enforced,
                 keyboardType: TextInputType.emailAddress,
                 autofillHints: const [AutofillHints.username],
                 textInputAction: TextInputAction.next,
@@ -90,10 +93,16 @@ class _LoginScreenState extends State<LoginScreen> {
                 errorBuilder: (context, error) => AppText(error),
                 key: const Key('login-password'),
                 controller: _password,
+                maxLength: InputLimits.password,
+                maxLengthEnforcement: MaxLengthEnforcement.enforced,
                 obscureText: _obscure,
                 autofillHints: const [AutofillHints.password],
                 onFieldSubmitted: (_) => submit(),
-                validator: (v) => (v ?? '').isEmpty ? '비밀번호를 입력해주세요.' : null,
+                validator: (v) => (v ?? '').isEmpty
+                    ? '비밀번호를 입력해주세요.'
+                    : InputLimits.exceeds(v, InputLimits.password)
+                    ? '비밀번호는 ${InputLimits.password}자 이내로 입력해주세요.'
+                    : null,
                 decoration: memberInput(
                   context,
                   '비밀번호',

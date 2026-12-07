@@ -13,6 +13,7 @@ import '../models/app_state.dart';
 import 'operations_data.dart';
 import 'admin_editors.dart';
 import '../ranking/ranking_admin.dart';
+import '../shared/input_limits.dart';
 
 class AdminScreen extends StatefulWidget {
   const AdminScreen({super.key});
@@ -126,6 +127,8 @@ class _AdminScreenState extends State<AdminScreen> {
           if (section < 2) ...[
             TextField(
               key: const Key('admin-search'),
+              maxLength: InputLimits.search,
+              maxLengthEnforcement: MaxLengthEnforcement.enforced,
               decoration: memberInput(context, '닉네임·이메일 검색'),
               onChanged: (v) => setState(() => query = v),
             ),

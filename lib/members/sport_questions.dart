@@ -2,6 +2,7 @@ import 'package:exercise_assist/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 
 import 'member_widgets.dart';
+import '../shared/input_limits.dart';
 
 class SportQuestions extends StatelessWidget {
   const SportQuestions({
@@ -25,6 +26,13 @@ class SportQuestions extends StatelessWidget {
       errorBuilder: (context, error) => AppText(error),
       key: ValueKey('$sport-$key'),
       initialValue: answers[key] ?? '',
+      maxLength: switch (key) {
+        'career' => InputLimits.career,
+        'nationality' => InputLimits.nationality,
+        'pace' => InputLimits.runningPace,
+        _ => InputLimits.sportAnswer,
+      },
+      maxLengthEnforcement: MaxLengthEnforcement.enforced,
       decoration: memberInput(context, label, hint: hint),
       onChanged: (v) => onChanged(key, v),
     ),

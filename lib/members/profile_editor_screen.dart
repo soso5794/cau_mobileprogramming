@@ -9,6 +9,7 @@ import 'member_models.dart';
 import 'member_widgets.dart';
 import 'profile_draft.dart';
 import 'sport_questions.dart';
+import '../shared/input_limits.dart';
 
 class ProfileEditorScreen extends StatefulWidget {
   const ProfileEditorScreen({
@@ -114,7 +115,14 @@ class _ProfileEditorScreenState extends State<ProfileEditorScreen> {
       initialValue: draft.common[key] ?? '',
       keyboardType: number ? TextInputType.number : TextInputType.text,
       maxLines: lines,
-      maxLength: key == 'bio' ? 200 : null,
+      maxLength: switch (key) {
+        'bio' => InputLimits.profileBio,
+        'region' => InputLimits.profileRegion,
+        'place' => InputLimits.location,
+        'age' || 'height' => 3,
+        _ => InputLimits.sportAnswer,
+      },
+      maxLengthEnforcement: MaxLengthEnforcement.enforced,
       decoration: memberInput(context, label),
       onChanged: (v) => draft.setCommon(key, v),
     ),
@@ -192,6 +200,8 @@ class _ProfileEditorScreenState extends State<ProfileEditorScreen> {
                           errorBuilder: (context, error) => AppText(error),
                           key: const Key('profile-nickname'),
                           initialValue: draft.nickname,
+                          maxLength: InputLimits.nickname,
+                          maxLengthEnforcement: MaxLengthEnforcement.enforced,
                           decoration: memberInput(context, '닉네임'),
                           onChanged: draft.setName,
                         ),

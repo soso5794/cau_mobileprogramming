@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 
 import 'member_models.dart';
 import '../models/sport_icons.dart';
+import '../shared/input_limits.dart';
 
 class ProfileDraft extends ChangeNotifier {
   ProfileDraft(this.original)
@@ -69,8 +70,37 @@ class ProfileDraft extends ChangeNotifier {
   }
 
   String? validateStep(int index) {
+    final nicknameError = MemberValidation.nickname(nickname);
+    if (nicknameError != null) return nicknameError;
+
+    for (final entry in common.entries) {
+      final max = switch (entry.key) {
+        'bio' => InputLimits.profileBio,
+        'region' => InputLimits.profileRegion,
+        'place' => InputLimits.location,
+        'age' || 'height' => 3,
+        _ => InputLimits.sportAnswer,
+      };
+      if (InputLimits.exceeds(entry.value, max)) {
+        return '프로필 입력은 최대 $max자까지 가능해요.';
+      }
+    }
+    for (final values in answers.values) {
+      for (final entry in values.entries) {
+        final max = switch (entry.key) {
+          'career' => InputLimits.career,
+          'nationality' => InputLimits.nationality,
+          'pace' => InputLimits.runningPace,
+          _ => InputLimits.sportAnswer,
+        };
+        if (InputLimits.exceeds(entry.value, max)) {
+          return '운동 프로필 입력은 최대 $max자까지 가능해요.';
+        }
+      }
+    }
+
     if (index == 0) {
-      return MemberValidation.nickname(nickname) ??
+      return
           (MemberValidation.number(common['age'], 1, 120) != null
               ? '나이를 1~120 사이로 입력해주세요.'
               : null) ??

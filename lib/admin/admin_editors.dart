@@ -6,6 +6,7 @@ import '../members/member_models.dart';
 import '../members/member_widgets.dart';
 import '../models/app_state.dart';
 import 'operations_data.dart';
+import '../shared/input_limits.dart';
 
 class RankingEditor extends StatefulWidget {
   const RankingEditor({super.key, this.entry});
@@ -45,6 +46,8 @@ class _RankingEditorState extends State<RankingEditor> {
                   key: const Key('rank-name'),
                   controller: name,
                   enabled: !saving,
+                  maxLength: InputLimits.nickname,
+                  maxLengthEnforcement: MaxLengthEnforcement.enforced,
                   validator: MemberValidation.nickname,
                   decoration: memberInput(context, '표시 이름'),
                 ),
@@ -54,6 +57,8 @@ class _RankingEditorState extends State<RankingEditor> {
                   key: const Key('rank-count'),
                   controller: count,
                   enabled: !saving,
+                  maxLength: 4,
+                  maxLengthEnforcement: MaxLengthEnforcement.enforced,
                   keyboardType: TextInputType.number,
                   validator: (v) =>
                       MemberValidation.number(v, 0, 9999, required: true),

@@ -7,6 +7,7 @@ import '../models/app_state.dart';
 import '../routing/app_routes.dart';
 import '../models/sport_icons.dart';
 import '../theme/app_theme.dart';
+import '../shared/input_limits.dart';
 
 /// PDF 3페이지 ⑤: 자주 가는 운동 위치 여러 개를 저장 (입력 가능)
 /// ⑥ 위치를 고르면 분석 대상을 저장하고 /analysis로 이동한다.
@@ -32,8 +33,23 @@ class _LocationScreenState extends State<LocationScreen> {
   Future<void> _add() async {
     final text = _controller.text.trim();
     if (text.isEmpty) return;
+    if (InputLimits.exceeds(text, InputLimits.location)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: AppText('장소명은 ${InputLimits.location}자 이내로 입력해주세요.')),
+      );
+      return;
+    }
     final app = context.read<AppState>();
-    final ok = await app.addLocation(widget.sport, text);
+    bool ok = false;
+    try {
+      ok = await app.addLocation(widget.sport, text);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: AppText('장소를 저장하지 못했어요. 입력을 확인한 뒤 다시 시도해주세요.')),
+      );
+      return;
+    }
     if (!mounted) return;
     if (ok) {
       _controller.clear();
@@ -91,6 +107,8 @@ class _LocationScreenState extends State<LocationScreen> {
                 Expanded(
                   child: TextField(
                     controller: _controller,
+                    maxLength: InputLimits.location,
+                    maxLengthEnforcement: MaxLengthEnforcement.enforced,
                     decoration: appInputDecoration(
                       context,
                       hint: '예) 여의도 한강공원',

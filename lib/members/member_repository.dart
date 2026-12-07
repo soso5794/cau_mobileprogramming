@@ -14,6 +14,7 @@ import '../features/workout_qr_session.dart';
 import '../features/workout_tier.dart';
 
 import 'member_models.dart';
+import '../shared/input_limits.dart';
 import 'member_store.dart';
 import 'password_reset_service.dart';
 
@@ -658,6 +659,11 @@ class MemberRepository {
   }
 
   Future<void> login(String email, String password, bool remember) async {
+    final emailError = MemberValidation.email(email);
+    if (emailError != null) throw MemberFailure(emailError, field: 'email');
+    if (password.length > InputLimits.password) {
+      throw const MemberFailure('비밀번호가 너무 깁니다. 128자 이내로 입력해주세요.', field: 'password');
+    }
     final id = MemberValidation.normalizeEmail(email);
     if (id == operatorEmail) {
       await loginOperator(password);
@@ -686,6 +692,8 @@ class MemberRepository {
       throw const MemberFailure('로그인한 계정이 바뀌었어요. 다시 열어주세요.');
     }
     _validateNickname(p.nickname, excluding: p.id);
+    final contentError = MemberValidation.profileContent(p);
+    if (contentError != null) throw MemberFailure(contentError);
     await _commit({..._profiles, p.id: p}, _credentials, sessionId, _remember);
   }
 
@@ -729,6 +737,9 @@ class MemberRepository {
   }
 
   Future<void> loginOperator(String password) async {
+    if (InputLimits.exceeds(password, InputLimits.password)) {
+      throw const MemberFailure('비밀번호는 128자 이내로 입력해주세요.');
+    }
     final token = await adminGateway.login(password);
     try {
       final profile =
@@ -774,6 +785,8 @@ class MemberRepository {
       throw const MemberFailure('회원 정보를 다시 확인해주세요.');
     }
     _validateNickname(p.nickname, excluding: p.id);
+    final contentError = MemberValidation.profileContent(p);
+    if (contentError != null) throw MemberFailure(contentError);
     await _commit(
       {
         ..._profiles,

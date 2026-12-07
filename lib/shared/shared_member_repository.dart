@@ -12,6 +12,7 @@ import '../ranking/ranking_data.dart';
 import '../recruitment/recruitment.dart';
 import '../features/workout_qr_session.dart';
 import 'shared_api.dart';
+import 'input_limits.dart';
 
 /// Server-authoritative data. The old local store remains a separate migration source.
 class SharedMemberRepository extends MemberRepository {
@@ -236,6 +237,9 @@ class SharedMemberRepository extends MemberRepository {
     if (profile.isDemo || profile.id != id || profile.email != id) {
       throw const MemberFailure('일반 회원 계정만 이전할 수 있어요.');
     }
+    final contentError = MemberValidation.nickname(profile.nickname) ??
+        MemberValidation.profileContent(profile);
+    if (contentError != null) throw MemberFailure(contentError);
     await _accept(
       await api.call('signup', {
         'email': profile.email,
@@ -267,6 +271,11 @@ class SharedMemberRepository extends MemberRepository {
 
   @override
   Future<void> login(String email, String password, bool remember) async {
+    final emailError = MemberValidation.email(email);
+    if (emailError != null) throw MemberFailure(emailError, field: 'email');
+    if (InputLimits.exceeds(password, InputLimits.password)) {
+      throw const MemberFailure('비밀번호는 128자 이내로 입력해주세요.', field: 'password');
+    }
     await _accept(
       await api.call('login', {
         'email': email,
@@ -311,6 +320,9 @@ class SharedMemberRepository extends MemberRepository {
     if (p.id != current?.id) {
       throw const MemberFailure('로그인한 계정이 바뀌었어요. 다시 열어주세요.');
     }
+    final contentError = MemberValidation.nickname(p.nickname) ??
+        MemberValidation.profileContent(p);
+    if (contentError != null) throw MemberFailure(contentError);
     await _write({
       'kind': 'profile',
       'owner': p.id,
@@ -320,13 +332,18 @@ class SharedMemberRepository extends MemberRepository {
   }
 
   @override
-  Future<void> saveManagedProfile(MemberProfile p) => _write({
-    'kind': 'profile',
-    'owner': p.id,
-    'version': _versions[p.id],
-    'profile': p.toJson(),
-    'preserveEvents': true,
-  });
+  Future<void> saveManagedProfile(MemberProfile p) async {
+    final contentError = MemberValidation.nickname(p.nickname) ??
+        MemberValidation.profileContent(p);
+    if (contentError != null) throw MemberFailure(contentError);
+    await _write({
+      'kind': 'profile',
+      'owner': p.id,
+      'version': _versions[p.id],
+      'profile': p.toJson(),
+      'preserveEvents': true,
+    });
+  }
   @override
   Future<void> saveManagedEvent(String ownerId, WorkoutEvent event) => _write({
     'kind': 'event',

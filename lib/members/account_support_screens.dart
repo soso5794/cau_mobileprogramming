@@ -12,6 +12,7 @@ import '../models/app_state.dart';
 import 'member_repository.dart';
 import 'member_models.dart';
 import 'member_widgets.dart';
+import '../shared/input_limits.dart';
 
 class DemoAccountScreen extends StatelessWidget {
   const DemoAccountScreen({super.key});
@@ -174,6 +175,8 @@ class _PasswordResetScreenState extends State<PasswordResetScreen> {
                     errorBuilder: (context, error) => AppText(error),
                     key: const Key('reset-email'),
                     controller: _email,
+                    maxLength: InputLimits.email,
+                    maxLengthEnforcement: MaxLengthEnforcement.enforced,
                     enabled: !vm.busy && _challenge == null,
                     keyboardType: TextInputType.emailAddress,
                     autocorrect: false,
@@ -232,6 +235,8 @@ class _PasswordResetScreenState extends State<PasswordResetScreen> {
                       errorBuilder: (context, error) => AppText(error),
                       key: const Key('reset-password'),
                       controller: _password,
+                      maxLength: InputLimits.password,
+                      maxLengthEnforcement: MaxLengthEnforcement.enforced,
                       enabled: !vm.busy,
                       obscureText: _hidePassword,
                       enableSuggestions: false,
@@ -255,6 +260,8 @@ class _PasswordResetScreenState extends State<PasswordResetScreen> {
                       errorBuilder: (context, error) => AppText(error),
                       key: const Key('reset-confirm'),
                       controller: _confirm,
+                      maxLength: InputLimits.password,
+                      maxLengthEnforcement: MaxLengthEnforcement.enforced,
                       enabled: !vm.busy,
                       obscureText: true,
                       enableSuggestions: false,

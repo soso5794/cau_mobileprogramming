@@ -1,6 +1,7 @@
 import '../recruitment/recruitment_location.dart';
 import 'package:flutter/foundation.dart';
 import '../calendar/workout_event.dart';
+import '../shared/input_limits.dart';
 
 const memberSports = ['농구', '런닝', '축구'];
 const notificationLabels = <String, String>{
@@ -178,20 +179,73 @@ class MemberFailure implements Exception {
 
 abstract final class MemberValidation {
   static String normalizeEmail(String s) => s.trim().toLowerCase();
-  static String? email(String? v) =>
-      RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(v?.trim() ?? '')
-      ? null
-      : '올바른 이메일 주소를 입력해주세요.';
-  static String? nickname(String? v) =>
-      (v?.trim().length ?? 0) < 2 || (v?.trim().length ?? 0) > 16
-      ? '닉네임은 2~16자로 입력해주세요.'
-      : null;
-  static String? password(String? v) =>
-      (v?.length ?? 0) < 8 ||
-          !RegExp(r'[A-Za-z]').hasMatch(v ?? '') ||
-          !RegExp(r'[0-9]').hasMatch(v ?? '')
-      ? '영문과 숫자를 포함해 8자 이상 입력해주세요.'
-      : null;
+
+  static String? email(String? v) {
+    final value = (v ?? '').trim();
+    if (InputLimits.exceeds(value, InputLimits.email)) {
+      return '이메일은 ${InputLimits.email}자 이내로 입력해주세요.';
+    }
+    return RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(value)
+        ? null
+        : '올바른 이메일 주소를 입력해주세요.';
+  }
+
+  static String? nickname(String? v) {
+    final value = (v ?? '').trim();
+    return InputLimits.lengthOf(value) < 2 ||
+            InputLimits.exceeds(value, InputLimits.nickname)
+        ? '닉네임은 2~${InputLimits.nickname}자로 입력해주세요.'
+        : null;
+  }
+
+  static String? password(String? v) {
+    if (InputLimits.exceeds(v, InputLimits.password)) {
+      return '비밀번호는 ${InputLimits.password}자 이내로 입력해주세요.';
+    }
+    return (v?.length ?? 0) < 8 ||
+            !RegExp(r'[A-Za-z]').hasMatch(v ?? '') ||
+            !RegExp(r'[0-9]').hasMatch(v ?? '')
+        ? '영문과 숫자를 포함해 8자 이상 입력해주세요.'
+        : null;
+  }
+
+  /// 프로필 텍스트는 화면 제한과 별도로 저장 직전에 다시 검사합니다.
+  static String? profileContent(MemberProfile profile) {
+    for (final entry in profile.common.entries) {
+      final max = switch (entry.key) {
+        'bio' => InputLimits.profileBio,
+        'region' => InputLimits.profileRegion,
+        'place' => InputLimits.location,
+        'age' || 'height' => 3,
+        _ => InputLimits.sportAnswer,
+      };
+      if (InputLimits.exceeds(entry.value, max)) {
+        final label = switch (entry.key) {
+          'bio' => '자기소개',
+          'region' => '활동 지역',
+          'place' => '주 사용 장소',
+          'age' => '나이',
+          'height' => '키',
+          _ => '프로필 항목',
+        };
+        return '$label 입력은 최대 $max자까지 가능해요.';
+      }
+    }
+    for (final answers in profile.answers.values) {
+      for (final entry in answers.entries) {
+        final max = switch (entry.key) {
+          'career' => InputLimits.career,
+          'nationality' => InputLimits.nationality,
+          'pace' => InputLimits.runningPace,
+          _ => InputLimits.sportAnswer,
+        };
+        if (InputLimits.exceeds(entry.value, max)) {
+          return '운동 프로필 입력은 최대 $max자까지 가능해요.';
+        }
+      }
+    }
+    return null;
+  }
   static String? number(String? v, int min, int max, {bool required = false}) {
     if ((v ?? '').trim().isEmpty) return required ? '값을 입력해주세요.' : null;
     final n = int.tryParse(v!.trim());

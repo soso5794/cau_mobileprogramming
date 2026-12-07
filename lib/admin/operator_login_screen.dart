@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import '../members/member_widgets.dart';
 import '../models/app_state.dart';
+import '../shared/input_limits.dart';
 import 'admin_gateway.dart';
 
 class OperatorLoginScreen extends StatefulWidget {
@@ -43,6 +44,8 @@ class _OperatorLoginScreenState extends State<OperatorLoginScreen> {
           TextField(
             key: const Key('operator-password'),
             controller: _password,
+            maxLength: InputLimits.password,
+            maxLengthEnforcement: MaxLengthEnforcement.enforced,
             obscureText: true,
             autocorrect: false,
             enableSuggestions: false,
@@ -56,6 +59,12 @@ class _OperatorLoginScreenState extends State<OperatorLoginScreen> {
                 ? null
                 : () async {
                     if (_password.text.isEmpty) return;
+                    if (InputLimits.exceeds(_password.text, InputLimits.password)) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: AppText('비밀번호는 ${InputLimits.password}자 이내로 입력해주세요.')),
+                      );
+                      return;
+                    }
                     await vm.loginOperator(_password.text);
                   },
             child: AppText(vm.busy ? '인증 중…' : '운영자 로그인'),

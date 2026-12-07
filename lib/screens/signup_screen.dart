@@ -7,6 +7,7 @@ import '../members/email_verification.dart';
 import '../members/email_verification_widgets.dart';
 import '../members/member_models.dart';
 import '../members/member_widgets.dart';
+import '../shared/input_limits.dart';
 
 class SignupScreen extends StatefulWidget {
   const SignupScreen({super.key});
@@ -80,6 +81,8 @@ class _SignupScreenState extends State<SignupScreen> {
               errorBuilder: (context, error) => AppText(error),
               key: const Key('signup-name'),
               controller: _name,
+              maxLength: InputLimits.nickname,
+              maxLengthEnforcement: MaxLengthEnforcement.enforced,
               onChanged: _identityChanged,
               validator: MemberValidation.nickname,
               decoration: memberInput(
@@ -94,6 +97,8 @@ class _SignupScreenState extends State<SignupScreen> {
               errorBuilder: (context, error) => AppText(error),
               key: const Key('signup-email'),
               controller: _email,
+              maxLength: InputLimits.email,
+              maxLengthEnforcement: MaxLengthEnforcement.enforced,
               onChanged: _identityChanged,
               keyboardType: TextInputType.emailAddress,
               validator: MemberValidation.email,
@@ -130,6 +135,8 @@ class _SignupScreenState extends State<SignupScreen> {
               errorBuilder: (context, error) => AppText(error),
               key: const Key('signup-password'),
               controller: _password,
+              maxLength: InputLimits.password,
+              maxLengthEnforcement: MaxLengthEnforcement.enforced,
               obscureText: _obscure,
               validator: MemberValidation.password,
               decoration: memberInput(
@@ -152,8 +159,12 @@ class _SignupScreenState extends State<SignupScreen> {
               errorBuilder: (context, error) => AppText(error),
               key: const Key('signup-confirm'),
               controller: _confirm,
+              maxLength: InputLimits.password,
+              maxLengthEnforcement: MaxLengthEnforcement.enforced,
               obscureText: _obscure,
-              validator: (v) => v == _password.text && v!.isNotEmpty
+              validator: (v) => InputLimits.exceeds(v, InputLimits.password)
+                  ? '비밀번호는 ${InputLimits.password}자 이내로 입력해주세요.'
+                  : v == _password.text && v!.isNotEmpty
                   ? null
                   : '비밀번호가 일치하지 않아요.',
               decoration: memberInput(context, '비밀번호 확인'),

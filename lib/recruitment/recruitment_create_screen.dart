@@ -284,6 +284,8 @@ class _RecruitmentCreateScreenState extends State<RecruitmentCreateScreen> {
     errorBuilder: (context, error) => AppText(error),
     controller: c,
     enabled: !_busy,
+    maxLength: 3,
+    maxLengthEnforcement: MaxLengthEnforcement.enforced,
     keyboardType: TextInputType.number,
     decoration: InputDecoration(labelText: context.tr(label), suffixText: context.tr('명')),
     validator: (v) {

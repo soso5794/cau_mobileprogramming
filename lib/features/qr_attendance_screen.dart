@@ -428,6 +428,8 @@ class _CreateQrSessionDialogState extends State<_CreateQrSessionDialog> {
                         child: TextFormField(
                           errorBuilder: (context, error) => AppText(error),
                           controller: _teamScore,
+                          maxLength: 3,
+                          maxLengthEnforcement: MaxLengthEnforcement.enforced,
                           keyboardType: TextInputType.number,
                           decoration: InputDecoration(
                             labelText: context.tr('내 팀 점수'),
@@ -443,6 +445,8 @@ class _CreateQrSessionDialogState extends State<_CreateQrSessionDialog> {
                         child: TextFormField(
                           errorBuilder: (context, error) => AppText(error),
                           controller: _opponentScore,
+                          maxLength: 3,
+                          maxLengthEnforcement: MaxLengthEnforcement.enforced,
                           keyboardType: TextInputType.number,
                           decoration: InputDecoration(labelText: context.tr('상대 점수')),
                           validator: (value) => _validScore(value),
@@ -479,6 +483,8 @@ class _CreateQrSessionDialogState extends State<_CreateQrSessionDialog> {
                   TextFormField(
                     errorBuilder: (context, error) => AppText(error),
                     controller: _runningTime,
+                    maxLength: 8,
+                    maxLengthEnforcement: MaxLengthEnforcement.enforced,
                     decoration: InputDecoration(
                       labelText: context.tr('완주 시간'),
                       hintText: context.tr('HH:MM:SS'),
@@ -518,7 +524,7 @@ class _CreateQrSessionDialogState extends State<_CreateQrSessionDialog> {
 
   String? _validScore(String? value) {
     final score = int.tryParse(value?.trim() ?? '');
-    return score == null || score < 0 || score > 999
+    return score == null || score < 0 || score > 999 || (value?.length ?? 0) > 3
         ? '0~999 사이의 점수를 입력해주세요.'
         : null;
   }

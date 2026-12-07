@@ -20,6 +20,7 @@ import '../models/sport_icons.dart';
 import '../recruitment/place_search_service.dart';
 import '../recruitment/recruitment_location.dart';
 import '../routing/app_routes.dart';
+import '../shared/input_limits.dart';
 
 /// 지도 탭: 종목별 운동 장소를 실제 지도(OpenStreetMap) 위에 보여준다.
 ///
@@ -103,6 +104,15 @@ class _MapScreenState extends State<MapScreen> {
 
   Future<void> _runSearch() async {
     if (_searching) return;
+    final query = _query.text.trim();
+    if (query.isEmpty) {
+      setState(() => _searchMessage = '검색어를 입력해주세요.');
+      return;
+    }
+    if (InputLimits.exceeds(query, InputLimits.search)) {
+      setState(() => _searchMessage = '검색어는 ${InputLimits.search}자 이내로 입력해주세요.');
+      return;
+    }
     final revision = ++_searchRevision;
     FocusScope.of(context).unfocus();
     setState(() {
@@ -111,7 +121,7 @@ class _MapScreenState extends State<MapScreen> {
       _results = [];
     });
     try {
-      final results = await _search.search(_query.text);
+      final results = await _search.search(query);
       if (!mounted || revision != _searchRevision) return;
       setState(() {
         _results = results;
@@ -668,6 +678,8 @@ class _MapScreenState extends State<MapScreen> {
                           child: TextField(
                             key: const ValueKey('map-search-field'),
                             controller: _query,
+                            maxLength: InputLimits.search,
+                            maxLengthEnforcement: MaxLengthEnforcement.enforced,
                             textInputAction: TextInputAction.search,
                             onSubmitted: (_) => _runSearch(),
                             onChanged: (_) => setState(() {

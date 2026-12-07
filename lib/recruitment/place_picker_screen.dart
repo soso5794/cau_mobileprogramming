@@ -13,6 +13,7 @@ import '../models/app_state.dart';
 import '../models/sport_icons.dart';
 import 'place_search_service.dart';
 import 'recruitment_location.dart';
+import '../shared/input_limits.dart';
 
 class PlacePickerScreen extends StatefulWidget {
   const PlacePickerScreen({
@@ -93,6 +94,15 @@ class _PlacePickerScreenState extends State<PlacePickerScreen> {
 
   Future<void> _search() async {
     if (_busy) return;
+    final query = _query.text.trim();
+    if (query.isEmpty) {
+      setState(() => _message = '장소명 또는 주소를 입력해주세요.');
+      return;
+    }
+    if (InputLimits.exceeds(query, InputLimits.search)) {
+      setState(() => _message = '검색어는 ${InputLimits.search}자 이내로 입력해주세요.');
+      return;
+    }
     final revision = ++_searchRevision;
     FocusScope.of(context).unfocus();
     setState(() {
@@ -101,7 +111,7 @@ class _PlacePickerScreenState extends State<PlacePickerScreen> {
       _results = [];
     });
     try {
-      final results = await _searchService.search(_query.text);
+      final results = await _searchService.search(query);
       if (!mounted || revision != _searchRevision) return;
       setState(() {
         _results = results;
@@ -179,8 +189,13 @@ class _PlacePickerScreenState extends State<PlacePickerScreen> {
   void _confirm() {
     final pin = _pin;
     if (pin == null) return;
+    final placeName = _name.text.trim();
+    if (placeName.isEmpty || InputLimits.exceeds(placeName, InputLimits.location)) {
+      setState(() => _message = '장소명은 1~${InputLimits.location}자로 입력해주세요.');
+      return;
+    }
     final location = RecruitmentLocation(
-      name: _name.text.trim(),
+      name: placeName,
       address: _address,
       latitude: pin.latitude,
       longitude: pin.longitude,
@@ -211,6 +226,8 @@ class _PlacePickerScreenState extends State<PlacePickerScreen> {
                     Expanded(
                       child: TextField(
                         controller: _query,
+                        maxLength: InputLimits.search,
+                        maxLengthEnforcement: MaxLengthEnforcement.enforced,
                         onChanged: (_) => setState(() {
                           _searchRevision++;
                           _busy = false;
