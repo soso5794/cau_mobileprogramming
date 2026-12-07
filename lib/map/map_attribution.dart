@@ -6,7 +6,14 @@ import 'resilient_tile_layer.dart';
 
 /// Keep attribution visible, including at large text sizes, without a popup.
 class MapAttribution extends StatelessWidget {
-  const MapAttribution({super.key});
+  const MapAttribution({
+    super.key,
+    this.alignment = Alignment.bottomRight,
+    this.useSafeArea = true,
+  });
+
+  final AlignmentGeometry alignment;
+  final bool useSafeArea;
 
   Future<void> _open(BuildContext context, String address) async {
     try {
@@ -23,8 +30,12 @@ class MapAttribution extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SafeArea(
+    top: useSafeArea,
+    bottom: useSafeArea,
+    left: useSafeArea,
+    right: useSafeArea,
     child: Align(
-      alignment: Alignment.bottomRight,
+      alignment: alignment,
       child: Material(
         type: MaterialType.transparency,
         child: Padding(

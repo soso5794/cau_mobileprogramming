@@ -521,6 +521,11 @@ class _MapScreenState extends State<MapScreen> {
     final savedCount = [
       for (final sport in app.selectedSports) ...app.locationsOf(sport),
     ].length;
+    final shortViewport = MediaQuery.sizeOf(context).height < 500;
+    final cardHeight = MediaQuery.textScalerOf(context)
+        .scale(shortViewport ? 80 : 100)
+        .clamp(shortViewport ? 80 : 100, 180)
+        .toDouble();
     // 관심 종목과 무관하게 두 줄 모두 농구 → 러닝 → 축구 순서로 표시한다.
     final chips = SportPlaces.mapSports;
     final showLabels = _zoom >= 13.5;
@@ -644,7 +649,6 @@ class _MapScreenState extends State<MapScreen> {
                     ),
                 ],
               ),
-              if (MapScreen.showTiles) const MapAttribution(),
             ],
           ),
         ),
@@ -867,14 +871,13 @@ class _MapScreenState extends State<MapScreen> {
           ),
         ),
 
-        // ── 아래: 일시 안내 · 내 위치 버튼 · 장소 카드 ──
+        // ── 아래: 일시 안내 · 출처 · 내 위치 버튼 · 장소 카드 ──
         Positioned(
           left: 0,
           right: 0,
           // Leave room for the filter rows in short landscape viewports.
           bottom:
-              (MediaQuery.sizeOf(context).height < 500 ? 4 : 24) +
-              MediaQuery.paddingOf(context).bottom,
+              (shortViewport ? 4 : 8) + MediaQuery.paddingOf(context).bottom,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -884,9 +887,21 @@ class _MapScreenState extends State<MapScreen> {
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     Expanded(
-                      child: Align(
-                        alignment: Alignment.bottomLeft,
-                        child: _MapHint(kind: hint, active: _tabActive),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Align(
+                            alignment: shortViewport
+                                ? Alignment.centerRight
+                                : Alignment.centerLeft,
+                            child: _MapHint(kind: hint, active: _tabActive),
+                          ),
+                          const MapAttribution(
+                            alignment: Alignment.bottomLeft,
+                            useSafeArea: false,
+                          ),
+                        ],
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -910,12 +925,10 @@ class _MapScreenState extends State<MapScreen> {
                   ],
                 ),
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 6),
               SizedBox(
                 // 글자를 크게 설정해도 카드 안 글씨가 넘치지 않도록 높이를 함께 키운다
-                height: MediaQuery.textScalerOf(
-                  context,
-                ).scale(100).clamp(100, 180),
+                height: cardHeight,
                 // 장소 필터를 켜면 장소 카드, 아니면 모집글 카드
                 child: _layers.isEmpty
                     ? (!_showPosts || postCards.isEmpty
