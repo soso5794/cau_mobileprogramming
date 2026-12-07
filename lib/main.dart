@@ -21,7 +21,8 @@ import 'notifications/notification_center.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   runApp(const LinkUpStartup());
-  final language = AppLanguageController();
+  // English is the default language until the user switches to Korean.
+  final language = AppLanguageController(null, 'en');
   await language.load();
   // 이 배포본은 서버 계정 모드를 사용하지 않습니다.
   // 모든 사용자 데이터는 각 기기에 저장하고, AI 요청만 OpenRouter로 직접 전송합니다.

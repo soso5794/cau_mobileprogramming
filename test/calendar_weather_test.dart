@@ -18,6 +18,7 @@ import 'package:provider/provider.dart';
 
 import 'support/member_test_support.dart';
 import 'support/weather_fixture.dart';
+import 'support/l10n_finders.dart';
 
 class _Location implements LocationService {
   Future<GeoPoint>? pending;
@@ -309,7 +310,7 @@ void main() {
       expect(
         tester
             .widget<Text>(
-              find.byKey(Key('calendar-weather-temp-${oldest.day}')),
+              keyText(Key('calendar-weather-temp-${oldest.day}')),
             )
             .data,
         '23°',
@@ -325,7 +326,7 @@ void main() {
       await tap(tester, find.byKey(const Key('calendar-weather-hour-19')));
       expect(
         tester
-            .widget<Text>(find.byKey(const Key('calendar-weather-temperature')))
+            .widget<Text>(keyText(const Key('calendar-weather-temperature')))
             .data,
         contains('24.0°C'),
       );
@@ -568,7 +569,7 @@ void main() {
       );
       expect(
         tester
-            .widget<Text>(find.byKey(Key('calendar-weather-temp-${today.day}')))
+            .widget<Text>(keyText(Key('calendar-weather-temp-${today.day}')))
             .data,
         '23°',
       );
@@ -587,24 +588,24 @@ void main() {
       );
       expect(
         tester
-            .widget<Text>(find.byKey(const Key('calendar-weather-time')))
+            .widget<Text>(keyText(const Key('calendar-weather-time')))
             .data,
         contains('19:00'),
       );
       expect(
         tester
-            .widget<Text>(find.byKey(const Key('calendar-weather-temperature')))
+            .widget<Text>(keyText(const Key('calendar-weather-temperature')))
             .data,
         contains('비'),
       );
       await tap(tester, find.byKey(const Key('calendar-weather-sport-런닝')));
       final score = tester
-          .widget<Text>(find.byKey(const Key('calendar-weather-score')))
+          .widget<Text>(keyText(const Key('calendar-weather-score')))
           .data;
       await tap(tester, find.byKey(const Key('calendar-weather-sport-농구')));
       expect(
         tester
-            .widget<Text>(find.byKey(const Key('calendar-weather-score')))
+            .widget<Text>(keyText(const Key('calendar-weather-score')))
             .data,
         isNot(score),
       );
@@ -615,7 +616,7 @@ void main() {
       );
       expect(
         tester
-            .widget<Text>(find.byKey(Key('calendar-weather-temp-${today.day}')))
+            .widget<Text>(keyText(Key('calendar-weather-temp-${today.day}')))
             .data,
         '23°',
       );

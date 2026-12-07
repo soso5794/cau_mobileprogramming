@@ -105,7 +105,7 @@ void main() {
         );
         await tester.pumpAndSettle();
         await changePage(false);
-        expect(find.text('연결이 끊겼어요. 다시 시도해주세요.'), findsOneWidget);
+        expect(find.textContaining('연결이 끊겼어요. 다시 시도해주세요.'), findsOneWidget);
         expect(ai.pending, hasLength(1));
         await tester.ensureVisible(button);
         await tester.pumpAndSettle();

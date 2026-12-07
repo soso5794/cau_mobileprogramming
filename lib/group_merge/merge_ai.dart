@@ -2,9 +2,9 @@ import 'dart:convert';
 import '../ai/ai_settings.dart';
 import '../ai/ai_gateway.dart';
 import '../ai/openrouter_client.dart';
-import '../shared/app_mode.dart';
 import '../shared/shared_api.dart';
 import 'package:http/http.dart' as http;
+import '../ai/plain_text.dart';
 
 class MergeReview {
   const MergeReview(this.verdict, this.summary, this.conflicts, this.proposals);
@@ -12,9 +12,9 @@ class MergeReview {
   final List<String> conflicts, proposals;
   factory MergeReview.fromJson(Map<String, dynamic> j) => MergeReview(
     j['verdict'] as String,
-    j['summary'] as String,
-    List<String>.from(j['conflicts'] as List),
-    List<String>.from(j['proposals'] as List),
+    plainAiText(j['summary'] as String),
+    [for (final c in j['conflicts'] as List) plainAiText('$c')],
+    [for (final p in j['proposals'] as List) plainAiText('$p')],
   );
 }
 
@@ -25,6 +25,7 @@ class MergeAi {
     http.Client? client,
     OpenRouterClient? openRouter,
     String model = defaultAiModel,
+    bool english = false,
   }) async {
     final nonempty = extras.where((s) => s.trim().isNotEmpty).toList();
     if (proposal.isEmpty && nonempty.length <= 1) {
@@ -55,7 +56,7 @@ class MergeAi {
           messages: [
             {
               'role': 'system',
-              'content': '너는 운동 모임 병합 조건 검토자야. 조건끼리 충돌하는지 확인하고 JSON만 반환해. 형식: {"verdict":"compatible|needs_review|conflict","summary":"한국어 1~2문장","conflicts":["충돌 항목"],"proposals":["확인 제안"]}. 실제로 주어진 조건만 사용하고 추측하지 마. 모든 참가자가 최종 조건에 동의해야 병합할 수 있다고 안내해.',
+              'content': '너는 운동 모임 병합 조건 검토자야. 조건끼리 충돌하는지 확인하고 JSON만 반환해. summary·conflicts·proposals는 모두 ${english ? '영어(English)' : '한국어'}로 써. 형식: {"verdict":"compatible|needs_review|conflict","summary":"${english ? 'English' : '한국어'} 1~2문장","conflicts":["충돌 항목"],"proposals":["확인 제안"]}. 실제로 주어진 조건만 사용하고 추측하지 마. 모든 참가자가 최종 조건에 동의해야 병합할 수 있다고 안내해.',
             },
             {
               'role': 'user',

@@ -1,9 +1,14 @@
 import 'dart:async';
 
+import 'package:exercise_assist/ai/ai_gateway.dart';
+import 'package:exercise_assist/ai/ai_settings.dart';
 import 'package:exercise_assist/design/offline_banner.dart';
+import 'package:exercise_assist/models/app_state.dart';
+import 'package:exercise_assist/screens/ai_chat_screen.dart';
 import 'package:exercise_assist/shared/network_status.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
 
 class FakeProbe implements NetworkProbe {
   bool value = true;
@@ -17,6 +22,23 @@ class FakeProbe implements NetworkProbe {
 
   @override
   Stream<void> get changes => controller.stream;
+}
+
+class PendingAi implements AiGateway {
+  final pending = <Completer<String>>[];
+  @override
+  Future<String> answer(
+    List<AiTurn> history, {
+    AiRequestPurpose purpose = AiRequestPurpose.general,
+    AiReplyLanguage? replyLanguage,
+  }) {
+    final c = Completer<String>();
+    pending.add(c);
+    return c.future;
+  }
+
+  @override
+  void close() {}
 }
 
 void main() {
@@ -55,7 +77,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(status.online, isFalse);
     expect(find.byKey(const Key('offline-banner')), findsOneWidget);
-    expect(find.text("You're offline"), findsOneWidget);
+    expect(find.text('인터넷 연결이 끊겼어요'), findsOneWidget);
     expect(find.text('home'), findsOneWidget, reason: 'the app stays usable');
 
     final before = probe.checks;
@@ -68,7 +90,7 @@ void main() {
     probe.controller.add(null);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('Back online.'), findsOneWidget);
+    expect(find.text('인터넷에 다시 연결됐어요.'), findsOneWidget);
     await tester.pump(const Duration(seconds: 4));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('online-banner')), findsNothing);
@@ -111,5 +133,44 @@ void main() {
     final status = NetworkStatus();
     expect(status.online, isTrue);
     status.dispose();
+  });
+
+  testWidgets('AI chat stops waiting as soon as the connection drops', (
+    tester,
+  ) async {
+    final probe = FakeProbe();
+    final gateway = PendingAi();
+    final app = AppState(
+      aiGateway: gateway,
+      network: NetworkStatus(probe: probe),
+      aiSettings: AiSettingsController(MemoryAiSettingsStorage()),
+    );
+    await tester.pumpWidget(
+      ChangeNotifierProvider.value(
+        value: app,
+        child: MaterialApp(
+          home: Scaffold(body: AiChatScreen(gateway: gateway)),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.enterText(find.byKey(const Key('ai-input')), 'Plan?');
+    await tester.tap(find.byKey(const Key('ai-send')));
+    await tester.pump();
+    expect(gateway.pending, hasLength(1));
+
+    probe.value = false;
+    probe.controller.add(null);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('인터넷 연결이 끊겼어요'), findsOneWidget);
+    expect(find.byKey(const Key('ai-retry')), findsOneWidget);
+
+    // A late answer from the dropped request is ignored.
+    gateway.pending.first.complete('late answer');
+    await tester.pumpAndSettle();
+    expect(find.text('late answer'), findsNothing);
+
+    await tester.pumpWidget(const SizedBox());
+    app.dispose();
   });
 }

@@ -6,6 +6,7 @@ import 'package:exercise_assist/recruitment/recruitment.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'support/member_test_support.dart';
+import 'support/l10n_finders.dart';
 
 void main() {
   final now = DateTime(2026, 12, 4, 12);
@@ -61,7 +62,7 @@ void main() {
     await keyTap(tester, 'my-workout-history');
     expect(find.text('QR 인증 완료 운동'), findsOneWidget);
     expect(find.text('지난 모집 신청 내역'), findsOneWidget);
-    await tester.pageBack();
+    await tapBack(tester);
     await tester.pumpAndSettle();
     await keyTap(tester, 'community-category-mates');
     expect(fab, findsNothing);

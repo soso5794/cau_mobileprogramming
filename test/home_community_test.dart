@@ -7,6 +7,7 @@ import 'package:exercise_assist/screens/home_dashboard_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'support/member_test_support.dart';
+import 'support/l10n_finders.dart';
 
 Future<AppState> basketballApp() async {
   final app = makeApp();
@@ -77,7 +78,7 @@ void main() {
       ));
       expect(detailPhotos.any((p) => p.variant == SportPhotoVariant.recruitment), isTrue);
       expect(find.text('농구화 · 물 · 개인 수건'), findsOneWidget);
-      await tester.pageBack();
+      await tapBack(tester);
       await tester.pumpAndSettle();
       expect(router.routeInformationProvider.value.uri.path, '/community');
     },
@@ -103,7 +104,7 @@ void main() {
       await tester.pumpAndSettle();
       await keyTap(tester, 'recruitment-basketball-3v3');
       expect(find.byType(RecruitmentDetailScreen), findsOneWidget);
-      await tester.pageBack();
+      await tapBack(tester);
       await tester.pumpAndSettle();
       expect(router.routeInformationProvider.value.uri.path, '/sports');
       expect(find.byType(HomeDashboardScreen), findsOneWidget);
