@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 import 'ai_gateway.dart';
@@ -73,15 +73,11 @@ class OpenRouterClient {
             temperature,
           );
         } on _EmptyAnswer catch (retryError) {
-          final reason = retryError.finishReason == null
-              ? ''
-              : ' (finish_reason: ${retryError.finishReason})';
-          final reasoning = retryError.hasReasoning
-              ? ' 모델이 추론 내용만 반환하고 최종 답변을 만들지 못했을 수 있어요.'
-              : '';
-          throw AiFailure(
-            'AI 응답이 비어 있어요$reason.$reasoning 잠시 후 다시 시도해주세요.',
+          debugPrint(
+            'OpenRouter empty answer: finish_reason=${retryError.finishReason}, '
+            'reasoning=${retryError.hasReasoning}',
           );
+          throw const AiFailure('AI 응답이 비어 있어요. 잠시 후 다시 시도해주세요.');
         }
       }
     } on _ModelUnavailable {
@@ -139,13 +135,9 @@ class OpenRouterClient {
         'AI 응답 시간이 초과됐어요. 네트워크를 확인하고 다시 시도해주세요.',
       );
     } catch (error) {
-      final detail = error.toString().replaceAll(RegExp(r'\s+'), ' ').trim();
-      final visibleDetail = detail.length > 180
-          ? '${detail.substring(0, 180)}…'
-          : detail;
-      throw AiFailure(
-        'OpenRouter 네트워크/브라우저 연결 오류: '
-        '${visibleDetail.isEmpty ? '인터넷 연결을 확인해주세요.' : visibleDetail}',
+      debugPrint('OpenRouter connection error: $error');
+      throw const AiFailure(
+        '인터넷에 연결되어 있지 않거나 AI 서버에 연결할 수 없어요. 연결을 확인하고 다시 시도해주세요.',
       );
     }
     if (response.statusCode == 404 ||
@@ -166,10 +158,8 @@ class OpenRouterClient {
         >= 500 => 'OpenRouter 또는 DeepSeek 제공자에 일시적인 장애가 발생했어요.',
         _ => 'AI 요청에 실패했어요. 잠시 후 다시 시도해주세요.',
       };
-      throw AiFailure(
-        'OpenRouter 오류 ${response.statusCode}: $message'
-        '${detail == null ? '' : '\n상세: $detail'}',
-      );
+      debugPrint('OpenRouter ${response.statusCode}: ${detail ?? '-'}');
+      throw AiFailure(message);
     }
     try {
       final data = jsonDecode(utf8.decode(response.bodyBytes));
@@ -182,9 +172,11 @@ class OpenRouterClient {
         final detail = message is String && message.trim().isNotEmpty
             ? message.trim().substring(0, message.trim().length.clamp(0, 220).toInt())
             : null;
+        debugPrint('OpenRouter error ${code ?? '-'}: ${detail ?? '-'}');
         throw AiFailure(
-          'OpenRouter 오류${code == null ? '' : ' ($code)'}: '
-          '${detail ?? 'AI 제공자가 요청을 처리하지 못했어요.'}',
+          code == 429
+              ? '요청 속도 또는 일일 API 사용 한도에 도달했어요. 잠시 후 다시 시도해주세요.'
+              : 'AI 요청에 실패했어요. 잠시 후 다시 시도해주세요.',
         );
       }
       final text = _replyText(data);

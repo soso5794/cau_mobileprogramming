@@ -5,6 +5,7 @@ import '../ai/ai_gateway.dart';
 import '../ai/ai_settings_screen.dart';
 import '../ai/openrouter_gateway.dart';
 import '../models/app_state.dart';
+import '../shared/network_status.dart';
 import '../theme/app_theme.dart';
 
 class AiChatScreen extends StatefulWidget {
@@ -32,8 +33,34 @@ class _AiChatScreenState extends State<AiChatScreen> {
     'Weekly running plan for a beginner',
     'Indoor workout for a rainy day',
   ];
+  NetworkStatus? _network;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final network = context.read<AppState>().network;
+    if (!identical(network, _network)) {
+      _network?.removeListener(_onNetworkChanged);
+      _network = network..addListener(_onNetworkChanged);
+    }
+  }
+
+  /// Wi-Fi dropped while the AI was answering: stop waiting right away
+  /// (instead of until the request times out) and offer Try again.
+  void _onNetworkChanged() {
+    final network = _network;
+    if (!mounted || network == null || network.online || !_waiting) return;
+    _generation++;
+    setState(() {
+      _waiting = false;
+      _error =
+          'AI 응답을 기다리는 중 인터넷 연결이 끊겼어요. 질문은 그대로 있어요. 다시 연결되면 다시 시도를 눌러주세요.';
+    });
+  }
+
   @override
   void dispose() {
+    _network?.removeListener(_onNetworkChanged);
     _controller.dispose();
     _scroll.dispose();
     super.dispose();

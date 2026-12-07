@@ -2,7 +2,6 @@ import 'dart:convert';
 import '../ai/ai_settings.dart';
 import '../ai/ai_gateway.dart';
 import '../ai/openrouter_client.dart';
-import '../shared/app_mode.dart';
 import '../shared/shared_api.dart';
 import 'package:http/http.dart' as http;
 
