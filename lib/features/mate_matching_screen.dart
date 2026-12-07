@@ -42,6 +42,8 @@ class _MateMatchingScreenState extends State<MateMatchingScreen> {
   String? _sport;
   bool _aiAnalyzing = false;
   String? _aiSummary;
+  // Language the summary was written in; hidden after switching languages.
+  String? _aiSummaryLanguage;
   String? _aiError;
   int _analysisGeneration = 0;
 
@@ -177,7 +179,9 @@ class _MateMatchingScreenState extends State<MateMatchingScreen> {
                     style: TextStyle(color: scheme.error, fontSize: 12),
                   ),
                 ),
-              if (_aiSummary != null)
+              if (_aiSummary != null &&
+                  _aiSummaryLanguage ==
+                      AppLocalizations.of(context).locale.languageCode)
                 Card(
                   color: scheme.primaryContainer.withAlpha(100),
                   child: Padding(
@@ -286,8 +290,14 @@ class _MateMatchingScreenState extends State<MateMatchingScreen> {
     });
 
     String compact(String? value, {int max = 48}) {
-      final text = (value ?? '').trim();
+      var text = (value ?? '').trim();
       if (text.isEmpty) return isEnglish ? 'Not specified' : '미설정';
+      if (isEnglish) {
+        // English mode sends English data (nicknames included) so no Korean
+        // reaches the answer; unknown values are left for the model to translate.
+        text = context.tr(text);
+        max += 16;
+      }
       return text.length <= max ? text : '${text.substring(0, max)}…';
     }
 
@@ -377,7 +387,7 @@ class _MateMatchingScreenState extends State<MateMatchingScreen> {
       field('추천 후보', 'Recommended candidates'): candidates,
     });
     final prompt = isEnglish
-        ? '''You are an expert workout-partner matching coach. Write your entire answer in natural English only. Do not use Korean words, labels, or sentences, even when some source profile values are written in Korean. Interpret and translate Korean profile values into English rather than copying them. Keep member nicknames and proper names exactly as provided.
+        ? '''You are an expert workout-partner matching coach. Write your entire answer in natural English only. Do not use Korean words, labels, or sentences, even when some source profile values are written in Korean. Interpret and translate Korean profile values into English rather than copying them. Use the nicknames exactly as provided; if a nickname or place is still in Korean, translate or romanize it so the answer contains no Korean characters.
 
 Analyze only the actual member candidates in the data below. Do not analyze recruitment posts or team listings. For each candidate, cover these three points:
 1. Candidate overview: summarize their workout style and key characteristics.
@@ -407,6 +417,7 @@ $payload''';
       if (!mounted || generation != _analysisGeneration) return;
       setState(() {
         _aiSummary = answer;
+        _aiSummaryLanguage = isEnglish ? 'en' : 'ko';
         _aiAnalyzing = false;
       });
     } catch (error) {
@@ -494,8 +505,9 @@ $payload''';
               ),
               FilledButton.icon(
                 onPressed: () async {
-                  final text =
-                      '${member.nickname}님, 안녕하세요! $sport 같이 운동해보고 싶어서 연락드려요. 편한 시간에 이야기 나눠요.';
+                  final text = context.tr(
+                    '${member.nickname}님, 안녕하세요! $sport 같이 운동해보고 싶어서 연락드려요. 편한 시간에 이야기 나눠요.',
+                  );
                   await Clipboard.setData(ClipboardData(text: text));
                   if (sheetContext.mounted) {
                     Navigator.pop(sheetContext);

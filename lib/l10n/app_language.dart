@@ -35,10 +35,13 @@ class MemoryAppLanguageStorage implements AppLanguageStorage {
 
 /// A device preference shared by signed-out, regular and DEMO sessions.
 class AppLanguageController extends ChangeNotifier {
-  AppLanguageController([AppLanguageStorage? storage])
-    : _storage = storage ?? PreferencesAppLanguageStorage();
+  /// [initialCode] is used until the user picks a language. The released app
+  /// starts in English (course requirement); tests keep the Korean source.
+  AppLanguageController([AppLanguageStorage? storage, String initialCode = 'ko'])
+    : _storage = storage ?? PreferencesAppLanguageStorage(),
+      _locale = Locale(initialCode == 'en' ? 'en' : 'ko');
   final AppLanguageStorage _storage;
-  Locale _locale = const Locale('ko');
+  Locale _locale;
   Locale get locale => _locale;
   bool _loaded = false;
   bool get loaded => _loaded;

@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
 import 'support/member_test_support.dart';
+import 'support/l10n_finders.dart';
 
 Finder _list(String key) => find.byKey(PageStorageKey(key));
 
@@ -265,7 +266,7 @@ void main() {
       await tester.tap(find.byKey(const Key('home-qr-attendance')));
       await tester.pumpAndSettle();
       expect(find.byType(HomeAppBar), findsNothing);
-      await tester.pageBack();
+      await tapBack(tester);
       await tester.pumpAndSettle();
 
       await tester.tap(find.widgetWithText(NavigationDestination, '내정보'));

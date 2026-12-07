@@ -538,6 +538,7 @@ class _MergeProposalScreenState extends State<MergeProposalScreen> {
         proposal: _terms.text == widget.candidate.originalTerms
             ? ''
             : _terms.text,
+        english: AppLocalizations.of(context).locale.languageCode == 'en',
       );
       if (mounted) setState(() => _review = result);
     } catch (_) {
@@ -741,7 +742,11 @@ class _MergeRequestScreenState extends State<MergeRequestScreen> {
       _error = null;
     });
     try {
-      final review = await MergeAi.review(c.extras, proposal: _counter.text);
+      final review = await MergeAi.review(
+        c.extras,
+        proposal: _counter.text,
+        english: AppLocalizations.of(context).locale.languageCode == 'en',
+      );
       if (mounted) setState(() => _review = review);
     } catch (_) {
       if (mounted) setState(() => _error = 'AI 분석을 사용할 수 없어요. 직접 협의해주세요.');

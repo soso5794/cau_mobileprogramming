@@ -12,6 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'support/member_test_support.dart';
 import 'support/weather_fixture.dart';
+import 'support/l10n_finders.dart';
 
 final _day = DateTime.utc(2026, 12, 5);
 final _place = WeatherPlace.choices.first;
@@ -283,7 +284,7 @@ void main() {
       await tap(tester, find.byKey(const Key('calendar-weather-hour-19')));
       expect(
         tester
-            .widget<Text>(find.byKey(const Key('calendar-weather-temperature')))
+            .widget<Text>(keyText(const Key('calendar-weather-temperature')))
             .data,
         contains('24.0°C'),
       );
@@ -358,7 +359,7 @@ void main() {
         findsOneWidget,
       );
       final oldScore = tester
-          .widget<Text>(find.byKey(const Key('calendar-weather-score')))
+          .widget<Text>(keyText(const Key('calendar-weather-score')))
           .data;
       final vertical = tester
           .state<ScrollableState>(find.byType(Scrollable).first)
@@ -374,13 +375,13 @@ void main() {
       );
       expect(
         tester
-            .widget<Text>(find.byKey(const Key('calendar-weather-temperature')))
+            .widget<Text>(keyText(const Key('calendar-weather-temperature')))
             .data,
         contains('24.0°C'),
       );
       expect(
         tester
-            .widget<Text>(find.byKey(const Key('calendar-weather-score')))
+            .widget<Text>(keyText(const Key('calendar-weather-score')))
             .data,
         isNot(oldScore),
       );

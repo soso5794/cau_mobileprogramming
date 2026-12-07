@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 import '../ai/ai_gateway.dart';
 import '../ai/ai_settings_screen.dart';
 import '../models/app_state.dart';
+import '../shared/network_status.dart';
 import 'photo_scan.dart';
 
 /// Picks a photo and returns its bytes (null when cancelled). Replaced in tests.
@@ -53,8 +54,32 @@ class _PhotoScanScreenState extends State<PhotoScanScreen> {
   PhotoScanResult? _result;
   int _generation = 0;
 
+  NetworkStatus? _network;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final network = context.read<AppState>().network;
+    if (!identical(network, _network)) {
+      _network?.removeListener(_onNetworkChanged);
+      _network = network..addListener(_onNetworkChanged);
+    }
+  }
+
+  /// Connection lost during the AI request: stop the spinner right away.
+  void _onNetworkChanged() {
+    final network = _network;
+    if (!mounted || network == null || network.online || !_busy) return;
+    _generation++;
+    setState(() {
+      _busy = false;
+      _error = 'AI가 사진을 읽는 중 인터넷 연결이 끊겼어요. 다시 연결되면 다시 시도를 눌러주세요.';
+    });
+  }
+
   @override
   void dispose() {
+    _network?.removeListener(_onNetworkChanged);
     _generation++;
     if (widget.scanner == null) _scanner.close();
     super.dispose();
