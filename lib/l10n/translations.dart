@@ -3,6 +3,7 @@
 import 'english_catalog.dart';
 
 const koreanTranslations = <String, String>{
+  'Rankings&Teams': '랭킹·팀',
   'App language': '앱 언어',
   'AI settings': 'AI 설정',
   "You're offline": '인터넷 연결이 끊겼어요',

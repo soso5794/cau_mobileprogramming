@@ -46,7 +46,7 @@ class _HomeShellState extends State<HomeShell> {
     NavigationDestination(
       icon: Icon(Icons.emoji_events_outlined),
       selectedIcon: Icon(Icons.emoji_events_rounded),
-      label: context.tr('랭킹·팀'),
+      label: context.tr('Rankings&Teams'),
     ),
     NavigationDestination(
       icon: Icon(Icons.person_outline_rounded),
