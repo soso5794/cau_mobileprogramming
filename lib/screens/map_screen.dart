@@ -43,7 +43,7 @@ class MapScreen extends StatefulWidget {
 
 class _MapScreenState extends State<MapScreen> {
   final _map = MapController();
-  String? _sport; // null = 전체
+  final Set<String> _postSports = {}; // 비어 있으면 전체 모집글
   GeoPoint? _me;
   bool _locating = false;
   bool _mapReady = false;
@@ -217,8 +217,10 @@ class _MapScreenState extends State<MapScreen> {
       builder: (_) => PlaceSheet(
         place: place,
         service: app.weatherService,
-        // 모집글 종목 필터를 골랐으면 그 종목, 아니면 이 장소의 모든 종목
-        sport: _sport != null && place.supports(_sport!) ? _sport : null,
+        // 종목 하나만 선택했을 때만 장소 시트의 종목을 좁힌다.
+        sport: _postSports.length == 1 && place.supports(_postSports.single)
+            ? _postSports.single
+            : null,
         distanceKm: _distanceTo(place),
       ),
     );
@@ -495,15 +497,13 @@ class _MapScreenState extends State<MapScreen> {
     // 모집글: 종목·기간 필터
     final allPosts = [
       for (final post in app.members.operations.posts)
-        if (_inPeriod(post, now)) post,
+        if (_inPeriod(post, now) &&
+            (_postSports.isEmpty || _postSports.contains(post.sport)))
+          post,
     ];
-    final pins = recruitmentPins(allPosts, sport: _sport, now: now);
+    final pins = recruitmentPins(allPosts, now: now);
     final pinPostCount = pins.fold(0, (sum, p) => sum + p.posts.length);
-    final unmapped = unmappedRecruitmentCount(
-      allPosts,
-      sport: _sport,
-      now: now,
-    );
+    final unmapped = unmappedRecruitmentCount(allPosts, now: now);
     // 모집글 카드: 가까운 날짜 순
     final postCards =
         [
@@ -732,12 +732,6 @@ class _MapScreenState extends State<MapScreen> {
                       selected: _showPosts,
                       onTap: () => setState(() => _showPosts = !_showPosts),
                     ),
-                    _MapChip(
-                      key: const ValueKey('map-post-sport-all'),
-                      label: '전체 종목',
-                      selected: _sport == null,
-                      onTap: () => setState(() => _sport = null),
-                    ),
                     for (final sport in chips)
                       _MapChip(
                         key: ValueKey('map-post-sport-$sport'),
@@ -745,8 +739,12 @@ class _MapScreenState extends State<MapScreen> {
                         iconColor: sportColor(sport),
                         selectionColor: sportColor(sport),
                         label: sport == '런닝' ? '러닝' : sport,
-                        selected: _sport == sport,
-                        onTap: () => setState(() => _sport = sport),
+                        selected: _postSports.contains(sport),
+                        onTap: () => setState(
+                          () => _postSports.contains(sport)
+                              ? _postSports.remove(sport)
+                              : _postSports.add(sport),
+                        ),
                       ),
                     _MapChip(
                       key: const ValueKey('map-post-period'),
@@ -1522,8 +1520,9 @@ class _PostPinMarker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = Theme.of(context).colorScheme.primary;
-    final onColor = Theme.of(context).colorScheme.onPrimary;
+    const color = Colors.white;
+    // 같은 위치에 여러 종목이 있으면 기존 대표 종목 기준을 유지한다.
+    final onColor = sportColor(pin.mainSport);
     return GestureDetector(
       onTap: onTap,
       child: Column(
