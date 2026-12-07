@@ -93,7 +93,7 @@ void main() {
       final red = await sample();
       final topChange = (blue[0][2] - red[0][2]).abs();
       final bottomChange = (blue[1][2] - red[1][2]).abs();
-      expect(topChange, lessThan(10));
+      expect(topChange, inInclusiveRange(6, 18));
       expect(bottomChange, inInclusiveRange(10, 35));
       expect(
         bottomChange,

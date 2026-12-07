@@ -21,9 +21,9 @@ class AppHeaderSurface extends StatelessWidget {
               end: Alignment.bottomCenter,
               stops: const [0, .45, 1],
               colors: [
-                surface.withValues(alpha: .99),
-                surface.withValues(alpha: .96),
-                surface.withValues(alpha: .90),
+                surface.withValues(alpha: .95),
+                surface.withValues(alpha: .92),
+                surface.withValues(alpha: .88),
               ],
             ),
           ),
