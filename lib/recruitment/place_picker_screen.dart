@@ -2,6 +2,7 @@ import 'package:exercise_assist/l10n/app_localizations.dart';
 import '../map/map_attribution.dart';
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';

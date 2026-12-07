@@ -2,6 +2,7 @@ import 'package:exercise_assist/l10n/app_localizations.dart';
 import 'dart:async';
 import 'dart:math';
 
+import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:provider/provider.dart';

@@ -1,6 +1,7 @@
 import '../l10n/language_switch.dart';
 import 'package:exercise_assist/l10n/app_localizations.dart';
 import '../members/email_verification_widgets.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
