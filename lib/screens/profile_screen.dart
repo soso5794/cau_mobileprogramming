@@ -11,6 +11,7 @@ import '../members/member_models.dart';
 import '../members/member_widgets.dart';
 import '../models/app_state.dart';
 import '../design/photo_cards.dart';
+import '../design/app_bar_scroll_view.dart';
 import '../design/tab_scroll_to_top.dart';
 import '../models/sport_icons.dart';
 import '../routing/app_routes.dart';
@@ -158,6 +159,7 @@ class _ProfileTabsState extends State<_ProfileTabs>
           ],
         );
         return Scaffold(
+          extendBodyBehindAppBar: true,
           appBar: HomeAppBar(
             index: 4,
             title: needsSecondRow ? null : tabBar,
@@ -171,14 +173,16 @@ class _ProfileTabsState extends State<_ProfileTabs>
                   )
                 : null,
           ),
-          body: PageStorage(
-            bucket: _scrollStorage,
-            child: IndexedStack(
-              index: _tabs.index,
-              children: [
-                _profileContent(context),
-                _calendarContent(context, p),
-              ],
+          body: Builder(
+            builder: (context) => PageStorage(
+              bucket: _scrollStorage,
+              child: IndexedStack(
+                index: _tabs.index,
+                children: [
+                  _profileContent(context),
+                  _calendarContent(context, p),
+                ],
+              ),
             ),
           ),
         );
@@ -190,12 +194,15 @@ class _ProfileTabsState extends State<_ProfileTabs>
     alignment: Alignment.topCenter,
     child: ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 760),
-      child: ListView(
+      child: AppBarScrollView(
         key: const PageStorageKey('profile-calendar-scroll'),
         controller: _calendarScroll,
         primary: false,
         padding: EdgeInsets.fromLTRB(
-          18, 12, 18, 36 + MediaQuery.paddingOf(context).bottom,
+          18,
+          12,
+          18,
+          36 + MediaQuery.paddingOf(context).bottom,
         ),
         children: [
           WorkoutCalendar(
@@ -311,12 +318,15 @@ class _ProfileTabsState extends State<_ProfileTabs>
       alignment: Alignment.topCenter,
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 760),
-        child: ListView(
+        child: AppBarScrollView(
           key: const PageStorageKey('profile-info-scroll'),
           controller: _infoScroll,
           primary: false,
           padding: EdgeInsets.fromLTRB(
-            18, 12, 18, 36 + MediaQuery.paddingOf(context).bottom,
+            18,
+            12,
+            18,
+            36 + MediaQuery.paddingOf(context).bottom,
           ),
           children: [
             _header(context, p, vm.isOperator, scheme),
@@ -516,7 +526,8 @@ class _ProfileTabsState extends State<_ProfileTabs>
                       spacing: 6,
                       runSpacing: 6,
                       children: [
-                        for (final s in sportsInDisplayOrder(p.sports)) _SportPill(sport: s),
+                        for (final s in sportsInDisplayOrder(p.sports))
+                          _SportPill(sport: s),
                         if (p.sports.isEmpty)
                           const Text(
                             '운동을 선택해주세요',
@@ -859,7 +870,9 @@ class _ProfileTabsState extends State<_ProfileTabs>
             for (final s in displaySports)
               Expanded(
                 child: Padding(
-                  padding: EdgeInsets.only(right: s == displaySports.last ? 0 : 8),
+                  padding: EdgeInsets.only(
+                    right: s == displaySports.last ? 0 : 8,
+                  ),
                   child: SportPhotoTile(
                     key: Key('sport-toggle-$s'),
                     sport: s,

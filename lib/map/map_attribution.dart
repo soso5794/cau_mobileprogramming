@@ -25,7 +25,7 @@ class MapAttribution extends StatelessWidget {
     child: Align(
       alignment: Alignment.bottomRight,
       child: Material(
-        color: Theme.of(context).colorScheme.surface.withAlpha(240),
+        type: MaterialType.transparency,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
           child: Wrap(
@@ -37,7 +37,8 @@ class MapAttribution extends StatelessWidget {
                 child: const Text(
                   '© OpenStreetMap contributors',
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: 10,
+                    color: Color(0xFF616161),
                     decoration: TextDecoration.underline,
                   ),
                 ),
@@ -48,7 +49,8 @@ class MapAttribution extends StatelessWidget {
                   child: const Text(
                     '© CARTO',
                     style: TextStyle(
-                      fontSize: 11,
+                      fontSize: 10,
+                      color: Color(0xFF616161),
                       decoration: TextDecoration.underline,
                     ),
                   ),
@@ -59,7 +61,8 @@ class MapAttribution extends StatelessWidget {
                   child: const Text(
                     '검색: Geoapify',
                     style: TextStyle(
-                      fontSize: 11,
+                      fontSize: 10,
+                      color: Color(0xFF616161),
                       decoration: TextDecoration.underline,
                     ),
                   ),

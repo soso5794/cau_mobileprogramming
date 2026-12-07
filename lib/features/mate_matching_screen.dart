@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import '../ai/ai_gateway.dart';
 import '../community/my_group_history.dart';
 import '../community/community_navigation.dart';
+import '../design/app_bar_scroll_view.dart';
 import '../community/sport_photo_strip.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -20,16 +21,22 @@ import 'workout_tier.dart';
 import '../routing/app_routes.dart';
 
 class MateMatchingScreen extends StatefulWidget {
-  const MateMatchingScreen({super.key, this.embedded = false});
+  const MateMatchingScreen({
+    super.key,
+    this.embedded = false,
+    this.active = true,
+    this.header,
+  });
 
   final bool embedded;
+  final bool active;
+  final Widget? header;
 
   @override
   State<MateMatchingScreen> createState() => _MateMatchingScreenState();
 }
 
 class _MateMatchingScreenState extends State<MateMatchingScreen> {
-  bool _history = false;
   String? _sport;
   bool _aiAnalyzing = false;
   String? _aiSummary;
@@ -50,185 +57,211 @@ class _MateMatchingScreenState extends State<MateMatchingScreen> {
         : _buildSuggestions(profile, app.members.matchingProfiles, selected);
     final scheme = Theme.of(context).colorScheme;
 
-    final content = Column(children: [
-      CommunitySubtabs(
-        labels: const ['메이트 추천', '함께한 메이트'],
-        keys: const ['mate-recommendations', 'mate-history'],
-        second: _history,
-        onChanged: (value) => setState(() => _history = value),
-      ),
-      Expanded(child: ListView(
-        key: PageStorageKey(_history ? 'mate-history-list' : 'mate-recommendations-list'),
-        padding: EdgeInsets.fromLTRB(
-          18, 12, 18, 28 + MediaQuery.paddingOf(context).bottom,
-        ),
-        children: [
-          if (_history) const RecentWorkoutMates() else ...[
-          Text(
-            '나와 잘 맞는 운동 메이트',
-            style: Theme.of(
-              context,
-            ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w600),
+    final content = CommunitySubtabPager(
+      key: ValueKey(profile.id),
+      labels: const ['메이트 추천', '함께한 메이트'],
+      keys: const ['mate-recommendations', 'mate-history'],
+      active: widget.active,
+      leading: widget.header,
+      children: [
+        AppBarScrollView(
+          key: const PageStorageKey('mate-recommendations-list'),
+          primary: true,
+          padding: EdgeInsets.fromLTRB(
+            18,
+            12,
+            18,
+            28 + MediaQuery.paddingOf(context).bottom,
           ),
-          const SizedBox(height: 6),
-          Text(
-            '모집글이 아닌 실제 회원 프로필을 비교해 나와 잘 맞는 운동 상대를 추천해요.',
-            style: TextStyle(color: scheme.onSurfaceVariant),
-          ),
-          const SizedBox(height: 16),
-          if (sports.isEmpty)
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(20),
-                child: Column(
-                  children: [
-                    const Icon(Icons.sports_outlined, size: 40),
-                    const SizedBox(height: 8),
-                    const Text('먼저 관심 운동을 등록해주세요.'),
-                    const SizedBox(height: 10),
-                    FilledButton(
-                      onPressed: () => context.push(AppRoutes.editProfile),
-                      child: const Text('운동 프로필 설정'),
-                    ),
-                  ],
-                ),
-              ),
-            )
-          else ...[
-            Text('내 관심 종목', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
-            const SizedBox(height: 4),
-            SportPhotoStrip(
-              sports: sports,
-              selected: selected,
-              keyPrefix: 'mate-sport',
-              compact: true,
-              onSelected: (sport) {
-                if (sport == selected) return;
-                setState(() {
-                  _sport = sport;
-                  _analysisGeneration++;
-                  _aiAnalyzing = false;
-                  _aiSummary = null;
-                  _aiError = null;
-                });
-              },
+          children: [
+            Text(
+              '나와 잘 맞는 운동 메이트',
+              style: Theme.of(
+                context,
+              ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w600),
             ),
-            const SizedBox(height: 8),
-            _MyMatchCriteria(profile: profile, sport: selected),
-            if (app.usesLocalAi) ...[
-              const SizedBox(height: 8),
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: scheme.tertiaryContainer.withAlpha(90),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: const Text(
-                  '현재 로컬 모드에서는 기본 매칭 점수만 계산해요. 실제 AI 후보 분석은 공용 서버 모드에서 사용할 수 있어요.',
-                  style: TextStyle(fontSize: 12),
-                ),
-              ),
-            ],
-            const SizedBox(height: 12),
-            FilledButton.icon(
-              key: const Key('ai-mate-match-analyze'),
-              onPressed: _aiAnalyzing || suggestions.isEmpty || app.usesLocalAi
-                  ? null
-                  : () => _analyzeMatches(app, profile, selected, suggestions),
-              icon: _aiAnalyzing
-                  ? const SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.auto_awesome),
-              label: Text(
-                _aiAnalyzing
-                    ? 'AI가 메이트를 분석하고 있어요...'
-                    : (app.usesLocalAi
-                          ? '실제 AI 분석은 서버 모드에서 사용'
-                          : 'AI로 메이트 추천 분석'),
-              ),
+            const SizedBox(height: 6),
+            Text(
+              '모집글이 아닌 실제 회원 프로필을 비교해 나와 잘 맞는 운동 상대를 추천해요.',
+              style: TextStyle(color: scheme.onSurfaceVariant),
             ),
-            if (_aiError != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Text(
-                  _aiError!,
-                  style: TextStyle(color: scheme.error, fontSize: 12),
-                ),
-              ),
-            if (_aiSummary != null)
+            const SizedBox(height: 16),
+            if (sports.isEmpty)
               Card(
-                color: scheme.primaryContainer.withAlpha(100),
                 child: Padding(
-                  padding: const EdgeInsets.all(14),
+                  padding: const EdgeInsets.all(20),
                   child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        'AI 매칭 분석',
-                        style: TextStyle(fontWeight: FontWeight.w600),
+                      const Icon(Icons.sports_outlined, size: 40),
+                      const SizedBox(height: 8),
+                      const Text('먼저 관심 운동을 등록해주세요.'),
+                      const SizedBox(height: 10),
+                      FilledButton(
+                        onPressed: () => context.push(AppRoutes.editProfile),
+                        child: const Text('운동 프로필 설정'),
                       ),
-                      const SizedBox(height: 5),
-                      Text(_aiSummary!, style: const TextStyle(height: 1.4)),
                     ],
                   ),
                 ),
+              )
+            else ...[
+              Text(
+                '내 관심 종목',
+                style: Theme.of(
+                  context,
+                ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
               ),
-            const SizedBox(height: 18),
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    '추천 결과',
-                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
+              const SizedBox(height: 4),
+              SportPhotoStrip(
+                sports: sports,
+                selected: selected,
+                keyPrefix: 'mate-sport',
+                compact: true,
+                onSelected: (sport) {
+                  if (sport == selected) return;
+                  setState(() {
+                    _sport = sport;
+                    _analysisGeneration++;
+                    _aiAnalyzing = false;
+                    _aiSummary = null;
+                    _aiError = null;
+                  });
+                },
+              ),
+              const SizedBox(height: 8),
+              _MyMatchCriteria(profile: profile, sport: selected),
+              if (app.usesLocalAi) ...[
+                const SizedBox(height: 8),
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: scheme.tertiaryContainer.withAlpha(90),
+                    borderRadius: BorderRadius.circular(12),
                   ),
-                ),
-                Text(
-                  '${suggestions.length}명',
-                  style: TextStyle(
-                    color: scheme.primary,
-                    fontWeight: FontWeight.w600,
+                  child: const Text(
+                    '현재 로컬 모드에서는 기본 매칭 점수만 계산해요. 실제 AI 후보 분석은 공용 서버 모드에서 사용할 수 있어요.',
+                    style: TextStyle(fontSize: 12),
                   ),
                 ),
               ],
-            ),
-            const SizedBox(height: 10),
-            if (suggestions.isEmpty)
-              const Card(
-                child: Padding(
-                  padding: EdgeInsets.all(20),
-                  child: Text('조건에 맞는 다른 회원이 아직 없어요. 관심 종목이나 운동 프로필을 확인해 주세요.'),
+              const SizedBox(height: 12),
+              FilledButton.icon(
+                key: const Key('ai-mate-match-analyze'),
+                onPressed:
+                    _aiAnalyzing || suggestions.isEmpty || app.usesLocalAi
+                    ? null
+                    : () =>
+                          _analyzeMatches(app, profile, selected, suggestions),
+                icon: _aiAnalyzing
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.auto_awesome),
+                label: Text(
+                  _aiAnalyzing
+                      ? 'AI가 메이트를 분석하고 있어요...'
+                      : (app.usesLocalAi
+                            ? '실제 AI 분석은 서버 모드에서 사용'
+                            : 'AI로 메이트 추천 분석'),
                 ),
               ),
-            for (final suggestion in suggestions)
-              _SuggestionCard(
-                suggestion: suggestion,
-                onOpenMember: () =>
-                    _showMemberDetails(context, suggestion.member, selected),
+              if (_aiError != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(
+                    _aiError!,
+                    style: TextStyle(color: scheme.error, fontSize: 12),
+                  ),
+                ),
+              if (_aiSummary != null)
+                Card(
+                  color: scheme.primaryContainer.withAlpha(100),
+                  child: Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'AI 매칭 분석',
+                          style: TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                        const SizedBox(height: 5),
+                        Text(_aiSummary!, style: const TextStyle(height: 1.4)),
+                      ],
+                    ),
+                  ),
+                ),
+              const SizedBox(height: 18),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      '추천 결과',
+                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    '${suggestions.length}명',
+                    style: TextStyle(
+                      color: scheme.primary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
               ),
+              const SizedBox(height: 10),
+              if (suggestions.isEmpty)
+                const Card(
+                  child: Padding(
+                    padding: EdgeInsets.all(20),
+                    child: Text(
+                      '조건에 맞는 다른 회원이 아직 없어요. 관심 종목이나 운동 프로필을 확인해 주세요.',
+                    ),
+                  ),
+                ),
+              for (final suggestion in suggestions)
+                _SuggestionCard(
+                  suggestion: suggestion,
+                  onOpenMember: () =>
+                      _showMemberDetails(context, suggestion.member, selected),
+                ),
+            ],
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: scheme.surfaceContainerHighest.withAlpha(100),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: const Text(
+                '추천 대상은 모집글이 아닌 다른 회원의 공개 운동 프로필입니다. 기본 적합도 점수는 앱이 계산하고, AI 분석은 상위 회원의 특징과 공통점, 함께할 운동을 설명합니다. 이메일·계정 ID는 AI에 전송하지 않아요.',
+                style: TextStyle(fontSize: 12),
+              ),
+            ),
           ],
-          const SizedBox(height: 12),
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: scheme.surfaceContainerHighest.withAlpha(100),
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: const Text(
-              '추천 대상은 모집글이 아닌 다른 회원의 공개 운동 프로필입니다. 기본 적합도 점수는 앱이 계산하고, AI 분석은 상위 회원의 특징과 공통점, 함께할 운동을 설명합니다. 이메일·계정 ID는 AI에 전송하지 않아요.',
-              style: TextStyle(fontSize: 12),
-            ),
+        ),
+        AppBarScrollView(
+          key: const PageStorageKey('mate-history-list'),
+          primary: true,
+          padding: EdgeInsets.fromLTRB(
+            18,
+            12,
+            18,
+            28 + MediaQuery.paddingOf(context).bottom,
           ),
-          ],
-        ],
-      )),
-    ]);
+          children: const [RecentWorkoutMates()],
+        ),
+      ],
+    );
     if (widget.embedded) return content;
-    return Scaffold(appBar: AppBar(title: const Text('운동 메이트')), body: content);
+    return Scaffold(
+      appBar: AppBar(title: const Text('운동 메이트')),
+      body: content,
+    );
   }
 
   Future<void> _analyzeMatches(
@@ -315,10 +348,9 @@ class _MateMatchingScreenState extends State<MateMatchingScreen> {
 $payload''';
 
     try {
-      final answer = await app.aiGateway.answer(
-        [AiTurn(prompt, fromUser: true)],
-        purpose: AiRequestPurpose.mateMatch,
-      );
+      final answer = await app.aiGateway.answer([
+        AiTurn(prompt, fromUser: true),
+      ], purpose: AiRequestPurpose.mateMatch);
       if (!mounted || generation != _analysisGeneration) return;
       setState(() {
         _aiSummary = answer;

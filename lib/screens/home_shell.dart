@@ -8,6 +8,7 @@ import '../models/app_state.dart';
 import '../routing/app_routes.dart';
 import '../notifications/notification_screen.dart';
 import '../design/tab_scroll_to_top.dart';
+import '../design/app_header.dart';
 
 /// 앱 전체에서 유지되는 5개 기본 탭: 홈·커뮤니티·지도·랭킹·팀·내정보.
 class HomeShell extends StatefulWidget {
@@ -72,12 +73,14 @@ class _HomeShellState extends State<HomeShell> {
     return Scaffold(
       // In short ranking viewports, keep the scroll/touch area above the
       // floating bar rather than letting the bar cover most of the list.
-      extendBody: !isFeaturePage &&
+      extendBody:
+          !isFeaturePage &&
           (index != 3 || MediaQuery.sizeOf(context).height >= 400),
+      extendBodyBehindAppBar: !isFeaturePage && index < 3,
       // Ranking and profile own their headers and page state.
       appBar: isFeaturePage || index == 3 || index == 4
           ? null
-          : HomeAppBar(index: index),
+          : HomeAppBar(index: index, showBackground: index != 1),
       body: TabScrollRequest(counts: _scrollRequests, child: navigationShell),
       bottomNavigationBar: _GlassNavigationBar(
         selectedIndex: index,
@@ -177,7 +180,8 @@ class _GlassNavigationBar extends StatelessWidget {
                               (states) => TextStyle(
                                 fontSize: 11,
                                 color: const Color(0xFF111111),
-                                fontWeight: states.contains(WidgetState.selected)
+                                fontWeight:
+                                    states.contains(WidgetState.selected)
                                     ? FontWeight.w700
                                     : FontWeight.w500,
                               ),
@@ -190,7 +194,7 @@ class _GlassNavigationBar extends StatelessWidget {
                             shadowColor: Colors.transparent,
                             elevation: 0,
                             indicatorColor: Colors.transparent,
-			    labelPadding: EdgeInsets.zero,
+                            labelPadding: EdgeInsets.zero,
                             labelBehavior:
                                 NavigationDestinationLabelBehavior.alwaysShow,
                             selectedIndex: selectedIndex,
@@ -221,6 +225,7 @@ class HomeAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.showRankingRefresh = true,
     this.title,
     this.bottom,
+    this.showBackground = true,
   });
 
   final int index;
@@ -228,6 +233,7 @@ class HomeAppBar extends StatelessWidget implements PreferredSizeWidget {
   final bool showRankingRefresh;
   final Widget? title;
   final PreferredSizeWidget? bottom;
+  final bool showBackground;
 
   @override
   Size get preferredSize =>
@@ -250,9 +256,14 @@ class HomeAppBar extends StatelessWidget implements PreferredSizeWidget {
             ),
           ),
       centerTitle: false,
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      backgroundColor: Colors.transparent,
       surfaceTintColor: Colors.transparent,
+      elevation: 0,
       scrolledUnderElevation: 0,
+      forceMaterialTransparency: true,
+      flexibleSpace: showBackground
+          ? const AppHeaderSurface(child: SizedBox.expand())
+          : null,
       bottom: bottom,
       actions: [
         if (app.members.profile != null && !app.members.isOperator)
