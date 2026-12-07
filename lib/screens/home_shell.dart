@@ -88,10 +88,9 @@ class _HomeShellState extends State<HomeShell> {
         selectedIndex: index,
         location: currentLocation,
         onDestinationSelected: (i) {
-          navigationShell.goBranch(
-            i,
-            initialLocation: i == navigationShell.currentIndex,
-          );
+          final reselected = i == navigationShell.currentIndex;
+          navigationShell.goBranch(i, initialLocation: reselected);
+          if (!reselected) return;
           setState(() {
             _scrollRequests = [..._scrollRequests];
             _scrollRequests[i]++;

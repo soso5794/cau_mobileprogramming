@@ -59,28 +59,36 @@ void main() {
       'ranking-section-tournament',
     ),
   ]) {
-    testWidgets('${page.$3} animates to top on selection and return', (
-      tester,
-    ) async {
-      final app = makeApp();
-      await app.members.initialize();
-      await app.members.useDemo('demo-basketball');
-      await openApp(tester, app, location: page.$1, size: const Size(390, 620));
-      if (page.$4 != null) await keyTap(tester, page.$4!);
-      await expectAnimatedReturn(tester, page.$3, page.$2);
+    testWidgets(
+      '${page.$3} preserves its offset on return and scrolls on reselect',
+      (tester) async {
+        final app = makeApp();
+        await app.members.initialize();
+        await app.members.useDemo('demo-basketball');
+        await openApp(
+          tester,
+          app,
+          location: page.$1,
+          size: const Size(390, 620),
+        );
+        if (page.$4 != null) await keyTap(tester, page.$4!);
+        await expectAnimatedReturn(tester, page.$3, page.$2);
 
-      await tester.drag(listScroll(page.$3), const Offset(0, -280));
-      await tester.pumpAndSettle();
-      final saved = offset(tester, page.$3);
-      expect(saved, greaterThan(0));
-      final other = page.$2 == '홈' ? '내정보' : '홈';
-      await tap(tester, find.widgetWithText(NavigationDestination, other));
-      // Selecting another tab must leave this tab's stored position alone.
-      expect(offset(tester, page.$3), saved);
-      await tap(tester, find.widgetWithText(NavigationDestination, page.$2));
-      expect(offset(tester, page.$3), 0);
-      expect(tester.takeException(), isNull);
-    });
+        await tester.drag(listScroll(page.$3), const Offset(0, -280));
+        await tester.pumpAndSettle();
+        final saved = offset(tester, page.$3);
+        expect(saved, greaterThan(0));
+        final other = page.$2 == '홈' ? '내정보' : '홈';
+        await tap(tester, find.widgetWithText(NavigationDestination, other));
+        // Selecting another tab must leave this tab's stored position alone.
+        expect(offset(tester, page.$3), saved);
+        await tap(tester, find.widgetWithText(NavigationDestination, page.$2));
+        expect(offset(tester, page.$3), saved);
+        await tap(tester, find.widgetWithText(NavigationDestination, page.$2));
+        expect(offset(tester, page.$3), 0);
+        expect(tester.takeException(), isNull);
+      },
+    );
   }
 
   testWidgets('community scrolls only the visible category and keeps filters', (
