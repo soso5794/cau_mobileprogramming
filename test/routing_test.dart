@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/member_test_support.dart';
+import 'support/l10n_finders.dart';
 
 void main() {
   testWidgets('explicit demo login, five tabs and AI input retention', (
@@ -57,7 +58,7 @@ void main() {
       'keep@example.com',
     );
     await tap(tester, find.text('회원가입'));
-    await tester.pageBack();
+    await tapBack(tester);
     await tester.pumpAndSettle();
     expect(find.text('keep@example.com'), findsOneWidget);
   });
@@ -71,7 +72,7 @@ void main() {
     );
     await demoLogin(tester);
     expect(find.byType(LocationScreen), findsOneWidget);
-    await tester.pageBack();
+    await tapBack(tester);
     await tester.pumpAndSettle();
     expect(router.routeInformationProvider.value.uri.path, '/sports');
   });

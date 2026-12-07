@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/member_test_support.dart';
+import 'support/l10n_finders.dart';
 
 void main() {
   testWidgets(
@@ -71,12 +72,12 @@ void main() {
       await tap(tester, find.text('모임 병합 요청'));
       expect(find.byType(MergeRequestScreen), findsOneWidget);
       expect(app.notifications.unreadCount, 0);
-      await tester.pageBack();
+      await tapBack(tester);
       await tester.pumpAndSettle();
       expect(find.text('읽지 않은 알림이 없어요.'), findsOneWidget);
       await keyTap(tester, 'notification-filter-all');
       expect(find.text('모임 병합 요청'), findsOneWidget);
-      await tester.pageBack();
+      await tapBack(tester);
       await tester.pumpAndSettle();
       expect(
         tester

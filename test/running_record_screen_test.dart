@@ -8,6 +8,7 @@ import 'dart:typed_data';
 import 'support/member_test_support.dart';
 import 'support/running_test_support.dart';
 import 'package:exercise_assist/running/demo_running_records.dart';
+import 'support/l10n_finders.dart';
 
 void main() {
   testWidgets(
@@ -81,7 +82,7 @@ void main() {
       await tap(tester, find.byKey(const Key('import-running-records')));
       await tap(tester, find.text('야외 러닝'));
       expect(find.text('기록을 저장했어요.'), findsOneWidget);
-      await tester.pageBack();
+      await tapBack(tester);
       await tester.pumpAndSettle();
       expect(find.text('야외 러닝'), findsOneWidget);
       expect(find.text('삼성헬스에서 가져옴·출처 확인'), findsNothing);

@@ -160,7 +160,7 @@ void main() {
               ),
             ),
           ),
-          contains('네트워크/브라우저 연결 오류'),
+          contains('인터넷에 연결되어 있지 않거나'),
         );
         expect(
           await fail(

@@ -77,7 +77,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(status.online, isFalse);
     expect(find.byKey(const Key('offline-banner')), findsOneWidget);
-    expect(find.text("You're offline"), findsOneWidget);
+    expect(find.text('인터넷 연결이 끊겼어요'), findsOneWidget);
     expect(find.text('home'), findsOneWidget, reason: 'the app stays usable');
 
     final before = probe.checks;
@@ -90,7 +90,7 @@ void main() {
     probe.controller.add(null);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('Back online.'), findsOneWidget);
+    expect(find.text('인터넷에 다시 연결됐어요.'), findsOneWidget);
     await tester.pump(const Duration(seconds: 4));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('online-banner')), findsNothing);

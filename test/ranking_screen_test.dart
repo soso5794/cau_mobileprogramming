@@ -16,6 +16,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'ranking_data_test.dart' show RankingTestAdmin, RankingTestStore;
 import 'support/member_test_support.dart' hide tap, keyTap;
 import 'support/member_test_support.dart' as member_support show tap;
+import 'support/l10n_finders.dart';
 
 // Keep these legacy ranking fixtures independent from imported running records.
 AppState makeRankingApp({MemberStore? store}) {
@@ -210,7 +211,7 @@ void main() {
     expect(find.text('받은 신청 (0)'), findsOneWidget);
     expect(find.text('내 신청 (0)'), findsOneWidget);
     expect(tester.takeException(), isNull);
-    await tester.pageBack();
+    await tapBack(tester);
     await tester.pumpAndSettle();
 
     expect(find.text('대회 목록'), findsNothing);
@@ -333,7 +334,7 @@ void main() {
           findsOneWidget,
         );
         expect(
-          tester.widget<Text>(find.byKey(Key('ranking-mine-mine-$i'))).data,
+          tester.widget<Text>(keyText(Key('ranking-mine-mine-$i'))).data,
           '공동 1위 · 연결된 팀 $i',
         );
       }
@@ -1119,7 +1120,7 @@ void main() {
       }
       expect(
         tester
-            .widget<Text>(find.byKey(const Key('ranking-mine-tie-run-0')))
+            .widget<Text>(keyText(const Key('ranking-mine-tie-run-0')))
             .data,
         '4위 · 동률 러너 0',
       );
@@ -1303,7 +1304,7 @@ void main() {
       expect(
         tester
             .widget<Text>(
-              find.byKey(const Key('ranking-mine-basketball-example-4')),
+              keyText(const Key('ranking-mine-basketball-example-4')),
             )
             .data,
         contains('5위 · 우리 팀'),
@@ -1474,7 +1475,7 @@ void main() {
       expect(
         tester
             .widget<Text>(
-              find.byKey(const Key('ranking-mine-soccer-example-4')),
+              keyText(const Key('ranking-mine-soccer-example-4')),
             )
             .data,
         contains('5위 · 우리 FC'),
@@ -1615,7 +1616,7 @@ void main() {
       await tester.pumpAndSettle();
       await keyTap(tester, 'ranking-mine-${saved.id}');
       expect(
-        tester.widget<Text>(find.byKey(Key('ranking-mine-${saved.id}'))).data,
+        tester.widget<Text>(keyText(Key('ranking-mine-${saved.id}'))).data,
         contains('1위 · 검증러너'),
       );
       expect(tester.takeException(), isNull);
