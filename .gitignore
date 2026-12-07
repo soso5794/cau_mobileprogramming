@@ -61,3 +61,6 @@ server/data/
 *.sqlite
 *.sqlite-wal
 *.sqlite-shm
+
+# OpenRouter key for --dart-define-from-file (never commit)
+ai_keys.json

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../ai/ai_gateway.dart';
+import '../ai/ai_settings_screen.dart';
+import '../ai/openrouter_gateway.dart';
 import '../models/app_state.dart';
 import '../theme/app_theme.dart';
 
@@ -15,15 +17,19 @@ class _AiChatScreenState extends State<AiChatScreen> {
   final _controller = TextEditingController();
   final _scroll = ScrollController();
   final List<AiTurn> _messages = [
-    const AiTurn('안녕하세요! 운동 전술이나 훈련 방법을 물어보세요.', fromUser: false),
+    const AiTurn(
+      'Hi! I am your AI Coach. Ask me about tactics, drills, warm-ups or training plans.',
+      fromUser: false,
+    ),
   ];
   bool _waiting = false;
   String? _error;
+  String? _lastModel;
   int _generation = 0;
   static const suggestions = [
-    '농구 엘리베이터 전술이 뭐야?',
-    '초보 러닝 주간 계획 추천',
-    '비 오는 날 실내 운동',
+    'What is the elevator play in basketball?',
+    'Weekly running plan for a beginner',
+    'Indoor workout for a rainy day',
   ];
   @override
   void dispose() {
@@ -46,7 +52,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
     final text = retry ? _messages.last.text : _controller.text.trim();
     if (text.isEmpty) return;
     if (text.length > 2000) {
-      setState(() => _error = '질문은 2,000자 이내로 입력해주세요.');
+      setState(() => _error = 'Please keep your question under 2,000 characters.');
       return;
     }
     final owner = context.read<AppState>().loginId;
@@ -73,14 +79,18 @@ class _AiChatScreenState extends State<AiChatScreen> {
           context.read<AppState>().loginId != owner) {
         return;
       }
-      setState(() => _messages.add(AiTurn(reply, fromUser: false)));
+      setState(() {
+        _messages.add(AiTurn(reply, fromUser: false));
+        final g = widget.gateway;
+        if (g is OpenRouterAiGateway) _lastModel = g.lastModel;
+      });
     } on AiFailure catch (e) {
       if (mounted && generation == _generation) {
         setState(() => _error = e.message);
       }
     } catch (_) {
       if (mounted && generation == _generation) {
-        setState(() => _error = '답변을 받지 못했어요. 다시 시도해주세요.');
+        setState(() => _error = 'Could not get an answer. Please try again.');
       }
     } finally {
       if (mounted && generation == _generation) {
@@ -92,9 +102,20 @@ class _AiChatScreenState extends State<AiChatScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final localAi = context.watch<AppState>().usesLocalAi;
+    final app = context.watch<AppState>();
+    final localAi = app.usesLocalAi;
     return Column(
     children: [
+      // Remembered AI settings (model · tone · length · language). Tap to change.
+      ListenableBuilder(
+        listenable: app.aiSettings,
+        builder: (context, _) => _SettingsBanner(
+          summary: app.aiSettings.settings.summary,
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const AiSettingsScreen()),
+          ),
+        ),
+      ),
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         child: Row(
@@ -102,13 +123,15 @@ class _AiChatScreenState extends State<AiChatScreen> {
             Expanded(
               child: Text(
                 localAi
-                    ? '현재는 로컬 규칙 기반 답변이에요. 실제 모델을 사용하려면 공용 서버 모드로 실행해야 해요.'
-                    : '질문과 최근 대화가 AI 서버로 전송돼요. 프로필·캘린더는 자동 전송하지 않아요.',
+                    ? 'Offline coach (rule-based answers). Real AI needs an APK built with an OpenRouter key.'
+                    : app.usesOpenRouter
+                    ? 'Free OpenRouter AI. Your question and recent chat are sent; your profile and calendar are not.${_lastModel == null ? '' : _lastModel == 'offline tip' ? '\nLast answer: offline tip (online AI unavailable)' : '\nLast answer by $_lastModel'}'
+                    : 'Your question and recent chat are sent to the AI server. Your profile and calendar are not.',
                 style: const TextStyle(fontSize: 12),
               ),
             ),
             IconButton(
-              tooltip: '새 대화',
+              tooltip: 'New chat',
               onPressed: _waiting
                   ? null
                   : () => setState(() {
@@ -132,7 +155,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
             if (_waiting) {
               return const Padding(
                 padding: EdgeInsets.all(12),
-                child: Text('답변을 작성하고 있어요…'),
+                child: Text('The AI Coach is typing…'),
               );
             }
             return Column(
@@ -147,7 +170,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
                     key: const Key('ai-retry'),
                     onPressed: () => send(retry: true),
                     icon: const Icon(Icons.replay),
-                    label: const Text('다시 시도'),
+                    label: const Text('Try again'),
                   ),
               ],
             );
@@ -192,7 +215,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
                   textInputAction: TextInputAction.send,
                   decoration: appInputDecoration(
                     context,
-                    hint: '운동에 대해 질문해보세요',
+                    hint: 'Ask about your workout',
                     icon: Icons.chat_bubble_outline_rounded,
                   ).copyWith(counterText: ''),
                   onSubmitted: (_) => send(),
@@ -201,7 +224,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
               const SizedBox(width: 8),
               IconButton.filled(
                 key: const Key('ai-send'),
-                tooltip: '질문 보내기',
+                tooltip: 'Send question',
                 onPressed: _waiting ? null : () => send(),
                 icon: const Icon(Icons.arrow_upward_rounded),
               ),
@@ -291,6 +314,59 @@ class _Bubble extends StatelessWidget {
               bubble,
               const SizedBox(width: 48),
             ],
+    );
+  }
+}
+
+/// Shows the saved AI settings on the chat screen (requirement: a screen that
+/// remembers the user's AI settings) and opens the settings editor.
+class _SettingsBanner extends StatelessWidget {
+  const _SettingsBanner({required this.summary, required this.onTap});
+  final String summary;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+      child: Material(
+        color: scheme.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(14),
+        child: InkWell(
+          key: const Key('ai-settings-banner'),
+          borderRadius: BorderRadius.circular(14),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            child: Row(
+              children: [
+                Icon(Icons.tune_rounded, size: 18, color: scheme.primary),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    summary,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  'Edit',
+                  style: TextStyle(
+                    color: scheme.primary,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

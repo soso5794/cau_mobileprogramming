@@ -4,6 +4,7 @@ import '../members/member_store.dart';
 import '../calendar/workout_event.dart';
 import '../ranking/ranking_data.dart';
 import '../running/running_record.dart';
+import 'example_league.dart';
 
 typedef LeagueRow = Map<String, dynamic>;
 List<LeagueRow> rows(dynamic value) => (value as List? ?? [])
@@ -15,8 +16,13 @@ DateTime dateOf(LeagueRow r) => DateTime.parse(r['start'] as String).toLocal();
 /// Device-only league data. Each mutation persists a complete snapshot before
 /// publishing it; demos and login modes have separate workspaces.
 class LocalLeague extends ChangeNotifier {
-  LocalLeague({MemberStore? store}) : store = store ?? MemoryMemberStore();
+  LocalLeague({MemberStore? store, this.seedExamples = false})
+    : store = store ?? MemoryMemberStore();
   final MemberStore store;
+
+  /// When true (the real app), every workspace gets example teams and
+  /// tournaments so a new user can browse, apply and join right away.
+  final bool seedExamples;
   LeagueRow _root = {};
   String? actor, scope, error;
   bool operator = false,
@@ -222,6 +228,7 @@ class LocalLeague extends ChangeNotifier {
     required bool isDemo,
     required bool shared,
   }) {
+    final previousScope = scope;
     actor = id;
     operator = isOperator;
     demo = isDemo;
@@ -232,6 +239,33 @@ class LocalLeague extends ChangeNotifier {
         : shared
         ? 'server-members'
         : 'local-members';
+    if (seedExamples && scope != null && scope != previousScope) {
+      Future<void>.microtask(ensureExamples);
+    }
+  }
+
+  static const examplesVersion = 1;
+
+  /// Adds example teams, tournaments and games once per workspace. Rows are
+  /// marked `example: true`, owned by fictional members, and never replace
+  /// anything the user created.
+  Future<bool> ensureExamples() async {
+    if (actor == null || data['examplesVersion'] == examplesVersion) {
+      return false;
+    }
+    return change((d) {
+      if (d['examplesVersion'] == examplesVersion) return;
+      final seed = exampleLeagueRows(DateTime.now(), demo: demo);
+      for (final key in ['teams', 'tournaments', 'games']) {
+        final existing = rows(d[key]);
+        final taken = existing.map((r) => r['id']).toSet();
+        d[key] = [
+          ...existing,
+          ...seed[key]!.where((r) => !taken.contains(r['id'])),
+        ];
+      }
+      d['examplesVersion'] = examplesVersion;
+    });
   }
 
   Future<bool> change(void Function(LeagueRow d) action) async {
@@ -1201,9 +1235,15 @@ class LocalLeague extends ChangeNotifier {
 
   Future<bool> seedDemo() => change((d) {
     require(demo, 'DEMO 계정에서만 가상 대회를 만들 수 있어요.');
-    require(rows(d['tournaments']).isEmpty, '이미 대회가 있어요.');
+    require(
+      rows(d['tournaments']).every((t) => t['example'] == true),
+      '이미 대회가 있어요.',
+    );
     final now = DateTime.now();
+    List<LeagueRow> examples(String key) =>
+        rows(d[key]).where((r) => r['example'] == true).toList();
     d['teams'] = [
+      ...examples('teams'),
       for (final s in ['basketball', 'soccer'])
         for (int n = 0; n < 2; n++)
           {
@@ -1221,6 +1261,7 @@ class LocalLeague extends ChangeNotifier {
           },
     ];
     d['tournaments'] = [
+      ...examples('tournaments'),
       for (final s in ['basketball', 'soccer'])
         {
           'id': 'cup-$s',
@@ -1265,6 +1306,7 @@ class LocalLeague extends ChangeNotifier {
       },
     ];
     d['games'] = [
+      ...examples('games'),
       for (final s in ['basketball', 'soccer'])
         for (int n = 0; n < 6; n++)
           {

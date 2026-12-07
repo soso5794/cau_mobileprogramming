@@ -1,5 +1,7 @@
 # 운동 Assist
 
+> **AI (OpenRouter, free multimodal models):** see [docs/AI_FEATURES.md](docs/AI_FEATURES.md). Build with `--dart-define-from-file=ai_keys.json` to enable the AI Coach, photo scan and AI settings with real models.
+
 운동 Assist는 운동 메이트 탐색, 종목별 모집·참가, 모임 병합, QR 운동 인증, 개인 티어, 운동 일정·날씨 분석과 AI 운동 도우미를 제공하는 Flutter 앱입니다.
 
 > **중요:** 이 프로젝트는 두 가지 실행 모드를 지원합니다. 기본 실행은 로컬 모드이고, 실제 OpenRouter AI와 공용 계정·DEMO 서버 작업 공간을 사용하려면 Node.js 서버를 실행한 뒤 `USE_SERVER=true`로 Flutter를 실행해야 합니다.
