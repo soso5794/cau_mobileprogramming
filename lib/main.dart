@@ -1,6 +1,8 @@
 import 'league/local_league.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'design/offline_banner.dart';
+import 'shared/network_status.dart';
 import 'package:go_router/go_router.dart';
 
 import 'models/app_state.dart';
@@ -38,6 +40,8 @@ Future<void> main() async {
       // Example teams and tournaments so reviewers can try every feature.
       seedExamples: true,
     ),
+    // Watches the connection for the offline banner.
+    network: NetworkStatus.device(),
     members: MemberController(repository),
     notifications: NotificationCenter(
       store: PreferencesMemberStore(storageKey: 'exercise_assist_inbox_v1'),
@@ -115,6 +119,9 @@ class _ExerciseAssistAppState extends State<ExerciseAssistApp> {
       theme: AppTheme.light(),
       themeMode: ThemeMode.light,
       routerConfig: _router,
+      // Offline / back-online banner above every screen.
+      builder: (context, child) =>
+          OfflineBanner(status: app.network, child: child ?? const SizedBox()),
     );
   }
 }
