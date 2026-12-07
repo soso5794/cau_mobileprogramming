@@ -57,9 +57,10 @@ class _HomeShellState extends State<HomeShell> {
   @override
   Widget build(BuildContext context) {
     final index = navigationShell.currentIndex;
-    final currentPath = GoRouter.of(
+    final currentLocation = GoRouter.of(
       context,
-    ).routeInformationProvider.value.uri.path;
+    ).routeInformationProvider.value.uri;
+    final currentPath = currentLocation.path;
     final isFeaturePage =
         [
           '/me/plan',
@@ -84,6 +85,7 @@ class _HomeShellState extends State<HomeShell> {
       body: TabScrollRequest(counts: _scrollRequests, child: navigationShell),
       bottomNavigationBar: _GlassNavigationBar(
         selectedIndex: index,
+        location: currentLocation,
         onDestinationSelected: (i) {
           navigationShell.goBranch(
             i,
@@ -102,16 +104,120 @@ class _HomeShellState extends State<HomeShell> {
 
 /// A floating capsule with real backdrop blur, retaining Material navigation
 /// semantics, destinations, keyboard focus and the existing tab callbacks.
-class _GlassNavigationBar extends StatelessWidget {
+class _GlassNavigationBar extends StatefulWidget {
   const _GlassNavigationBar({
     required this.selectedIndex,
+    required this.location,
     required this.onDestinationSelected,
     required this.destinations,
   });
 
   final int selectedIndex;
+  final Uri location;
   final ValueChanged<int> onDestinationSelected;
   final List<NavigationDestination> destinations;
+
+  @override
+  State<_GlassNavigationBar> createState() => _GlassNavigationBarState();
+}
+
+class _GlassNavigationBarState extends State<_GlassNavigationBar>
+    with SingleTickerProviderStateMixin {
+  final _indicatorKey = GlobalKey();
+  final _pointers = <int>{};
+  late final AnimationController _position;
+  double? _dragStartX;
+  double? _dragOrigin;
+  double? _dragPosition;
+
+  @override
+  void initState() {
+    super.initState();
+    _position = AnimationController.unbounded(
+      vsync: this,
+      value: widget.selectedIndex.toDouble(),
+    )..addListener(() => setState(() {}));
+  }
+
+  void _alignIndicator(int index) {
+    _position.animateTo(
+      index.toDouble(),
+      duration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : const Duration(milliseconds: 220),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
+  void _clearDrag() {
+    _dragStartX = null;
+    _dragOrigin = null;
+    _dragPosition = null;
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // A resize, rotation or text-scale change invalidates pointer geometry.
+    _clearDrag();
+    _alignIndicator(widget.selectedIndex);
+  }
+
+  @override
+  void didUpdateWidget(_GlassNavigationBar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.selectedIndex != widget.selectedIndex ||
+        oldWidget.location != widget.location ||
+        oldWidget.destinations.length != widget.destinations.length) {
+      _clearDrag();
+      _alignIndicator(widget.selectedIndex);
+    }
+  }
+
+  void _dragDown(DragDownDetails details, double width) {
+    _clearDrag();
+    final indicator =
+        _indicatorKey.currentContext?.findRenderObject() as RenderBox?;
+    if (indicator == null || width <= 0) return;
+    final pill = RRect.fromRectAndRadius(
+      Offset.zero & indicator.size,
+      const Radius.circular(40),
+    );
+    if (!pill.contains(indicator.globalToLocal(details.globalPosition))) return;
+    _dragStartX = details.globalPosition.dx;
+    // Start at the painted position, even during a tap's slide animation.
+    _dragOrigin = _position.value;
+    _position.stop();
+  }
+
+  void _moveDrag(Offset position, double width) {
+    if (_dragStartX == null || _dragOrigin == null) return;
+    _dragPosition = (_dragOrigin! + (position.dx - _dragStartX!) / width).clamp(
+      0.0,
+      (widget.destinations.length - 1).toDouble(),
+    );
+    _position.value = _dragPosition!;
+  }
+
+  void _endDrag(DragEndDetails details) {
+    final destination = _dragPosition?.round();
+    _clearDrag();
+    _alignIndicator(destination ?? widget.selectedIndex);
+    if (destination != null && destination != widget.selectedIndex) {
+      widget.onDestinationSelected(destination);
+    }
+  }
+
+  void _cancelDrag() {
+    _clearDrag();
+    _alignIndicator(widget.selectedIndex);
+  }
+
+  @override
+  void dispose() {
+    _position.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -152,58 +258,87 @@ class _GlassNavigationBar extends StatelessWidget {
                 ),
                 child: LayoutBuilder(
                   builder: (context, constraints) {
-                    final width = constraints.maxWidth / destinations.length;
-                    return Stack(
-                      children: [
-                        AnimatedPositioned(
-                          duration: duration,
-                          curve: Curves.easeOutCubic,
-                          left: width * selectedIndex + 3,
-                          top: 4,
-                          bottom: 4,
-                          width: width - 6,
-                          child: IgnorePointer(
-                            child: DecoratedBox(
-                              decoration: BoxDecoration(
-                                color: Colors.black.withValues(alpha: 0.12),
-                                borderRadius: BorderRadius.circular(40),
+                    final width =
+                        constraints.maxWidth / widget.destinations.length;
+                    return Listener(
+                      onPointerDown: (event) {
+                        _pointers.add(event.pointer);
+                        if (_pointers.length > 1) _cancelDrag();
+                      },
+                      onPointerUp: (event) => _pointers.remove(event.pointer),
+                      // An accepted Flutter drag can also end on pointer cancel.
+                      onPointerCancel: (event) {
+                        _pointers.remove(event.pointer);
+                        _cancelDrag();
+                      },
+                      child: GestureDetector(
+                        excludeFromSemantics: true,
+                        onHorizontalDragDown: (details) =>
+                            _dragDown(details, width),
+                        onHorizontalDragStart: (details) =>
+                            _moveDrag(details.globalPosition, width),
+                        onHorizontalDragUpdate: (details) =>
+                            _moveDrag(details.globalPosition, width),
+                        onHorizontalDragEnd: _endDrag,
+                        onHorizontalDragCancel: _cancelDrag,
+                        child: Stack(
+                          children: [
+                            Positioned(
+                              key: const ValueKey('main-tab-indicator'),
+                              left: width * _position.value + 3,
+                              top: 4,
+                              bottom: 4,
+                              width: width - 6,
+                              child: IgnorePointer(
+                                child: DecoratedBox(
+                                  key: _indicatorKey,
+                                  decoration: BoxDecoration(
+                                    color: Colors.black.withValues(alpha: 0.12),
+                                    borderRadius: BorderRadius.circular(40),
+                                  ),
+                                ),
                               ),
                             ),
-                          ),
-                        ),
-                        NavigationBarTheme(
-                          data: NavigationBarTheme.of(context).copyWith(
-                            iconTheme: const WidgetStatePropertyAll(
-                              IconThemeData(size: 24, color: Color(0xFF111111)),
-                            ),
-                            labelTextStyle: WidgetStateProperty.resolveWith(
-                              (states) => TextStyle(
-                                fontSize: 11,
-                                color: const Color(0xFF111111),
-                                fontWeight:
-                                    states.contains(WidgetState.selected)
-                                    ? FontWeight.w700
-                                    : FontWeight.w500,
+                            NavigationBarTheme(
+                              data: NavigationBarTheme.of(context).copyWith(
+                                iconTheme: const WidgetStatePropertyAll(
+                                  IconThemeData(
+                                    size: 24,
+                                    color: Color(0xFF111111),
+                                  ),
+                                ),
+                                labelTextStyle: WidgetStateProperty.resolveWith(
+                                  (states) => TextStyle(
+                                    fontSize: 11,
+                                    color: const Color(0xFF111111),
+                                    fontWeight:
+                                        states.contains(WidgetState.selected)
+                                        ? FontWeight.w700
+                                        : FontWeight.w500,
+                                  ),
+                                ),
+                              ),
+                              child: NavigationBar(
+                                height: largeLabels ? 72 : 56,
+                                backgroundColor: Colors.transparent,
+                                surfaceTintColor: Colors.transparent,
+                                shadowColor: Colors.transparent,
+                                elevation: 0,
+                                indicatorColor: Colors.transparent,
+                                labelPadding: EdgeInsets.zero,
+                                labelBehavior:
+                                    NavigationDestinationLabelBehavior
+                                        .alwaysShow,
+                                selectedIndex: widget.selectedIndex,
+                                animationDuration: duration,
+                                onDestinationSelected:
+                                    widget.onDestinationSelected,
+                                destinations: widget.destinations,
                               ),
                             ),
-                          ),
-                          child: NavigationBar(
-                            height: largeLabels ? 72 : 56,
-                            backgroundColor: Colors.transparent,
-                            surfaceTintColor: Colors.transparent,
-                            shadowColor: Colors.transparent,
-                            elevation: 0,
-                            indicatorColor: Colors.transparent,
-                            labelPadding: EdgeInsets.zero,
-                            labelBehavior:
-                                NavigationDestinationLabelBehavior.alwaysShow,
-                            selectedIndex: selectedIndex,
-                            animationDuration: duration,
-                            onDestinationSelected: onDestinationSelected,
-                            destinations: destinations,
-                          ),
+                          ],
                         ),
-                      ],
+                      ),
                     );
                   },
                 ),
