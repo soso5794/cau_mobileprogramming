@@ -139,5 +139,6 @@ docs/            feature documents (some in Korean), Korean development log: doc
 | AI | DeepSeek V4.1 Flash via [OpenRouter](https://openrouter.ai/) |
 | Icons | Flutter Material Icons (Apache 2.0) |
 | Sample poster | Made by the team for the photo-scan demo |
+| Link UP logo and app icon | Designed by the team for this project |
 
 The design was inspired by the mood of sports apps (large photos, bold white text); no images, logos or layouts were copied.
