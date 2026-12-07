@@ -16,10 +16,7 @@ class FeaturePage extends StatelessWidget {
         icon: const Icon(Icons.chevron_left_rounded, size: 30),
         onPressed: () => context.canPop() ? context.pop() : context.go('/me'),
       ),
-      title: AppText(
-        title,
-        style: const TextStyle(fontWeight: FontWeight.w600),
-      ),
+      title: AppText(title, style: const TextStyle(fontWeight: FontWeight.w600)),
     ),
     body: Center(
       child: ConstrainedBox(

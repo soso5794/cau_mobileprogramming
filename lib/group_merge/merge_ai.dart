@@ -1,4 +1,7 @@
 import 'dart:convert';
+import '../ai/ai_settings.dart';
+import '../ai/ai_gateway.dart';
+import '../ai/openrouter_client.dart';
 import '../shared/app_mode.dart';
 import '../shared/shared_api.dart';
 import 'package:http/http.dart' as http;
@@ -20,7 +23,8 @@ class MergeAi {
     List<String> extras, {
     String proposal = '',
     http.Client? client,
-    String? languageCode,
+    OpenRouterClient? openRouter,
+    String model = defaultAiModel,
   }) async {
     final nonempty = extras.where((s) => s.trim().isNotEmpty).toList();
     if (proposal.isEmpty && nonempty.length <= 1) {
@@ -33,9 +37,63 @@ class MergeAi {
         nonempty,
       );
     }
-    // 로컬 모드: 서버 AI 대신 반대되는 조건(남/여, 있음/없음 등)을 규칙으로 찾는다.
-    if (!useServer && client == null)
-      return localMergeReview(nonempty, proposal);
+    // Local app: use the class DeepSeek key directly. Without a key or when
+    // the provider fails, preserve the same deterministic rule-based review.
+    if (client == null) {
+      if (openRouter == null && !OpenRouterClient.isConfigured) {
+        return _withFallbackNotice(
+          localMergeReview(nonempty, proposal),
+          'OpenRouter 키가 없어 규칙 기반 병합 검토를 사용했어요.',
+        );
+      }
+      final ai = openRouter ?? OpenRouterClient();
+      try {
+        final reply = await ai.complete(
+          model: model,
+          maxTokens: 700,
+          temperature: 0.2,
+          messages: [
+            {
+              'role': 'system',
+              'content': '너는 운동 모임 병합 조건 검토자야. 조건끼리 충돌하는지 확인하고 JSON만 반환해. 형식: {"verdict":"compatible|needs_review|conflict","summary":"한국어 1~2문장","conflicts":["충돌 항목"],"proposals":["확인 제안"]}. 실제로 주어진 조건만 사용하고 추측하지 마. 모든 참가자가 최종 조건에 동의해야 병합할 수 있다고 안내해.',
+            },
+            {
+              'role': 'user',
+              'content': jsonEncode({'조건': nonempty, '제안': proposal}),
+            },
+          ],
+        );
+        final parsed = extractJsonObject(reply.text);
+        final verdict = parsed?['verdict'];
+        final summary = parsed?['summary'];
+        final conflicts = parsed?['conflicts'];
+        final proposals = parsed?['proposals'];
+        if (verdict is! String ||
+            !const {'compatible', 'needs_review', 'conflict'}.contains(verdict) ||
+            summary is! String ||
+            summary.trim().isEmpty) {
+          throw const AiFailure('DeepSeek 응답의 병합 검토 형식이 올바르지 않아요.');
+        }
+        return MergeReview(
+          verdict,
+          summary.trim(),
+          conflicts is List ? conflicts.whereType<String>().take(8).toList() : const [],
+          proposals is List ? proposals.whereType<String>().take(8).toList() : const [],
+        );
+      } on AiFailure catch (error) {
+        return _withFallbackNotice(
+          localMergeReview(nonempty, proposal),
+          'AI 병합 분석 실패: ${error.message} 규칙 기반 결과를 표시했어요.',
+        );
+      } catch (error) {
+        return _withFallbackNotice(
+          localMergeReview(nonempty, proposal),
+          'AI 병합 분석 중 오류($error)가 발생해 규칙 기반 결과를 표시했어요.',
+        );
+      } finally {
+        if (openRouter == null) ai.close();
+      }
+    }
     final url = const String.fromEnvironment('AI_BASE_URL').isNotEmpty
         ? Uri.parse(const String.fromEnvironment('AI_BASE_URL'))
         : accountBaseUrl();
@@ -49,11 +107,7 @@ class MergeAi {
               if (ApiSession.token != null)
                 'Authorization': 'Bearer ${ApiSession.token}',
             },
-            body: jsonEncode({
-              'extras': extras,
-              'proposal': proposal,
-              if (languageCode != null) 'language': languageCode,
-            }),
+            body: jsonEncode({'extras': extras, 'proposal': proposal}),
           )
           .timeout(const Duration(seconds: 55));
       if (r.statusCode != 200) {
@@ -69,6 +123,13 @@ class MergeAi {
 }
 
 /// 규칙 기반 병합 검토: 서로 반대되는 표현이 다른 모임의 추가 조건에 함께 있으면 확인 필요로 표시한다.
+MergeReview _withFallbackNotice(MergeReview base, String notice) => MergeReview(
+  base.verdict,
+  '$notice\n${base.summary}',
+  base.conflicts,
+  base.proposals,
+);
+
 MergeReview localMergeReview(List<String> extras, String proposal) {
   const opposites = [
     ('남자', '여자'),
@@ -83,8 +144,7 @@ MergeReview localMergeReview(List<String> extras, String proposal) {
   for (var i = 0; i < extras.length; i++) {
     for (var j = i + 1; j < extras.length; j++) {
       for (final (a, b) in opposites) {
-        final clash =
-            (extras[i].contains(a) && extras[j].contains(b)) ||
+        final clash = (extras[i].contains(a) && extras[j].contains(b)) ||
             (extras[i].contains(b) && extras[j].contains(a));
         if (clash) conflicts.add('"${extras[i]}" ↔ "${extras[j]}"');
       }

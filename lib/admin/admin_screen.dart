@@ -277,17 +277,13 @@ class _AdminScreenState extends State<AdminScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              p.isDemo ? context.tr(p.nickname) : p.nickname,
+            AppText(
+              p.nickname,
               style: const TextStyle(fontWeight: FontWeight.w600),
             ),
             Text(p.email),
             AppText(p.isDemo ? 'DEMO 회원' : '일반/운영 회원'),
-            AppText(
-              p.sports.isEmpty
-                  ? '관심 종목 미설정'
-                  : sportsInDisplayOrder(p.sports).join(' · '),
-            ),
+            AppText(p.sports.isEmpty ? '관심 종목 미설정' : sportsInDisplayOrder(p.sports).join(' · ')),
             if ((p.common['bio'] ?? '').isNotEmpty) AppText(p.common['bio']!),
             TextButton(
               key: Key('admin-profile-${p.id}'),

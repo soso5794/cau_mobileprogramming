@@ -162,9 +162,9 @@ class _RecruitmentCreateScreenState extends State<RecruitmentCreateScreen> {
           _end = r.end!;
           filled++;
         } else {
-          final end = _at(
-            start,
-          ).add(length <= Duration.zero ? const Duration(hours: 1) : length);
+          final end = _at(start).add(
+            length <= Duration.zero ? const Duration(hours: 1) : length,
+          );
           _end = end.day == _date.day
               ? TimeOfDay(hour: end.hour, minute: end.minute)
               : const TimeOfDay(hour: 23, minute: 59);
@@ -185,9 +185,7 @@ class _RecruitmentCreateScreenState extends State<RecruitmentCreateScreen> {
         final joined = _details.text.trim().isEmpty
             ? r.notes!
             : '${_details.text.trim()}\n${r.notes!}';
-        _details.text = joined.length <= 1000
-            ? joined
-            : joined.substring(0, 1000);
+        _details.text = joined.length <= 1000 ? joined : joined.substring(0, 1000);
         filled++;
       }
       _error = null;
@@ -244,16 +242,8 @@ class _RecruitmentCreateScreenState extends State<RecruitmentCreateScreen> {
     RecruitmentDraft? draft;
     try {
       draft = manual
-          ? RecruitmentDraft(
-              context.tr('${input.sport} 함께하실 분 모집'),
-              input.details.isEmpty
-                  ? context.tr('${input.sport} 함께하실 분을 모집합니다.')
-                  : input.details,
-            )
-          : await _ai.generate(
-              input,
-              languageCode: Localizations.localeOf(context).languageCode,
-            );
+          ? RecruitmentDraft.manual(input)
+          : await _ai.generate(input);
     } on RecruitmentAiFailure catch (e) {
       if (mounted) setState(() => _error = e.message);
     } finally {
@@ -295,10 +285,7 @@ class _RecruitmentCreateScreenState extends State<RecruitmentCreateScreen> {
     controller: c,
     enabled: !_busy,
     keyboardType: TextInputType.number,
-    decoration: InputDecoration(
-      labelText: context.tr(label),
-      suffixText: context.tr('명'),
-    ),
+    decoration: InputDecoration(labelText: context.tr(label), suffixText: context.tr('명')),
     validator: (v) {
       final n = int.tryParse(v?.trim() ?? '');
       return n == null || n < 1 || n > 100 ? '1~100명' : null;
@@ -342,9 +329,7 @@ class _RecruitmentCreateScreenState extends State<RecruitmentCreateScreen> {
                 OutlinedButton.icon(
                   onPressed: _busy ? null : _pickDate,
                   icon: const Icon(Icons.calendar_today_outlined),
-                  label: AppText(
-                    '${_date.year}년 ${_date.month}월 ${_date.day}일',
-                  ),
+                  label: AppText('${_date.year}년 ${_date.month}월 ${_date.day}일'),
                 ),
                 Row(
                   children: [
@@ -442,20 +427,9 @@ class _RecruitmentCreateScreenState extends State<RecruitmentCreateScreen> {
                           selected:
                               _fields[entry.key]?.contains(option) ?? false,
                           selectedColor: filterSelectionColor(option),
-                          labelStyle:
-                              (_fields[entry.key]?.contains(option) ?? false) &&
-                                  filterSelectionColor(option) != null
-                              ? TextStyle(
-                                  color: sportSelectionForeground(
-                                    filterSelectionColor(option)!,
-                                  ),
-                                )
-                              : null,
-                          checkmarkColor: filterSelectionColor(option) == null
-                              ? null
-                              : sportSelectionForeground(
-                                  filterSelectionColor(option)!,
-                                ),
+                          labelStyle: (_fields[entry.key]?.contains(option) ?? false) && filterSelectionColor(option) != null
+                              ? TextStyle(color: sportSelectionForeground(filterSelectionColor(option)!)) : null,
+                          checkmarkColor: filterSelectionColor(option) == null ? null : sportSelectionForeground(filterSelectionColor(option)!),
                           onSelected: _busy
                               ? null
                               : (selected) => setState(() {
@@ -507,10 +481,7 @@ class _RecruitmentCreateScreenState extends State<RecruitmentCreateScreen> {
                 if (_error != null)
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 8),
-                    child: AppText(
-                      _error!,
-                      style: TextStyle(color: scheme.error),
-                    ),
+                    child: AppText(_error!, style: TextStyle(color: scheme.error)),
                   ),
                 const SizedBox(height: 12),
                 FilledButton.icon(
@@ -619,10 +590,23 @@ class _RecruitmentPreviewScreenState extends State<RecruitmentPreviewScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 AppText(
-                  widget.manual ? '직접 작성 초안' : 'AI 생성 초안',
+                  widget.draft.warning != null
+                      ? '규칙 기반 대체 초안'
+                      : widget.manual ? '직접 작성 초안' : 'AI 생성 초안',
                   style: Theme.of(context).textTheme.titleLarge,
                 ),
                 const AppText('내용을 확인하고 수정해주세요. 매칭에 사용하는 조건은 이전 화면의 입력값이에요.'),
+                if (widget.draft.warning != null) ...[
+                  const SizedBox(height: 10),
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).colorScheme.tertiaryContainer,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: AppText(widget.draft.warning!),
+                  ),
+                ],
                 const SizedBox(height: 16),
                 TextFormField(
                   errorBuilder: (context, error) => AppText(error),

@@ -1,59 +1,39 @@
-# OpenRouter AI 설정
+# OpenRouter 직접 연결 설정
 
-## 사용할 모델
+현재 배포본은 로컬 데이터 모드이며 Flutter에서 OpenRouter를 직접 호출합니다. Node.js 서버를 실행할 필요가 없습니다. 기본 AI 모델은 `deepseek/deepseek-v4.1-flash`입니다.
 
-기본 모델: `deepseek/deepseek-v4.1-flash`
+## 1. 키 파일 생성
 
-OpenRouter의 OpenAI 호환 Chat Completions API를 사용합니다. 현재 구현된 실제 AI 호출은 다음 경로에서 처리합니다.
-
-- 운동 도우미, 메이트 매칭 설명, AI 주간 계획 설명: `POST /api/chat`
-- 모집글 생성: `POST /api/recruitment/generate` (JSON Schema 응답)
-- 모임 병합 조건 분석: `POST /api/group-merge/review` (JSON Schema 응답)
-
-Flutter는 기존 Node 서버 API를 계속 호출하며, OpenRouter 키나 외부 모델 URL을 직접 알지 못합니다.
-
-## 서버 설정
-
-1. [OpenRouter 키 페이지](https://openrouter.ai/settings/keys)에서 API 키를 발급합니다.
-2. `server/.env.example`을 복사해 `server/.env`를 만듭니다. 기존 `.env`가 있으면 덮어쓰지 않습니다.
-3. `OPENROUTER_API_KEY`에 새 키를 입력합니다.
-4. 기본 모델 값이 다음과 같은지 확인합니다.
-
-```dotenv
-OPENROUTER_API_KEY=sk-or-v1-...
-OPENROUTER_BASE_URL=https://openrouter.ai/api/v1
-OPENROUTER_MODEL=deepseek/deepseek-v4.1-flash
-```
-
-`OPENROUTER_MODEL` 하나가 운동 도우미, 메이트 매칭, 주간 계획, 모집글 생성, 모임 병합 검토에 공통 적용됩니다. `OPENAI_API_KEY`는 읽지 않습니다.
-
-## 실행
-
-서버 터미널:
+프로젝트 루트에서 실행합니다.
 
 ```powershell
-cd server
-npm.cmd ci
-npm.cmd start
+Copy-Item ai_keys.example.json ai_keys.json
+notepad ai_keys.json
 ```
 
-두 번째 터미널, 프로젝트 루트:
+파일 내용:
+
+```json
+{
+  "OPENROUTER_API_KEY": "여기에_수업용_API_키"
+}
+```
+
+## 2. Chrome 개발 실행
 
 ```powershell
 flutter pub get
-flutter run -d chrome --dart-define=USE_SERVER=true
+flutter run -d chrome --dart-define-from-file=ai_keys.json
 ```
 
-공용 서버 모드는 실제 서버 회원 인증이 필요합니다. `DEMO` 로컬 계정은 로컬 시연 동작을 유지합니다.
+## 3. Android APK 생성
 
-서버 상태 확인: `http://127.0.0.1:8787/health`
+```powershell
+flutter build apk --release --dart-define-from-file=ai_keys.json
+```
 
-`configured: true`, `provider: OpenRouter`, `model: deepseek/deepseek-v4.1-flash`인지 확인합니다. 서버의 기존 `.env`에도 이 모델 ID를 입력하고 서버를 재시작해야 합니다. 이는 키의 존재 여부만 알려주므로 실제 요청 성공은 앱에서 각 AI 기능을 실행해 확인해야 합니다.
+생성 위치: `build/app/outputs/flutter-apk/app-release.apk`
 
-## 보안 및 한도
+## 사용 한도 및 키 주의사항
 
-- 실제 키는 `server/.env`에만 저장합니다. Flutter, `--dart-define`, GitHub, ZIP, 스크린샷에 넣지 않습니다.
-- 이전에 대화나 스크린샷으로 노출된 키는 폐기하고 새 키를 발급합니다.
-- OpenRouter 무료 모델은 요청 제한이 있습니다. 429 응답이면 잠시 기다리거나 OpenRouter 대시보드에서 사용량을 확인합니다.
-- API 키, 모델 내부 원문 오류는 앱에 노출하지 않습니다. 매칭 분석은 `purpose: mate-match`로 전송되며 추론 비활성화와 별도 토큰 한도를 사용합니다.
-- 이 전환은 AI 제공업체 호출부만 변경했습니다. SQLite, 회원 인증/세션, QR XP 검증, SMTP, Geoapify, 관리자 및 모집글/랭킹 저장 로직은 별도 변경하지 않았습니다.
+수업용 키의 하루 $10 한도는 해당 키를 사용하는 모든 학생이 공유합니다. 앱 바이너리에 키를 포함하면 추출 가능하므로 배포 담당자는 사용량을 모니터링하고 필요하면 키를 교체해야 합니다. `ai_keys.json`은 Git에 올리지 마세요.

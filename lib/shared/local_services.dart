@@ -2,6 +2,7 @@ import 'dart:math';
 
 import '../admin/admin_gateway.dart';
 import '../ai/ai_gateway.dart';
+import '../ai/ai_settings.dart';
 import '../map/sport_place.dart';
 import '../members/member_models.dart';
 import '../members/password_reset_service.dart';
@@ -124,6 +125,7 @@ class LocalAiGateway implements AiGateway {
   Future<String> answer(
     List<AiTurn> history, {
     AiRequestPurpose purpose = AiRequestPurpose.general,
+    AiReplyLanguage? replyLanguage,
   }) async {
     final last = history.lastWhere((t) => t.fromUser, orElse: () => const AiTurn('', fromUser: true));
     return '${localCoachReply(last.text)}\n\n$notice';

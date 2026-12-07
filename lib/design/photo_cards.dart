@@ -381,11 +381,7 @@ class PhotoListCard extends StatelessWidget {
                 width: 108,
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(minHeight: 118),
-                  child: SportPhoto(
-                    sport: sport,
-                    iconSize: 32,
-                    variant: variant,
-                  ),
+                  child: SportPhoto(sport: sport, iconSize: 32, variant: variant),
                 ),
               ),
               Expanded(
@@ -539,7 +535,9 @@ class PhotoSectionHeading extends StatelessWidget {
                 const SizedBox(height: 2),
                 AppText(
                   title,
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                  style: Theme.of(
+                    context,
+                  ).textTheme.titleLarge?.copyWith(
                     fontWeight: FontWeight.w600,
                     letterSpacing: -0.45,
                   ),

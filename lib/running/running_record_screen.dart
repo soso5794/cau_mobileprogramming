@@ -283,9 +283,7 @@ class _Metrics extends StatelessWidget {
     runSpacing: 10,
     children: [
       AppText('거리 ${record.distanceLabel}'),
-      AppText(
-        '${record.isMeasured ? '운동 시간' : '총 시간'} ${record.durationLabel}',
-      ),
+      AppText('${record.isMeasured ? '운동 시간' : '총 시간'} ${record.durationLabel}'),
       AppText('평균 페이스 ${record.paceLabel}'),
     ],
   );
@@ -300,11 +298,7 @@ class _RecordTile extends StatelessWidget {
     child: ListTile(
       contentPadding: const EdgeInsets.all(14),
       onTap: onTap,
-      title: AppText(
-        record.title,
-        maxLines: 3,
-        overflow: TextOverflow.ellipsis,
-      ),
+      title: AppText(record.title, maxLines: 3, overflow: TextOverflow.ellipsis),
       subtitle: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -442,9 +436,7 @@ class _RouteMapState extends State<RunningRouteMap> {
                 padding: const EdgeInsets.all(8),
                 child: Column(
                   children: [
-                    const AppText(
-                      '지도 배경을 불러오지 못했어요. 저장된 경로와 운동 수치는 계속 볼 수 있어요.',
-                    ),
+                    const AppText('지도 배경을 불러오지 못했어요. 저장된 경로와 운동 수치는 계속 볼 수 있어요.'),
                     TextButton(
                       onPressed: () => setState(() {
                         failed = false;

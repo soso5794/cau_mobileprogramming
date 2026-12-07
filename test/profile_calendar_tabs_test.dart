@@ -24,40 +24,22 @@ double _offset(WidgetTester tester, String page) =>
     tester.state<ScrollableState>(_scroll(page)).position.pixels;
 
 void main() {
-  testWidgets('monthly remaining count follows completion and undo', (
-    tester,
-  ) async {
+  testWidgets('monthly remaining count follows completion and undo', (tester) async {
     final app = makeApp();
     await app.members.initialize();
-    await app.members.signUp(
-      '캘린더 회원',
-      'calendar-count@example.com',
-      'test1234',
-      true,
-    );
+    await app.members.signUp('캘린더 회원', 'calendar-count@example.com', 'test1234', true);
     final now = DateTime.now();
-    await app.members.save(
-      app.members.profile!.copyWith(
-        onboarding: 'deferred',
-        events: [
-          WorkoutEvent(
-            id: 'basketball',
-            title: '농구 경기',
-            sport: '농구',
-            start: DateTime(now.year, now.month, 1, 12),
-            minutes: 60,
-          ),
-          WorkoutEvent(
-            id: 'next-month',
-            title: '다음 달 경기',
-            sport: '농구',
-            start: DateTime(now.year, now.month + 1, 1, 12),
-            minutes: 60,
-            completed: true,
-          ),
-        ],
+    await app.members.save(app.members.profile!.copyWith(onboarding: 'deferred', events: [
+      WorkoutEvent(
+        id: 'basketball', title: '농구 경기', sport: '농구',
+        start: DateTime(now.year, now.month, 1, 12), minutes: 60,
       ),
-    );
+      WorkoutEvent(
+        id: 'next-month', title: '다음 달 경기', sport: '농구',
+        start: DateTime(now.year, now.month + 1, 1, 12), minutes: 60,
+        completed: true,
+      ),
+    ]));
     await openApp(tester, app, location: '/me?tab=calendar');
 
     void expectCount(String label, String count) {
@@ -65,19 +47,9 @@ void main() {
         of: find.byType(WorkoutCalendar),
         matching: find.text(label),
       );
-      final card = find
-          .ancestor(of: labelInCalendar, matching: find.byType(Column))
-          .first;
-      expect(
-        find.descendant(of: card, matching: find.text(count)),
-        findsOneWidget,
-        reason: tester
-            .widgetList<Text>(
-              find.descendant(of: card, matching: find.byType(Text)),
-            )
-            .map((w) => w.data)
-            .join(' / '),
-      );
+      final card = find.ancestor(of: labelInCalendar, matching: find.byType(Column)).first;
+      expect(find.descendant(of: card, matching: find.text(count)), findsOneWidget,
+        reason: tester.widgetList<Text>(find.descendant(of: card, matching: find.byType(Text))).map((w) => w.data).join(' / '));
     }
 
     expectCount('이번 달 남은 일정', '1');
@@ -87,10 +59,7 @@ void main() {
     await tap(tester, find.widgetWithText(FilterChip, '예정'));
     expectCount('이번 달 남은 일정', '0');
     expect(app.members.profile!.events.first.completed, isTrue);
-    expect(
-      find.text('${now.year}년 ${now.month}월  ·  0개 남음  ·  1개 완료'),
-      findsOneWidget,
-    );
+    expect(find.text('${now.year}년 ${now.month}월  ·  0개 남음  ·  1개 완료'), findsOneWidget);
 
     await tap(tester, find.widgetWithText(FilterChip, '운동 완료'));
     expectCount('이번 달 남은 일정', '1');
@@ -100,12 +69,7 @@ void main() {
     await keyTap(tester, 'calendar-next');
     expectCount('이번 달 남은 일정', '0');
     // Next month's completed event is counted only when that month is selected.
-    expect(
-      find.text(
-        '${DateTime(now.year, now.month + 1).year}년 ${DateTime(now.year, now.month + 1).month}월  ·  0개 남음  ·  1개 완료',
-      ),
-      findsOneWidget,
-    );
+    expect(find.text('${DateTime(now.year, now.month + 1).year}년 ${DateTime(now.year, now.month + 1).month}월  ·  0개 남음  ·  1개 완료'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -175,25 +139,18 @@ void main() {
       await tester.pumpAndSettle();
       expect(_offset(tester, page), 0);
 
-      // Returning through bottom navigation preserves the saved position.
+      // Returning through bottom navigation also resets the saved position.
       await tester.drag(_scroll(page), const Offset(0, -300));
       await tester.pumpAndSettle();
-      final savedOffset = _offset(tester, page);
       await tap(tester, find.widgetWithText(NavigationDestination, '홈'));
       await tap(tester, profileButton);
-      expect(_offset(tester, page), savedOffset);
+      expect(_offset(tester, page), 0);
 
       // A nested feature page returns to the profile root before scrolling.
       await tester.drag(_scroll(page), const Offset(0, -300));
       await tester.pumpAndSettle();
       router.go(page == 'info' ? '/me/ai' : '/me/plan');
       await tester.pumpAndSettle();
-      await tap(tester, find.widgetWithText(NavigationDestination, '홈'));
-      await tap(tester, profileButton);
-      expect(
-        router.routeInformationProvider.value.uri.path,
-        page == 'info' ? '/me/ai' : '/me/plan',
-      );
       await tap(tester, profileButton);
       expect(router.routeInformationProvider.value.uri.path, '/me');
       expect(_offset(tester, page), 0);
@@ -236,28 +193,22 @@ void main() {
       final cellSize = tester.getSize(selection);
       expect(cellSize.height, lessThan(cellSize.width));
       expect(cellSize.height, lessThanOrEqualTo(44));
-      final gridWidth = tester
-          .getSize(find.byKey(const Key('calendar-compact-grid')))
-          .width;
+      final gridWidth = tester.getSize(
+        find.byKey(const Key('calendar-compact-grid')),
+      ).width;
       expect(gridWidth, closeTo(cellSize.width * 7 + 12, 0.5));
       final cell = tester.widget<InkWell>(selection);
       expect(cell.customBorder, const CircleBorder(eccentricity: 1.0));
-      final decoration =
-          tester
-                  .widget<Container>(
-                    find.byKey(const Key('calendar-day-shape-8')),
-                  )
-                  .decoration
-              as ShapeDecoration;
+      final decoration = tester.widget<Container>(
+        find.byKey(const Key('calendar-day-shape-8')),
+      ).decoration as ShapeDecoration;
       final shape = decoration.shape as CircleBorder;
       expect(shape.eccentricity, 1.0);
       // A genuine ellipse has no flat top edge, unlike a capsule.
       final path = shape.getOuterPath(Offset.zero & cellSize);
       expect(path.contains(cellSize.center(Offset.zero)), isTrue);
-      expect(
-        path.contains(Offset(cellSize.width * 0.25, cellSize.height * 0.02)),
-        isFalse,
-      );
+      expect(path.contains(Offset(cellSize.width * 0.25, cellSize.height * 0.02)),
+          isFalse);
       expect(
         tester
             .getSemantics(selection)

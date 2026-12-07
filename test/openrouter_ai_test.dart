@@ -44,6 +44,7 @@ class _EchoAi implements AiGateway {
   Future<String> answer(
     List<AiTurn> history, {
     AiRequestPurpose purpose = AiRequestPurpose.general,
+    AiReplyLanguage? replyLanguage,
   }) async => 'ok';
   @override
   void close() {}
@@ -83,7 +84,7 @@ void main() {
     );
 
     test(
-      'falls back to the free router when the chosen model is gone',
+      'falls back to the configured DeepSeek model when the chosen model is gone',
       () async {
         final models = <String>[];
         final client = OpenRouterClient(
@@ -91,7 +92,7 @@ void main() {
           client: MockClient((r) async {
             final model = (jsonDecode(r.body) as Map)['model'] as String;
             models.add(model);
-            return model == 'openrouter/free'
+            return model == defaultAiModel
                 ? _ok('Fallback answer')
                 : http.Response('{"error":{"code":404}}', 404);
           }),
@@ -102,7 +103,7 @@ void main() {
         );
         expect(models, [
           'inclusionai/ling-3.0-flash-vl:free',
-          'openrouter/free',
+          defaultAiModel,
         ]);
         expect(reply.text, 'Fallback answer');
       },
@@ -124,7 +125,7 @@ void main() {
       );
       expect(reply.text, 'Second try worked');
       expect(bodies.length, 2);
-      expect(bodies.last['model'], 'openrouter/free');
+      expect(bodies.last['model'], defaultAiModel);
       expect(bodies.last['max_tokens'], 200);
       expect(bodies.first['reasoning'], {'effort': 'none', 'exclude': true});
     });
@@ -148,7 +149,7 @@ void main() {
               client: MockClient((_) async => http.Response('{}', 429)),
             ),
           ),
-          contains('Too many AI requests'),
+          contains('요청 속도'),
         );
         expect(
           await fail(
@@ -159,7 +160,7 @@ void main() {
               ),
             ),
           ),
-          contains('No internet connection'),
+          contains('네트워크/브라우저 연결 오류'),
         );
         expect(
           await fail(
@@ -168,7 +169,7 @@ void main() {
               client: MockClient((_) async => _ok('x')),
             ),
           ),
-          contains('not connected'),
+          contains('OpenRouter 키가 포함되지'),
         );
         expect(
           await fail(
@@ -177,7 +178,7 @@ void main() {
               client: MockClient((_) async => _ok('   ')),
             ),
           ),
-          contains('empty answer'),
+          contains('AI 응답이 비어'),
         );
       },
     );
@@ -192,7 +193,7 @@ void main() {
   group('AI settings', () {
     test('round-trips and falls back to defaults on unknown values', () {
       const s = AiSettings(
-        model: 'inclusionai/ling-3.0-flash-vl:free',
+        model: defaultAiModel,
         tone: AiTone.coach,
         length: AiAnswerLength.detailed,
         language: AiReplyLanguage.korean,
@@ -272,6 +273,16 @@ void main() {
       expect(system, contains('favourite sports: basketball'));
       expect((sent['messages'] as List).last['content'], 'Plan?');
 
+      // A screen-level app-language selection must override the saved AI reply language.
+      await gateway.answer(
+        const [AiTurn('Weekly plan?', fromUser: true)],
+        replyLanguage: AiReplyLanguage.english,
+      );
+      final overriddenSystem =
+          (sent['messages'] as List).first['content'] as String;
+      expect(overriddenSystem, contains('Reply in English'));
+      expect(settings.settings.language, AiReplyLanguage.korean);
+
       await settings.save(settings.settings.copyWith(personalize: false));
       await gateway.answer(const [AiTurn('Again', fromUser: true)]);
       expect(
@@ -295,7 +306,7 @@ void main() {
         final answer = await gateway.answer(const [
           AiTurn('How should I start running?', fromUser: true),
         ]);
-        expect(answer, contains('Too many AI requests'));
+        expect(answer, contains('요청 속도'));
         expect(answer, contains('offline tip'));
         expect(answer, contains('pace where you can still talk'));
         expect(gateway.lastModel, 'offline tip');
@@ -523,7 +534,7 @@ void main() {
       expect(find.byKey(const Key('photo-scan-preview')), findsOneWidget);
       await tester.tap(find.byKey(const Key('photo-scan-run')));
       await tester.pumpAndSettle();
-      expect(find.textContaining('Too many AI requests'), findsOneWidget);
+      expect(find.textContaining('요청 속도'), findsOneWidget);
 
       fail = false;
       await tester.ensureVisible(find.byKey(const Key('photo-scan-retry')));

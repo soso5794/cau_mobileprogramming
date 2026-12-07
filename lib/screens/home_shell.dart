@@ -27,30 +27,30 @@ class _HomeShellState extends State<HomeShell> {
   StatefulNavigationShell get navigationShell => widget.navigationShell;
 
   static const _titles = ['운동 Assist', '커뮤니티', '지도', '랭킹·팀', '내정보'];
-  static List<NavigationDestination> _destinations(BuildContext context) => [
+  List<NavigationDestination> _destinations(BuildContext context) => [
     NavigationDestination(
-      icon: Icon(Icons.home_outlined),
-      selectedIcon: Icon(Icons.home_rounded),
+      icon: const Icon(Icons.home_outlined),
+      selectedIcon: const Icon(Icons.home_rounded),
       label: context.tr('홈'),
     ),
     NavigationDestination(
-      icon: Icon(Icons.groups_outlined),
-      selectedIcon: Icon(Icons.groups_rounded),
+      icon: const Icon(Icons.groups_outlined),
+      selectedIcon: const Icon(Icons.groups_rounded),
       label: context.tr('커뮤니티'),
     ),
     NavigationDestination(
-      icon: Icon(Icons.map_outlined),
-      selectedIcon: Icon(Icons.map_rounded),
+      icon: const Icon(Icons.map_outlined),
+      selectedIcon: const Icon(Icons.map_rounded),
       label: context.tr('지도'),
     ),
     NavigationDestination(
-      icon: Icon(Icons.emoji_events_outlined),
-      selectedIcon: Icon(Icons.emoji_events_rounded),
-      label: context.tr('Rankings&Teams'),
+      icon: const Icon(Icons.emoji_events_outlined),
+      selectedIcon: const Icon(Icons.emoji_events_rounded),
+      label: context.tr('랭킹·팀'),
     ),
     NavigationDestination(
-      icon: Icon(Icons.person_outline_rounded),
-      selectedIcon: Icon(Icons.person_rounded),
+      icon: const Icon(Icons.person_outline_rounded),
+      selectedIcon: const Icon(Icons.person_rounded),
       label: context.tr('내정보'),
     ),
   ];
@@ -88,9 +88,10 @@ class _HomeShellState extends State<HomeShell> {
         selectedIndex: index,
         location: currentLocation,
         onDestinationSelected: (i) {
-          final reselected = i == navigationShell.currentIndex;
-          navigationShell.goBranch(i, initialLocation: reselected);
-          if (!reselected) return;
+          navigationShell.goBranch(
+            i,
+            initialLocation: i == navigationShell.currentIndex,
+          );
           setState(() {
             _scrollRequests = [..._scrollRequests];
             _scrollRequests[i]++;

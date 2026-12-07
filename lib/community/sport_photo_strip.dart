@@ -57,7 +57,9 @@ class SportPhotoStrip extends StatelessWidget {
                   duration: const Duration(milliseconds: 160),
                   width: cardWidth,
                   decoration: BoxDecoration(
-                    color: active ? tint : scheme.surfaceContainerLow,
+                    color: active
+                        ? tint
+                        : scheme.surfaceContainerLow,
                     border: Border.all(
                       color: active ? tint : scheme.outlineVariant,
                       width: active ? 2 : 1,
@@ -73,16 +75,9 @@ class SportPhotoStrip extends StatelessWidget {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               if (running)
-                                RunningShoeIcon(
-                                  size: iconSize,
-                                  color: foreground,
-                                )
+                                RunningShoeIcon(size: iconSize, color: foreground)
                               else
-                                Icon(
-                                  sportIcon(sport),
-                                  size: iconSize,
-                                  color: foreground,
-                                ),
+                                Icon(sportIcon(sport), size: iconSize, color: foreground),
                               SizedBox(height: compact ? 3 : 5),
                               Flexible(
                                 child: FittedBox(
@@ -91,9 +86,7 @@ class SportPhotoStrip extends StatelessWidget {
                                     label,
                                     maxLines: 1,
                                     style: TextStyle(
-                                      color: active
-                                          ? foreground
-                                          : scheme.onSurface,
+                                      color: active ? foreground : scheme.onSurface,
                                       fontWeight: FontWeight.w600,
                                       fontSize: labelSize,
                                     ),
@@ -108,11 +101,7 @@ class SportPhotoStrip extends StatelessWidget {
                         Positioned(
                           right: 5,
                           top: 5,
-                          child: Icon(
-                            Icons.check_circle,
-                            color: foreground,
-                            size: 15,
-                          ),
+                          child: Icon(Icons.check_circle, color: foreground, size: 15),
                         ),
                     ],
                   ),
@@ -133,8 +122,10 @@ class RunningShoeIcon extends StatelessWidget {
   final Color color;
 
   @override
-  Widget build(BuildContext context) =>
-      CustomPaint(size: Size.square(size), painter: _RunningShoePainter(color));
+  Widget build(BuildContext context) => CustomPaint(
+    size: Size.square(size),
+    painter: _RunningShoePainter(color),
+  );
 }
 
 class _RunningShoePainter extends CustomPainter {

@@ -338,10 +338,8 @@ class _ProfileTabsState extends State<_ProfileTabs>
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Text(
-                        context.tr(
-                          vm.emailVerified ? '이메일 인증 완료' : '이메일 인증이 필요해요',
-                        ),
+                      AppText(
+                        vm.emailVerified ? '이메일 인증 완료' : '이메일 인증이 필요해요',
                         key: const Key('email-verification-status'),
                       ),
                       if (!vm.emailVerified) ...[
@@ -507,8 +505,8 @@ class _ProfileTabsState extends State<_ProfileTabs>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      p.isDemo ? context.tr(p.nickname) : p.nickname,
+                    AppText(
+                      p.nickname,
                       style: Theme.of(context).textTheme.headlineSmall
                           ?.copyWith(
                             fontWeight: FontWeight.w600,
@@ -936,9 +934,9 @@ class _ProfileTabsState extends State<_ProfileTabs>
                   ),
                   IconButton(
                     key: Key('favorite-$sport'),
-                    tooltip: context.tr(
-                      p.favorites.contains(sport) ? '즐겨찾기 해제' : '즐겨찾기 추가',
-                    ),
+                    tooltip: context.tr(p.favorites.contains(sport)
+                        ? '즐겨찾기 해제'
+                        : '즐겨찾기 추가'),
                     onPressed: vm.busy ? null : () => vm.toggleFavorite(sport),
                     icon: Icon(
                       p.favorites.contains(sport)
@@ -1136,7 +1134,7 @@ class _SportPill extends StatelessWidget {
       children: [
         Icon(sportIcon(sport), size: 16, color: sportColor(sport)),
         const SizedBox(width: 4),
-        Flexible(child: AppText(sport, style: const TextStyle(fontSize: 13))),
+        AppText(sport, style: const TextStyle(fontSize: 13)),
       ],
     ),
   );

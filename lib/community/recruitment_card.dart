@@ -32,12 +32,7 @@ class RecruitmentCard extends StatelessWidget {
             // ── 사진 + 사진 위 글씨 ──
             Stack(
               children: [
-                Positioned.fill(
-                  child: SportPhoto(
-                    sport: post.sport,
-                    variant: SportPhotoVariant.recruitment,
-                  ),
-                ),
+                Positioned.fill(child: SportPhoto(sport: post.sport, variant: SportPhotoVariant.recruitment)),
                 const Positioned.fill(child: PhotoShade(strength: 0.78)),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
@@ -63,10 +58,8 @@ class RecruitmentCard extends StatelessWidget {
                           ],
                         ),
                         const SizedBox(height: 18),
-                        Text(
-                          post.isDemo || post.id.startsWith('sample-member-')
-                              ? context.tr(post.title)
-                              : post.title,
+                        AppText(
+                          post.title,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
@@ -304,9 +297,7 @@ class RecruitmentDetailScreen extends StatelessWidget {
     }
     messenger.showSnackBar(
       SnackBar(
-        content: AppText(
-          ok ? '모집글을 삭제했어요.' : vm.error ?? '삭제하지 못했어요. 다시 시도해주세요.',
-        ),
+        content: AppText(ok ? '모집글을 삭제했어요.' : vm.error ?? '삭제하지 못했어요. 다시 시도해주세요.'),
       ),
     );
     if (ok) router.go('/community/${AppRoutes.sportId(target.sport)}');
@@ -379,12 +370,7 @@ class RecruitmentDetailScreen extends StatelessWidget {
           const SizedBox(height: 22),
           const _DetailHeading('소개'),
           const SizedBox(height: 8),
-          Text(
-            post.isDemo || post.id.startsWith('sample-member-')
-                ? context.tr(post.description)
-                : post.description,
-            style: const TextStyle(height: 1.7),
-          ),
+          AppText(post.description, style: const TextStyle(height: 1.7)),
           const SizedBox(height: 22),
           const _DetailHeading('준비물'),
           const SizedBox(height: 8),
@@ -398,9 +384,7 @@ class RecruitmentDetailScreen extends StatelessWidget {
                 '지도 위치 지정됨 (${post.recruitmentInput!.location!.latitude.toStringAsFixed(5)}, ${post.recruitmentInput!.location!.longitude.toStringAsFixed(5)})',
               ),
             ],
-            AppText(
-              '병합 허용: ${post.recruitmentInput!.allowMerge ? '예' : '아니오'}',
-            ),
+            AppText('병합 허용: ${post.recruitmentInput!.allowMerge ? '예' : '아니오'}'),
             if (post.extraConditions.isNotEmpty)
               AppText('추가 조건: ${post.extraConditions.join(' · ')}'),
           ],
@@ -445,13 +429,7 @@ class _DetailPhotoHeader extends StatelessWidget {
       borderRadius: BorderRadius.circular(20),
       child: Stack(
         children: [
-          Positioned.fill(
-            child: SportPhoto(
-              sport: post.sport,
-              iconSize: 64,
-              variant: SportPhotoVariant.recruitment,
-            ),
-          ),
+          Positioned.fill(child: SportPhoto(sport: post.sport, iconSize: 64, variant: SportPhotoVariant.recruitment)),
           const Positioned.fill(child: PhotoShade(strength: 0.82)),
           ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 200),
@@ -473,9 +451,7 @@ class _DetailPhotoHeader extends StatelessWidget {
                       _GlassTag(
                         text: open ? '모집중' : '마감',
                         color: open
-                            ? Theme.of(
-                                context,
-                              ).colorScheme.primary.withValues(alpha: 0.9)
+                            ? Theme.of(context).colorScheme.primary.withValues(alpha: 0.9)
                             : Colors.black45,
                       ),
                     ],
@@ -483,10 +459,8 @@ class _DetailPhotoHeader extends StatelessWidget {
                   const SizedBox(height: 62),
                   _GlassTag(text: status),
                   const SizedBox(height: 10),
-                  Text(
-                    post.isDemo || post.id.startsWith('sample-member-')
-                        ? context.tr(post.title)
-                        : post.title,
+                  AppText(
+                    post.title,
                     style: const TextStyle(
                       color: Colors.white,
                       fontSize: 24,
@@ -600,13 +574,11 @@ class _DetailHeading extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 8),
-        Expanded(
-          child: AppText(
-            text,
-            style: Theme.of(
-              context,
-            ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
-          ),
+        AppText(
+          text,
+          style: Theme.of(
+            context,
+          ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
         ),
       ],
     );

@@ -33,13 +33,11 @@ class DemoAccountScreen extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Text(
-                        context.tr(p.nickname),
+                      AppText(
+                        p.nickname,
                         style: Theme.of(context).textTheme.titleLarge,
                       ),
-                      AppText(
-                        '${sportsInDisplayOrder(p.sports).join(' · ')} · ${p.common['region']}',
-                      ),
+                      AppText('${sportsInDisplayOrder(p.sports).join(' · ')} · ${p.common['region']}'),
                       const SizedBox(height: 12),
                       FilledButton(
                         key: Key(p.id),
@@ -197,9 +195,7 @@ class _PasswordResetScreenState extends State<PasswordResetScreen> {
                         key: const Key('reset-local-code'),
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          color: Theme.of(
-                            context,
-                          ).colorScheme.surfaceContainerHighest,
+                          color: Theme.of(context).colorScheme.surfaceContainerHighest,
                           borderRadius: BorderRadius.circular(10),
                         ),
                         child: AppText(
@@ -243,9 +239,7 @@ class _PasswordResetScreenState extends State<PasswordResetScreen> {
                       validator: MemberValidation.password,
                       decoration: memberInput(context, '새 비밀번호').copyWith(
                         suffixIcon: IconButton(
-                          tooltip: context.tr(
-                            _hidePassword ? '비밀번호 표시' : '비밀번호 숨기기',
-                          ),
+                          tooltip: context.tr(_hidePassword ? '비밀번호 표시' : '비밀번호 숨기기'),
                           onPressed: () =>
                               setState(() => _hidePassword = !_hidePassword),
                           icon: Icon(

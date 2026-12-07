@@ -19,12 +19,7 @@ class SportQuestions extends StatelessWidget {
     selected: {answers[key] ?? ''},
     onSelected: (v) => onChanged(key, v),
   );
-  Widget field(
-    BuildContext context,
-    String label,
-    String key, {
-    String? hint,
-  }) => Padding(
+  Widget field(BuildContext context, String label, String key, {String? hint}) => Padding(
     padding: const EdgeInsets.symmetric(vertical: 12),
     child: TextFormField(
       errorBuilder: (context, error) => AppText(error),

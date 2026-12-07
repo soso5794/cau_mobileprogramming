@@ -152,8 +152,7 @@ class _EventEditorState extends State<EventEditor> {
                       decoration: memberInput(context, '운동'),
                       items: {...AppState.allSports, sport}
                           .map(
-                            (s) =>
-                                DropdownMenuItem(value: s, child: AppText(s)),
+                            (s) => DropdownMenuItem(value: s, child: AppText(s)),
                           )
                           .toList(),
                       onChanged: saving
@@ -165,9 +164,7 @@ class _EventEditorState extends State<EventEditor> {
                       children: [
                         TextButton.icon(
                           icon: const Icon(Icons.calendar_month),
-                          label: AppText(
-                            '${date.year}.${date.month}.${date.day}',
-                          ),
+                          label: AppText('${date.year}.${date.month}.${date.day}'),
                           onPressed: saving
                               ? null
                               : () async {

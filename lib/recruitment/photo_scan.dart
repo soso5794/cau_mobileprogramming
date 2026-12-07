@@ -164,7 +164,7 @@ class PhotoRecruitmentScanner {
     final iso =
         '${today.year}-${today.month.toString().padLeft(2, '0')}-${today.day.toString().padLeft(2, '0')}';
     final reply = await _client.complete(
-      // The free auto router automatically chooses a model that can see images.
+      // DeepSeek V4.1 Flash supports image input through OpenRouter.
       model: settings.model,
       maxTokens: 1500,
       temperature: 0.1,

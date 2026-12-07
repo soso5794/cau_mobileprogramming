@@ -1,4 +1,3 @@
-import '../shared/app_mode.dart';
 import '../shared/local_services.dart';
 import 'dart:convert';
 import '../shared/shared_api.dart';
@@ -10,7 +9,7 @@ class PlaceSearchService {
     : _client = client ?? http.Client(),
       _base = baseUrl ?? accountBaseUrl(),
       // 로컬 모드: 서버(Geoapify) 대신 앱 안의 장소 목록에서 찾는다. (테스트처럼 client를 넣으면 서버 경로)
-      _local = !useServer && client == null && baseUrl == null;
+      _local = client == null && baseUrl == null;
   final http.Client _client;
   final Uri _base;
   final bool _local;

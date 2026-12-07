@@ -489,18 +489,13 @@ class MergeFacts extends StatelessWidget {
                   AppText(
                     '${c.posts[i].peopleLabel} · ${c.posts[i].time} · ${c.posts[i].place}',
                   ),
-                  AppText(
-                    '추가 사항 원문: ${c.extras[i].isEmpty ? '없음' : c.extras[i]}',
-                  ),
+                  AppText('추가 사항 원문: ${c.extras[i].isEmpty ? '없음' : c.extras[i]}'),
                 ],
               ),
             ),
           ),
         const Divider(),
-        AppText(
-          '병합 시 제안하는 정형 조건',
-          style: Theme.of(context).textTheme.titleMedium,
-        ),
+        AppText('병합 시 제안하는 정형 조건', style: Theme.of(context).textTheme.titleMedium),
         AppText(
           '${c.input.sport} · ${c.members.length}/${c.input.maxPeople}명 (최소 ${c.input.minPeople}명)\n${c.input.schedule}\n${c.input.place}\n강도: ${c.input.intensity}\n${c.input.fields.entries.map((e) => '${e.key}: ${e.value}').join(' · ')}',
         ),
@@ -540,7 +535,6 @@ class _MergeProposalScreenState extends State<MergeProposalScreen> {
     try {
       final result = await MergeAi.review(
         widget.candidate.extras,
-        languageCode: Localizations.localeOf(context).languageCode,
         proposal: _terms.text == widget.candidate.originalTerms
             ? ''
             : _terms.text,
@@ -620,9 +614,7 @@ class _MergeProposalScreenState extends State<MergeProposalScreen> {
             labelText: context.tr('최종 제안할 추가 조건 (직접 수정 가능)'),
           ),
         ),
-        const AppText(
-          '제안은 자동 확정이 아닙니다. 기존 원문과 변경된 조건을 모든 참가자가 확인한 후 동의해야 합니다.',
-        ),
+        const AppText('제안은 자동 확정이 아닙니다. 기존 원문과 변경된 조건을 모든 참가자가 확인한 후 동의해야 합니다.'),
         if (_error != null)
           AppText(
             _error!,
@@ -646,13 +638,8 @@ class MergeInbox extends StatelessWidget {
     final vm = context.watch<AppState>().members;
     final id = vm.profile?.id;
     final requests = vm.operations.mergeRequests
-        .where(
-          (r) =>
-              r.requiredIds.contains(id) &&
-              (postId == null ||
-                  r.postIds.contains(postId) ||
-                  postId == 'merged-${r.id}'),
-        )
+        .where((r) => r.requiredIds.contains(id) &&
+            (postId == null || r.postIds.contains(postId) || postId == 'merged-${r.id}'))
         .toList();
     String label(MergeRequest r) => switch (r.state) {
       'completed' => '병합 완료',
@@ -754,11 +741,7 @@ class _MergeRequestScreenState extends State<MergeRequestScreen> {
       _error = null;
     });
     try {
-      final review = await MergeAi.review(
-        c.extras,
-        proposal: _counter.text,
-        languageCode: Localizations.localeOf(context).languageCode,
-      );
+      final review = await MergeAi.review(c.extras, proposal: _counter.text);
       if (mounted) setState(() => _review = review);
     } catch (_) {
       if (mounted) setState(() => _error = 'AI 분석을 사용할 수 없어요. 직접 협의해주세요.');
@@ -819,9 +802,7 @@ class _MergeRequestScreenState extends State<MergeRequestScreen> {
                 maxLength: 1000,
                 minLines: 3,
                 maxLines: 6,
-                decoration: InputDecoration(
-                  labelText: context.tr('전체 추가 조건 수정 제안'),
-                ),
+                decoration: InputDecoration(labelText: context.tr('전체 추가 조건 수정 제안')),
               ),
               OutlinedButton.icon(
                 onPressed: _busy ? null : () => _analyse(c),
@@ -912,9 +893,7 @@ class RecruitmentMergeActions extends StatelessWidget {
                   : post.attendees.length >= input.maxPeople
                   ? '모집 마감'
                   : (vm.sharedMode
-                        ? (vm.profile?.isDemo == true
-                              ? '참가하기 (DEMO 서버)'
-                              : '참가하기')
+                        ? (vm.profile?.isDemo == true ? '참가하기 (DEMO 서버)' : '참가하기')
                         : '참가하기 (내 기기)'),
             ),
           ),

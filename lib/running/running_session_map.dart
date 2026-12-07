@@ -246,11 +246,9 @@ class _RunningSessionMapState extends State<RunningSessionMap>
               toggled: !widget.northUp,
               child: IconButton.filledTonal(
                 key: const Key('running-compass'),
-                tooltip: context.tr(
-                  widget.northUp
-                      ? '정북 고정 · 진행 방향으로 전환'
-                      : '진행 방향 모드 · 정북 고정으로 전환',
-                ),
+                tooltip: context.tr(widget.northUp
+                    ? '정북 고정 · 진행 방향으로 전환'
+                    : '진행 방향 모드 · 정북 고정으로 전환'),
                 onPressed: widget.onToggleOrientation,
                 icon: Transform.rotate(
                   angle:

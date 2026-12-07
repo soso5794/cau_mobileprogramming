@@ -16,8 +16,8 @@ const aiSportNames = {
 
 /// AI screen #1 — the AI Coach chat (text conversation).
 ///
-/// Every request is built from the user's saved [AiSettings]
-/// (model, tone, answer length, reply language, personalisation).
+/// Every request uses the user's saved [AiSettings] (model, tone, answer
+/// length and personalisation), with an optional per-feature language override.
 class OpenRouterAiGateway implements AiGateway {
   OpenRouterAiGateway({
     required this.settings,
@@ -39,6 +39,7 @@ class OpenRouterAiGateway implements AiGateway {
     AiSettings s, {
     AiRequestPurpose purpose = AiRequestPurpose.general,
     String? profile,
+    AiReplyLanguage? replyLanguage,
   }) {
     final tone = switch (s.tone) {
       AiTone.friendly =>
@@ -55,11 +56,11 @@ class OpenRouterAiGateway implements AiGateway {
         'Give a detailed, step-by-step answer (up to about 250 words).',
     };
     final role = purpose == AiRequestPurpose.mateMatch
-        ? 'You are the workout-mate analyst of Workout Assist. Compare at most two candidates using only the public workout profiles given. For each, describe their style, what the two profiles really share, and one concrete activity to do together. Write "not set" for missing data and never guess private details.'
+        ? 'You are the workout-mate analyst of Workout Assist. Compare at most two candidates using only the public workout profiles given. For each, describe their style, what the two profiles really share, and one concrete activity to do together. Clearly mark missing data in the required response language and never guess private details.'
         : 'You are the AI Coach of Workout Assist, a sports community app for basketball, soccer and running. Help with tactics, drills, warm-ups, training plans and indoor alternatives for bad weather.';
     return [
       role,
-      'Reply in ${s.language.label}.',
+      'Reply in ${(replyLanguage ?? s.language).label}.',
       tone,
       length,
       'You cannot see live weather, court bookings, posts or calendars and must not claim to have saved or booked anything; the user does that in the app.',
@@ -74,6 +75,7 @@ class OpenRouterAiGateway implements AiGateway {
   Future<String> answer(
     List<AiTurn> history, {
     AiRequestPurpose purpose = AiRequestPurpose.general,
+    AiReplyLanguage? replyLanguage,
   }) async {
     final s = settings.settings;
     final OpenRouterReply reply;
@@ -89,6 +91,7 @@ class OpenRouterAiGateway implements AiGateway {
               s,
               purpose: purpose,
               profile: profileSummary?.call(),
+              replyLanguage: replyLanguage,
             ),
           },
           for (final t in history) t.toJson(),

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:exercise_assist/ai/ai_gateway.dart';
+import 'package:exercise_assist/ai/ai_settings.dart';
 import 'package:exercise_assist/calendar/workout_calendar.dart';
 import 'package:exercise_assist/calendar/workout_event.dart';
 import 'package:exercise_assist/members/member_models.dart';
@@ -30,6 +31,7 @@ class FakeAi implements AiGateway {
   Future<String> answer(
     List<AiTurn> history, {
     AiRequestPurpose purpose = AiRequestPurpose.general,
+    AiReplyLanguage? replyLanguage,
   }) {
     calls.add(history);
     final c = Completer<String>();
@@ -113,31 +115,6 @@ void main() {
     },
   );
 
-  test(
-    'HTTP gateway forwards the selected language without changing history',
-    () async {
-      var language = 'ko';
-      final sent = <Map<String, dynamic>>[];
-      final gateway = HttpAiGateway(
-        replyLanguage: () => language,
-        client: MockClient((request) async {
-          sent.add(jsonDecode(request.body) as Map<String, dynamic>);
-          return http.Response(jsonEncode({'reply': 'Response'}), 200);
-        }),
-      );
-      await gateway.answer([
-        const AiTurn('Keep my original question', fromUser: true),
-      ]);
-      language = 'en';
-      await gateway.answer([
-        const AiTurn('Keep my original question', fromUser: true),
-      ]);
-      expect(sent.map((request) => request['language']), ['ko', 'en']);
-      expect(sent[0]['messages'], sent[1]['messages']);
-      gateway.close();
-    },
-  );
-
   test('mate-match purpose is sent explicitly to the server', () async {
     final g = HttpAiGateway(
       baseUrl: Uri.parse('http://localhost:8787'),
@@ -156,9 +133,10 @@ void main() {
       }),
     );
     expect(
-      await g.answer([
-        const AiTurn('후보를 분석해줘', fromUser: true),
-      ], purpose: AiRequestPurpose.mateMatch),
+      await g.answer(
+        [const AiTurn('후보를 분석해줘', fromUser: true)],
+        purpose: AiRequestPurpose.mateMatch,
+      ),
       '두 후보의 공통점을 분석했어요.',
     );
     g.close();

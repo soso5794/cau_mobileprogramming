@@ -1,6 +1,5 @@
 import 'package:exercise_assist/ai/ai_settings.dart';
 import 'package:exercise_assist/main.dart';
-import 'package:exercise_assist/l10n/app_language.dart';
 import 'package:exercise_assist/map/location_service.dart';
 import 'package:exercise_assist/map/sport_place.dart';
 import 'package:exercise_assist/models/app_state.dart';
@@ -62,7 +61,6 @@ Future<GoRouter> openApp(
   String location = '/',
   Size size = const Size(390, 844),
   double scale = 1,
-  AppLanguageController? language,
 }) async {
   if (!app.members.ready) await app.members.initialize();
   MapScreen.showTiles = false; // 지도 타일은 네트워크라 UI 테스트에서 끈다.
@@ -72,7 +70,7 @@ Future<GoRouter> openApp(
   await tester.pumpWidget(
     ChangeNotifierProvider.value(
       value: app,
-      child: ExerciseAssistApp(initialLocation: location, language: language),
+      child: ExerciseAssistApp(initialLocation: location),
     ),
   );
   await tester.pumpAndSettle();
@@ -107,13 +105,6 @@ Future<void> tap(WidgetTester tester, Finder f) async {
 
 Future<void> keyTap(WidgetTester tester, String key) =>
     tap(tester, find.byKey(Key(key)));
-
-/// Uses the control itself; its tooltip follows the selected app language.
-Future<void> pageBack(WidgetTester tester) async {
-  await tester.tap(find.byType(BackButton).last);
-  await tester.pumpAndSettle();
-}
-
 Future<void> demoLogin(WidgetTester tester) async {
   await tap(tester, find.text('DEMO 계정으로 둘러보기'));
   await keyTap(tester, 'demo-basketball');

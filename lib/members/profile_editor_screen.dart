@@ -217,11 +217,9 @@ class _ProfileEditorScreenState extends State<ProfileEditorScreen> {
                         ))
                           Padding(
                             padding: const EdgeInsets.only(top: 4),
-                            child: Text(
-                              context.tr(
-                                '새로 추가한 운동(${draft.sports.where((e) => !draft.original.sports.contains(e)).join(', ')})은 '
-                                '다음 단계에서 실력·횟수 같은 정보를 입력해요.',
-                              ),
+                            child: AppText(
+                              '새로 추가한 운동(${draft.sports.where((e) => !draft.original.sports.contains(e)).join(', ')})은 '
+                              '다음 단계에서 실력·횟수 같은 정보를 입력해요.',
                               key: const Key('new-sport-hint'),
                               style: TextStyle(
                                 color: Theme.of(context).colorScheme.primary,
@@ -249,9 +247,7 @@ class _ProfileEditorScreenState extends State<ProfileEditorScreen> {
                         SportQuestions(
                           sport: draft.displaySports[draft.step - 2],
                           answers:
-                              draft.answers[draft.displaySports[draft.step -
-                                  2]] ??
-                              {},
+                              draft.answers[draft.displaySports[draft.step - 2]] ?? {},
                           onChanged: (k, v) => draft.setAnswer(
                             draft.displaySports[draft.step - 2],
                             k,

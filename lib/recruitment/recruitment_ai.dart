@@ -9,7 +9,6 @@ import '../ai/ai_settings.dart';
 import '../ai/openrouter_client.dart';
 import '../ai/openrouter_gateway.dart';
 import 'recruitment.dart';
-import '../l10n/translations.dart';
 
 class RecruitmentAi {
   RecruitmentAi({
@@ -36,16 +35,26 @@ class RecruitmentAi {
   final OpenRouterClient? _openRouter;
   final AiSettingsController? settings;
 
-  Future<RecruitmentDraft> generate(
-    RecruitmentInput input, {
-    String? languageCode,
-  }) async {
+  Future<RecruitmentDraft> generate(RecruitmentInput input) async {
     final direct = _openRouter;
-    if (direct != null)
-      return _generateWithOpenRouter(direct, input, languageCode);
-    // 로컬 모드: 원격 AI 호출 대신 입력값으로 초안을 만든다. (서버·API 키 불필요)
+    if (direct != null) {
+      try {
+        return await _generateWithOpenRouter(direct, input);
+      } on RecruitmentAiFailure catch (error) {
+        return localRecruitmentDraft(input).copyWithWarning(
+          'AI 모집글 생성 실패: ${error.message}\n입력한 조건을 사용해 규칙 기반 초안을 만들었어요.',
+        );
+      } catch (error) {
+        return localRecruitmentDraft(input).copyWithWarning(
+          'AI 모집글 생성 중 예기치 않은 오류가 발생했어요: $error\n규칙 기반 초안을 사용했어요.',
+        );
+      }
+    }
+    // 키가 없는 로컬 실행도 중단하지 않고 규칙 기반 초안을 제공한다.
     if (_local) {
-      return localDraft(input, languageCode: languageCode);
+      return localRecruitmentDraft(input).copyWithWarning(
+        '이 앱 빌드에는 OpenRouter 키가 없어 규칙 기반 초안을 사용했어요.',
+      );
     }
     try {
       final response = await _client
@@ -56,15 +65,7 @@ class RecruitmentAi {
               if (ApiSession.token != null)
                 'Authorization': 'Bearer ${ApiSession.token}',
             },
-            body: jsonEncode({
-              ...input.toJson()..remove('location'),
-              if (settings != null || languageCode != null)
-                'language':
-                    languageCode ??
-                    (settings!.settings.language == AiReplyLanguage.english
-                        ? 'en'
-                        : 'ko'),
-            }),
+            body: jsonEncode(input.toJson()..remove('location')),
           )
           .timeout(const Duration(seconds: 55));
       if (response.statusCode != 200) {
@@ -91,9 +92,7 @@ class RecruitmentAi {
           draft.conditions.any((c) => c.trim().isEmpty || c.length > 120)) {
         throw const RecruitmentAiFailure('AI 응답 형식이 올바르지 않아요.');
       }
-      {
-        return draft;
-      }
+      return draft;
     } on RecruitmentAiFailure {
       rethrow;
     } on TimeoutException {
@@ -103,34 +102,11 @@ class RecruitmentAi {
     }
   }
 
-  RecruitmentDraft localDraft(RecruitmentInput input, {String? languageCode}) {
-    final draft = localRecruitmentDraft(input);
-    if (languageCode != 'en' &&
-        (languageCode != null ||
-            settings?.settings.language != AiReplyLanguage.english)) {
-      return draft;
-    }
-    return RecruitmentDraft(
-      _clip(translateEnglish(draft.title), 60),
-      _clip(translateEnglish(draft.body), 1000),
-      conditions: draft.conditions
-          .map((text) => translateEnglish(text))
-          .toList(),
-    );
-  }
-
   Future<RecruitmentDraft> _generateWithOpenRouter(
     OpenRouterClient ai,
     RecruitmentInput input,
-    String? languageCode,
   ) async {
-    final s = (settings?.settings ?? const AiSettings()).copyWith(
-      language: languageCode == null
-          ? null
-          : languageCode == 'en'
-          ? AiReplyLanguage.english
-          : AiReplyLanguage.korean,
-    );
+    final s = settings?.settings ?? const AiSettings();
     final facts = {
       ...input.toJson()..remove('location'),
       'sport': aiSportNames[input.sport] ?? input.sport,

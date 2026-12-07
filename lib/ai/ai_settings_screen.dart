@@ -120,7 +120,7 @@ class _AiSettingsScreenState extends State<AiSettingsScreen> {
               const SizedBox(height: 18),
               const _Heading(
                 'AI model',
-                'Free OpenRouter models. Used by the AI Coach and photo scan.',
+                'DeepSeek V4.1 Flash is used by all AI features. Requests use the class API key and count toward its shared daily limit.',
               ),
               for (final option in aiModelOptions)
                 _OptionTile(
@@ -197,8 +197,8 @@ class _AiSettingsScreenState extends State<AiSettingsScreen> {
                     setState(() => _draft = _draft.copyWith(personalize: v)),
               ),
               const SizedBox(height: 10),
-              Text(
-                context.tr('Current: ${_controller.settings.summary}'),
+              AppText(
+                'Current: ${_controller.settings.summary}',
                 key: const Key('ai-settings-current'),
                 style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12),
               ),
@@ -220,19 +220,19 @@ class _StatusCard extends StatelessWidget {
     final (icon, title, body) = connected
         ? (
             Icons.cloud_done_outlined,
-            'Connected to OpenRouter',
-            'Free large multimodal models answer your questions and read photos.',
+            'DeepSeek connected',
+            'DeepSeek V4.1 Flash is called directly from this app through OpenRouter.',
           )
         : local
         ? (
             Icons.cloud_off_outlined,
-            'Offline coach',
-            'This build has no OpenRouter key, so the coach uses rule-based answers. Your settings are still saved and apply once AI is connected.',
+            'Rule-based fallback',
+            'This build has no OpenRouter key. AI requests use local rule-based fallback until the app is rebuilt with ai_keys.json.',
           )
         : (
             Icons.dns_outlined,
-            'Team server',
-            'AI requests go through the team server.',
+            'Local AI unavailable',
+            'Add the OpenRouter key to ai_keys.json and rebuild the app.',
           );
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -255,10 +255,7 @@ class _StatusCard extends StatelessWidget {
                     style: const TextStyle(fontWeight: FontWeight.w800),
                   ),
                   const SizedBox(height: 4),
-                  AppText(
-                    body,
-                    style: TextStyle(color: scheme.onSurfaceVariant),
-                  ),
+                  AppText(body, style: TextStyle(color: scheme.onSurfaceVariant)),
                 ],
               ),
             ),

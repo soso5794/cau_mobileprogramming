@@ -16,7 +16,8 @@ class OpenRouterReply {
 /// Calls OpenRouter's OpenAI-compatible Chat Completions API directly.
 ///
 /// The key is injected at build time and never stored in the repository:
-/// `flutter run --dart-define=OPENROUTER_API_KEY=sk-or-...`
+/// `flutter run --dart-define-from-file=ai_keys.json`
+/// or package Android with `flutter build apk --release --dart-define-from-file=ai_keys.json`.
 class OpenRouterClient {
   OpenRouterClient({
     http.Client? client,
@@ -50,8 +51,8 @@ class OpenRouterClient {
     'image_url': {'url': 'data:$mimeType;base64,${base64Encode(bytes)}'},
   };
 
-  /// Sends [messages] to [model]. If that model is unavailable, retries once
-  /// with the free auto router so the feature keeps working.
+  /// Sends [messages] to [model]. DeepSeek is the default class model.
+  /// If the provider returns an empty answer, retry once with a larger budget.
   Future<OpenRouterReply> complete({
     required String model,
     required List<Map<String, dynamic>> messages,
@@ -62,9 +63,8 @@ class OpenRouterClient {
       try {
         return await _send(model, messages, maxTokens, temperature);
       } on _EmptyAnswer {
-        // Some free "thinking" models spend the whole budget on hidden
-        // reasoning and return no text. Retry once via the free router
-        // (which may pick another model) with a bigger budget.
+        // Some reasoning models return no visible text. Retry DeepSeek once
+        // with a larger output budget before surfacing the failure.
         try {
           return await _send(
             defaultAiModel,
@@ -72,23 +72,29 @@ class OpenRouterClient {
             maxTokens * 2,
             temperature,
           );
-        } on _EmptyAnswer {
-          throw const AiFailure(
-            'The AI sent an empty answer. Please try again.',
+        } on _EmptyAnswer catch (retryError) {
+          final reason = retryError.finishReason == null
+              ? ''
+              : ' (finish_reason: ${retryError.finishReason})';
+          final reasoning = retryError.hasReasoning
+              ? ' 모델이 추론 내용만 반환하고 최종 답변을 만들지 못했을 수 있어요.'
+              : '';
+          throw AiFailure(
+            'AI 응답이 비어 있어요$reason.$reasoning 잠시 후 다시 시도해주세요.',
           );
         }
       }
     } on _ModelUnavailable {
       if (model == defaultAiModel) {
         throw const AiFailure(
-          'No free AI model is available right now. Please try again in a few minutes.',
+          'DeepSeek V4.1 Flash를 현재 사용할 수 없어요. 잠시 후 다시 시도해주세요.',
         );
       }
       try {
         return await _send(defaultAiModel, messages, maxTokens, temperature);
       } on _ModelUnavailable {
         throw const AiFailure(
-          'No free AI model is available right now. Please try again in a few minutes.',
+          'DeepSeek V4.1 Flash를 현재 사용할 수 없어요. 잠시 후 다시 시도해주세요.',
         );
       }
     }
@@ -102,7 +108,7 @@ class OpenRouterClient {
   ) async {
     if (!hasKey) {
       throw const AiFailure(
-        'AI is not connected in this build. Ask the team for the APK built with an OpenRouter key.',
+        '이 앱 빌드에 OpenRouter 키가 포함되지 않았어요. 담당자가 ai_keys.json을 설정해 APK를 다시 빌드해야 해요.',
       );
     }
     final http.Response response;
@@ -130,11 +136,16 @@ class OpenRouterClient {
           .timeout(timeout);
     } on TimeoutException {
       throw const AiFailure(
-        'The AI took too long to answer. Check your connection and try again.',
+        'AI 응답 시간이 초과됐어요. 네트워크를 확인하고 다시 시도해주세요.',
       );
-    } catch (_) {
-      throw const AiFailure(
-        'No internet connection. Turn on Wi-Fi or mobile data and try again.',
+    } catch (error) {
+      final detail = error.toString().replaceAll(RegExp(r'\s+'), ' ').trim();
+      final visibleDetail = detail.length > 180
+          ? '${detail.substring(0, 180)}…'
+          : detail;
+      throw AiFailure(
+        'OpenRouter 네트워크/브라우저 연결 오류: '
+        '${visibleDetail.isEmpty ? '인터넷 연결을 확인해주세요.' : visibleDetail}',
       );
     }
     if (response.statusCode == 404 ||
@@ -143,19 +154,22 @@ class OpenRouterClient {
       throw const _ModelUnavailable();
     }
     if (response.statusCode != 200) {
-      throw AiFailure(switch (response.statusCode) {
-        401 || 403 =>
-          'The AI key in this build is invalid or expired. Please contact the team.',
-        402 => 'The AI account has no credit left. Please try again later.',
-        408 || 504 => 'The AI took too long to answer. Please try again.',
-        413 =>
-          'The message or photo is too large. Try a shorter message or a smaller photo.',
-        429 =>
-          'Too many AI requests right now (free plan limit). Wait a minute and try again.',
-        >= 500 =>
-          'The AI service is temporarily unavailable. Please try again shortly.',
-        _ => 'The AI could not answer this request. Please try again.',
-      });
+      final detail = _providerError(response.bodyBytes);
+      final message = switch (response.statusCode) {
+        400 => '요청 형식이 거부됐어요. 모델 요청 설정을 확인해주세요.',
+        401 || 403 => 'OpenRouter API 키가 유효하지 않거나 권한이 없어요. 키 상태를 확인해주세요.',
+        402 => '일일 사용 한도 또는 크레딧 한도에 도달했어요. 담당자에게 사용량을 확인해주세요.',
+        404 => 'DeepSeek 모델 ID를 찾을 수 없어요. 모델 설정을 확인해주세요.',
+        408 || 504 => 'AI 응답 시간이 초과됐어요. 잠시 후 다시 시도해주세요.',
+        413 => '요청 내용이 너무 커요. 질문이나 첨부 이미지를 줄여주세요.',
+        429 => '요청 속도 또는 일일 API 사용 한도에 도달했어요. 잠시 후 다시 시도해주세요.',
+        >= 500 => 'OpenRouter 또는 DeepSeek 제공자에 일시적인 장애가 발생했어요.',
+        _ => 'AI 요청에 실패했어요. 잠시 후 다시 시도해주세요.',
+      };
+      throw AiFailure(
+        'OpenRouter 오류 ${response.statusCode}: $message'
+        '${detail == null ? '' : '\n상세: $detail'}',
+      );
     }
     try {
       final data = jsonDecode(utf8.decode(response.bodyBytes));
@@ -164,14 +178,31 @@ class OpenRouterClient {
       if (error is Map) {
         final code = error['code'];
         if (code == 404) throw const _ModelUnavailable();
+        final message = error['message'];
+        final detail = message is String && message.trim().isNotEmpty
+            ? message.trim().substring(0, message.trim().length.clamp(0, 220).toInt())
+            : null;
         throw AiFailure(
-          code == 429
-              ? 'Too many AI requests right now (free plan limit). Wait a minute and try again.'
-              : 'The AI service returned an error. Please try again.',
+          'OpenRouter 오류${code == null ? '' : ' ($code)'}: '
+          '${detail ?? 'AI 제공자가 요청을 처리하지 못했어요.'}',
         );
       }
       final text = _replyText(data);
-      if (text.isEmpty) throw const _EmptyAnswer();
+      if (text.isEmpty) {
+        final choices = data['choices'];
+        final firstChoice = choices is List && choices.isNotEmpty && choices.first is Map
+            ? choices.first as Map
+            : const <dynamic, dynamic>{};
+        final rawMessage = firstChoice['message'];
+        final message = rawMessage is Map ? rawMessage : const <dynamic, dynamic>{};
+        final finishReason = firstChoice['finish_reason'];
+        final hasReasoning = message['reasoning'] != null ||
+            message['reasoning_details'] != null;
+        throw _EmptyAnswer(
+          finishReason: finishReason is String ? finishReason : null,
+          hasReasoning: hasReasoning,
+        );
+      }
       final used = data['model'];
       return OpenRouterReply(
         text,
@@ -184,7 +215,23 @@ class OpenRouterClient {
     } on _EmptyAnswer {
       rethrow;
     } catch (_) {
-      throw const AiFailure('Could not read the AI answer. Please try again.');
+      throw const AiFailure('AI 응답을 해석할 수 없어요. 잠시 후 다시 시도해주세요.');
+    }
+  }
+
+  static String? _providerError(List<int> bytes) {
+    try {
+      final decoded = jsonDecode(utf8.decode(bytes));
+      if (decoded is! Map) return null;
+      final error = decoded['error'];
+      if (error is! Map) return null;
+      final message = error['message'] ?? error['code'];
+      if (message == null) return null;
+      final text = message.toString().replaceAll(RegExp(r'\s+'), ' ').trim();
+      if (text.isEmpty) return null;
+      return text.substring(0, text.length.clamp(0, 220).toInt());
+    } catch (_) {
+      return null;
     }
   }
 
@@ -214,7 +261,9 @@ class _ModelUnavailable implements Exception {
 }
 
 class _EmptyAnswer implements Exception {
-  const _EmptyAnswer();
+  const _EmptyAnswer({this.finishReason, this.hasReasoning = false});
+  final String? finishReason;
+  final bool hasReasoning;
 }
 
 /// Pulls the first JSON object out of a model answer

@@ -1,9 +1,12 @@
+import 'dart:convert';
+
 import 'package:exercise_assist/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:go_router/go_router.dart';
 
 import '../ai/ai_gateway.dart';
+import '../ai/ai_settings.dart';
 import '../calendar/workout_event.dart';
 import '../members/member_models.dart';
 import '../models/app_state.dart';
@@ -202,18 +205,34 @@ class _AiWorkoutPlannerCardState extends State<AiWorkoutPlannerCard> {
   DateTime? _forecastFetchedAt;
 
   Future<void> _generate(AppState app) async {
-    final localizations = AppLocalizations.of(context);
     final profile = app.members.profile;
     if (profile == null || _generating || _saving) return;
+    final isEnglish =
+        AppLocalizations.of(context).locale.languageCode == 'en';
+    final replyLanguage = isEnglish
+        ? AiReplyLanguage.english
+        : AiReplyLanguage.korean;
     setState(() {
       _generating = true;
       _preview = const [];
       _selectedPlanIds.clear();
       _previewOwnerId = null;
-      _message = '실제 날씨 예보와 일정을 확인하고 있어요.';
+      _message = isEnglish
+          ? 'Checking the live weather forecast and your calendar...'
+          : '실제 날씨 예보와 일정을 확인하고 있어요.';
       _aiSummary = null;
       _forecastFetchedAt = null;
     });
+
+    String displaySport(String sport) {
+      if (!isEnglish) return sport;
+      return switch (sport) {
+        '농구' => 'Basketball',
+        '런닝' => 'Running',
+        '축구' => 'Soccer',
+        _ => sport,
+      };
+    }
 
     final forecasts = <String, WeatherForecast?>{};
     final locations = <String, String>{};
@@ -223,7 +242,11 @@ class _AiWorkoutPlannerCardState extends State<AiWorkoutPlannerCard> {
       final location = app.plannerLocationOf(sport);
       if (location == null) {
         forecasts[sport] = null;
-        unavailable.add('$sport: 등록된 장소 없음');
+        unavailable.add(
+          isEnglish
+              ? '${displaySport(sport)}: no saved location'
+              : '$sport: 등록된 장소 없음',
+        );
         continue;
       }
       locations[sport] = location;
@@ -231,7 +254,11 @@ class _AiWorkoutPlannerCardState extends State<AiWorkoutPlannerCard> {
         forecasts[sport] = await app.forecastForLocation(location);
       } catch (error) {
         forecasts[sport] = null;
-        unavailable.add('$sport: $error');
+        unavailable.add(
+          isEnglish
+              ? '${displaySport(sport)}: forecast lookup failed'
+              : '$sport: $error',
+        );
       }
     }
 
@@ -253,18 +280,27 @@ class _AiWorkoutPlannerCardState extends State<AiWorkoutPlannerCard> {
     String? aiSummary;
     String message;
     if (plans.isEmpty) {
-      message = unavailable.isEmpty
-          ? '예보 범위 안에서 가능한 시간이 없거나 기존 일정과 겹쳐 계획을 만들지 못했어요.'
-          : '실제 예보를 확인할 수 있는 장소가 없어요. 등록 장소와 인터넷 연결을 확인해주세요.';
+      message = isEnglish
+          ? (unavailable.isEmpty
+                ? 'No weekly plan could be created because no available time slots were found within the forecast window or they conflict with existing events.'
+                : 'No saved location has an available live forecast. Check your saved locations and internet connection.')
+          : (unavailable.isEmpty
+                ? '예보 범위 안에서 가능한 시간이 없거나 기존 일정과 겹쳐 계획을 만들지 못했어요.'
+                : '실제 예보를 확인할 수 있는 장소가 없어요. 등록 장소와 인터넷 연결을 확인해주세요.');
     } else {
       final requested = AiWorkoutPlanner.requestedSessionCount(profile);
-      message =
-          '종목별 장소와 실제 7일 예보를 종합해 $requested회 중 ${plans.length}개 계획을 만들었어요.';
+      message = isEnglish
+          ? 'Created ${plans.length} of $requested requested workout sessions using each sport location and the live 7-day forecast.'
+          : '종목별 장소와 실제 7일 예보를 종합해 $requested회 중 ${plans.length}개 계획을 만들었어요.';
       if (plans.length < requested) {
-        message += ' 기존 일정, 종목별 휴식 간격, 예보 범위를 고려해 일부 횟수는 배정하지 않았어요.';
+        message += isEnglish
+            ? ' Some sessions were not scheduled because of existing events, recovery intervals, or the forecast window.'
+            : ' 기존 일정, 종목별 휴식 간격, 예보 범위를 고려해 일부 횟수는 배정하지 않았어요.';
       }
       if (unavailable.isNotEmpty) {
-        message += ' 조회 불가: ${unavailable.join(' · ')}.';
+        message += isEnglish
+            ? ' Forecast unavailable: ${unavailable.join(' · ')}.'
+            : ' 조회 불가: ${unavailable.join(' · ')}.';
       }
       final planPayload = plans
           .map(
@@ -283,19 +319,35 @@ class _AiWorkoutPlannerCardState extends State<AiWorkoutPlannerCard> {
           .toList();
       if (!app.usesLocalAi) {
         try {
-          aiSummary = await app.aiGateway.answer([
-            AiTurn(
-              localizations.text(
-                '너는 운동 계획 코치야. 다음 후보 일정은 앱이 실제 7일 기상 예보와 일정 충돌 검사를 거쳐 확정한 값이야. 날짜, 시간, 장소, 점수는 수정하거나 새로 만들지 마. 후보 목록에 근거해서 각 계획의 장점과 주의점을 한국어로 3문장 이내로 설명해줘. 실제 날씨 데이터가 아닌 정보를 추측하지 마. 후보: ${planPayload.toString()}',
-              ),
-              fromUser: true,
-            ),
-          ]);
-        } catch (_) {
-          aiSummary = null; // AI가 실패해도 실제 날씨로 만든 일정은 유지한다.
+          final encodedPlans = jsonEncode(planPayload);
+          final prompt = isEnglish
+              ? '''You are an experienced workout-planning coach. Write your entire explanation in natural English only. Some sport names and weather-reason values in the source data may be Korean; translate their meaning into English rather than repeating Korean text.
+
+The candidate sessions below have already been selected by the app after checking real 7-day weather forecasts and conflicts with the user's existing calendar. Do not add, remove, move, or modify any date, time, location, duration, or score. Keep dates, times, durations, scores, and place names exactly as provided. For each session, explain its practical benefit and any relevant weather or exercise precautions, using only the supplied candidate data. Do not infer weather conditions or forecast details that are not present. Limit the explanation to three concise sentences per session.
+
+Verified candidate sessions:
+$encodedPlans'''
+              : '''너는 운동 계획 코치야. 다음 후보 일정은 앱이 실제 7일 기상 예보와 일정 충돌 검사를 거쳐 확정한 값이야. 날짜, 시간, 장소, 점수는 수정하거나 새로 만들지 마. 후보 목록에 근거해서 각 계획의 장점과 주의점을 한국어로 3문장 이내로 설명해줘. 실제 날씨 데이터가 아닌 정보를 추측하지 마.
+
+확정된 후보 일정:
+$encodedPlans''';
+          aiSummary = await app.aiGateway.answer(
+            [AiTurn(prompt, fromUser: true)],
+            replyLanguage: replyLanguage,
+          );
+        } on AiFailure catch (error) {
+          message += isEnglish
+              ? ' AI explanation failed: ${context.tr(error.message)} The rule-based weather schedule is still available.'
+              : ' AI 설명 실패: ${error.message} 규칙 기반 날씨 일정은 그대로 사용할 수 있어요.';
+        } catch (error) {
+          message += isEnglish
+              ? ' An AI explanation error occurred ($error), so the rule-based weather schedule was kept.'
+              : ' AI 설명 중 오류($error)가 발생해 규칙 기반 날씨 일정을 유지했어요.';
         }
       } else {
-        message += ' 실제 AI 설명은 공용 서버 모드에서 사용할 수 있어요.';
+        message += isEnglish
+            ? ' This build does not include an OpenRouter key, so only the rule-based weather plan was generated.'
+            : ' OpenRouter 키가 포함되지 않아 규칙 기반 날씨 계획을 생성했어요.';
       }
     }
 
@@ -307,19 +359,14 @@ class _AiWorkoutPlannerCardState extends State<AiWorkoutPlannerCard> {
       _selectedPlanIds.clear();
       _message = app.members.profile?.id == profile.id ? message : null;
       _aiSummary = app.members.profile?.id == profile.id ? aiSummary : null;
-      _forecastFetchedAt = app.members.profile?.id == profile.id
-          ? latestFetch
-          : null;
+      _forecastFetchedAt = app.members.profile?.id == profile.id ? latestFetch : null;
     });
   }
 
   Future<void> _save(AppState app) async {
     final profile = app.members.profile;
-    if (profile == null ||
-        profile.id != _previewOwnerId ||
-        _saving ||
-        _generating)
-      return;
+    if (profile == null || profile.id != _previewOwnerId ||
+        _saving || _generating) return;
     final selected = _preview
         .where((plan) => _selectedPlanIds.contains(plan.event.id))
         .toList(growable: false);
@@ -331,9 +378,8 @@ class _AiWorkoutPlannerCardState extends State<AiWorkoutPlannerCard> {
       final current = app.members.profile;
       if (current == null || current.id != profile.id) break;
       // Recheck against the live calendar, including league/running entries.
-      if (app.calendarEvents.any(
-        (event) => event.id == plan.event.id || event.overlaps(plan.event),
-      )) {
+      if (app.calendarEvents.any((event) =>
+          event.id == plan.event.id || event.overlaps(plan.event))) {
         skipped++;
         continue;
       }
@@ -346,6 +392,8 @@ class _AiWorkoutPlannerCardState extends State<AiWorkoutPlannerCard> {
     }
     if (!mounted) return;
     final error = app.members.error;
+    final isEnglish =
+        AppLocalizations.of(context).locale.languageCode == 'en';
     final sameAccount = app.members.profile?.id == profile.id;
     setState(() {
       _saving = false;
@@ -359,10 +407,13 @@ class _AiWorkoutPlannerCardState extends State<AiWorkoutPlannerCard> {
         return;
       }
       final unsaved = selected.length - savedIds.length - skipped;
-      _message =
-          '${savedIds.length}개의 운동 계획을 내 캘린더에 저장했어요.'
-          '${skipped > 0 ? ' 중복되거나 겹치는 일정 $skipped개는 저장하지 않았어요.' : ''}'
-          '${unsaved > 0 ? ' 미저장 $unsaved개: ${error ?? '다시 시도해주세요.'}' : ''}';
+      _message = isEnglish
+          ? '${savedIds.length} workout plans saved to your calendar.'
+                '${skipped > 0 ? ' $skipped duplicate or overlapping events were skipped.' : ''}'
+                '${unsaved > 0 ? ' $unsaved could not be saved: ${error == null ? 'Please try again.' : context.tr(error)}' : ''}'
+          : '${savedIds.length}개의 운동 계획을 내 캘린더에 저장했어요.'
+                '${skipped > 0 ? ' 중복되거나 겹치는 일정 $skipped개는 저장하지 않았어요.' : ''}'
+                '${unsaved > 0 ? ' 미저장 $unsaved개: ${error ?? '다시 시도해주세요.'}' : ''}';
       _preview = _preview
           .where((plan) => !savedIds.contains(plan.event.id))
           .toList(growable: false);
@@ -370,9 +421,9 @@ class _AiWorkoutPlannerCardState extends State<AiWorkoutPlannerCard> {
       if (_preview.isEmpty) _aiSummary = null;
     });
     if (sameAccount) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: AppText(_message!)));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: AppText(_message!)),
+      );
     }
   }
 
@@ -447,12 +498,10 @@ class _AiWorkoutPlannerCardState extends State<AiWorkoutPlannerCard> {
               ),
               IconButton(
                 tooltip: context.tr('$sport 장소 관리'),
-                onPressed: _saving || _generating
-                    ? null
-                    : () async {
-                        await context.push(AppRoutes.locationsPath(sport));
-                        if (mounted) setState(() {});
-                      },
+                onPressed: _saving || _generating ? null : () async {
+                  await context.push(AppRoutes.locationsPath(sport));
+                  if (mounted) setState(() {});
+                },
                 icon: const Icon(Icons.edit_location_alt_outlined),
               ),
             ],
@@ -497,27 +546,23 @@ class _AiWorkoutPlannerCardState extends State<AiWorkoutPlannerCard> {
                     ),
                   ),
                 ),
-                const Flexible(
-                  child: Chip(
-                    label: AppText('실제 예보'),
-                    visualDensity: VisualDensity.compact,
-                  ),
+                const Chip(
+                  label: AppText('실제 예보'),
+                  visualDensity: VisualDensity.compact,
                 ),
               ],
             ),
             const SizedBox(height: 5),
             AppText(
               app.usesLocalAi
-                  ? '종목별 장소의 실제 7일 예보와 기존 일정을 바탕으로 계획을 구성합니다. 실제 AI 설명은 서버 모드에서 활성화됩니다.'
+                  ? '종목별 장소의 실제 7일 예보와 기존 일정을 바탕으로 계획을 구성합니다. OpenRouter 키가 포함된 빌드에서는 DeepSeek가 계획을 설명합니다.'
                   : '운동 종목마다 장소를 따로 선택하면 각 장소의 실제 7일 예보와 기존 일정을 합쳐 종목별 운동 계획을 구성하고 AI가 이유를 설명합니다.',
               style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12),
             ),
             const SizedBox(height: 12),
-            for (final sport in sportsInDisplayOrder(
-              profile.sports.where(
-                (sport) => ExerciseConditions.sports.contains(sport),
-              ),
-            ))
+            for (final sport in sportsInDisplayOrder(profile.sports.where(
+              (sport) => ExerciseConditions.sports.contains(sport),
+            )))
               _sportLocationSelector(context, app, sport),
             const SizedBox(height: 8),
             FilledButton.icon(
@@ -538,8 +583,7 @@ class _AiWorkoutPlannerCardState extends State<AiWorkoutPlannerCard> {
                           : 'AI 주간 운동 계획 생성'),
               ),
             ),
-            if (_message != null &&
-                (_previewOwnerId == null || _previewOwnerId == profile.id)) ...[
+            if (_message != null && (_previewOwnerId == null || _previewOwnerId == profile.id)) ...[
               const SizedBox(height: 8),
               AppText(
                 _message!,
@@ -583,34 +627,27 @@ class _AiWorkoutPlannerCardState extends State<AiWorkoutPlannerCard> {
               Row(
                 children: [
                   Expanded(
-                    child: Text(
-                      context.tr(
-                        '추천 일정 ${_selectedPlanIds.length}/${_preview.length}개 선택',
-                      ),
+                    child: AppText(
+                      '추천 일정 ${_selectedPlanIds.length}/${_preview.length}개 선택',
                       key: const Key('weekly-plan-selection-count'),
                       style: const TextStyle(fontWeight: FontWeight.w600),
                     ),
                   ),
                   TextButton(
                     key: const Key('weekly-plan-select-all'),
-                    onPressed: _saving || _generating
-                        ? null
-                        : () {
-                            setState(() {
-                              if (_selectedPlanIds.length == _preview.length) {
-                                _selectedPlanIds.clear();
-                              } else {
-                                _selectedPlanIds.addAll(
-                                  _preview.map((plan) => plan.event.id),
-                                );
-                              }
-                            });
-                          },
-                    child: AppText(
-                      _selectedPlanIds.length == _preview.length
-                          ? '전체 해제'
-                          : '전체 선택',
-                    ),
+                    onPressed: _saving || _generating ? null : () {
+                      setState(() {
+                        if (_selectedPlanIds.length == _preview.length) {
+                          _selectedPlanIds.clear();
+                        } else {
+                          _selectedPlanIds.addAll(
+                            _preview.map((plan) => plan.event.id),
+                          );
+                        }
+                      });
+                    },
+                    child: AppText(_selectedPlanIds.length == _preview.length
+                        ? '전체 해제' : '전체 선택'),
                   ),
                 ],
               ),
@@ -690,8 +727,7 @@ class _AiWorkoutPlannerCardState extends State<AiWorkoutPlannerCard> {
               FilledButton.icon(
                 key: const Key('weekly-plan-save-selected'),
                 onPressed: _saving || _generating || _selectedPlanIds.isEmpty
-                    ? null
-                    : () => _save(app),
+                    ? null : () => _save(app),
                 icon: _saving
                     ? const SizedBox(
                         width: 16,
@@ -699,11 +735,9 @@ class _AiWorkoutPlannerCardState extends State<AiWorkoutPlannerCard> {
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
                     : const Icon(Icons.calendar_month_rounded),
-                label: AppText(
-                  _saving
-                      ? '캘린더 저장 중...'
-                      : '선택한 ${_selectedPlanIds.length}개 일정을 캘린더에 저장',
-                ),
+                label: AppText(_saving
+                    ? '캘린더 저장 중...'
+                    : '선택한 ${_selectedPlanIds.length}개 일정을 캘린더에 저장'),
               ),
             ],
             const SizedBox(height: 4),

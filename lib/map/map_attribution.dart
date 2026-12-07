@@ -1,19 +1,11 @@
 import 'package:exercise_assist/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
-import '../shared/app_mode.dart';
 import 'resilient_tile_layer.dart';
 
 /// Keep attribution visible, including at large text sizes, without a popup.
 class MapAttribution extends StatelessWidget {
-  const MapAttribution({
-    super.key,
-    this.alignment = Alignment.bottomRight,
-    this.useSafeArea = true,
-  });
-
-  final AlignmentGeometry alignment;
-  final bool useSafeArea;
+  const MapAttribution({super.key});
 
   Future<void> _open(BuildContext context, String address) async {
     try {
@@ -30,12 +22,8 @@ class MapAttribution extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SafeArea(
-    top: useSafeArea,
-    bottom: useSafeArea,
-    left: useSafeArea,
-    right: useSafeArea,
     child: Align(
-      alignment: alignment,
+      alignment: Alignment.bottomRight,
       child: Material(
         type: MaterialType.transparency,
         child: Padding(
@@ -60,18 +48,6 @@ class MapAttribution extends StatelessWidget {
                   onTap: () => _open(context, 'https://carto.com/attributions'),
                   child: const AppText(
                     '© CARTO',
-                    style: TextStyle(
-                      fontSize: 10,
-                      color: Color(0xFF616161),
-                      decoration: TextDecoration.underline,
-                    ),
-                  ),
-                ),
-              if (useServer)
-                InkWell(
-                  onTap: () => _open(context, 'https://www.geoapify.com/'),
-                  child: const AppText(
-                    '검색: Geoapify',
                     style: TextStyle(
                       fontSize: 10,
                       color: Color(0xFF616161),

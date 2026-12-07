@@ -1,3 +1,4 @@
+import '../l10n/language_switch.dart';
 import 'package:exercise_assist/l10n/app_localizations.dart';
 import '../members/email_verification_widgets.dart';
 import 'package:flutter/material.dart';
@@ -8,7 +9,6 @@ import '../models/app_state.dart';
 import '../members/member_models.dart';
 import '../members/member_widgets.dart';
 import '../routing/app_routes.dart';
-import '../l10n/language_switch.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -209,18 +209,8 @@ class _OvalGlobePainter extends CustomPainter {
     canvas.drawOval(const Rect.fromLTRB(45, 5, 115, 89), pen);
     canvas.drawLine(const Offset(80, 5), const Offset(80, 89), pen);
     canvas.drawLine(const Offset(4, 47), const Offset(156, 47), pen);
-    canvas.drawPath(
-      Path()
-        ..moveTo(4, 18)
-        ..quadraticBezierTo(80, 44, 156, 18),
-      pen,
-    );
-    canvas.drawPath(
-      Path()
-        ..moveTo(4, 76)
-        ..quadraticBezierTo(80, 50, 156, 76),
-      pen,
-    );
+    canvas.drawPath(Path()..moveTo(4, 18)..quadraticBezierTo(80, 44, 156, 18), pen);
+    canvas.drawPath(Path()..moveTo(4, 76)..quadraticBezierTo(80, 50, 156, 76), pen);
     canvas.restore();
     canvas.drawOval(outline, pen);
     canvas.restore();

@@ -1,3 +1,5 @@
+import '../l10n/language_switch.dart';
+import 'package:exercise_assist/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -7,8 +9,6 @@ import '../models/app_state.dart';
 import '../routing/app_routes.dart';
 import 'member_widgets.dart';
 import 'member_models.dart';
-import '../l10n/app_localizations.dart';
-import '../l10n/language_switch.dart';
 
 class MemberSettingsScreen extends StatelessWidget {
   const MemberSettingsScreen({super.key});
@@ -55,10 +55,7 @@ class MemberSettingsScreen extends StatelessWidget {
             ),
           ),
           const Divider(height: 32),
-          Text(
-            p.isDemo ? context.tr(p.nickname) : p.nickname,
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
+          AppText(p.nickname, style: Theme.of(context).textTheme.titleLarge),
           Text(p.email),
           const SizedBox(height: 16),
           const AppText(
@@ -170,9 +167,7 @@ class _NotificationSettingsScreenState
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const AppText(
-              '모집 참가·병합 알림 설정은 새 앱 내 알림에 적용돼요. 나머지 알림과 기기 푸시는 아직 연결되지 않았어요.',
-            ),
+            const AppText('모집 참가·병합 알림 설정은 새 앱 내 알림에 적용돼요. 나머지 알림과 기기 푸시는 아직 연결되지 않았어요.'),
             SwitchListTile(
               key: const Key('notification-master'),
               title: const AppText('알림 받기'),
@@ -240,9 +235,7 @@ class _NotificationSettingsScreenState
               ],
             ),
             const SizedBox(height: 12),
-            const AppText(
-              '종료가 시작보다 이르면 다음 날까지예요. 방해금지 시간은 향후 푸시 알림용이며 앱 내 목록에는 적용되지 않아요.',
-            ),
+            const AppText('종료가 시작보다 이르면 다음 날까지예요. 방해금지 시간은 향후 푸시 알림용이며 앱 내 목록에는 적용되지 않아요.'),
             MemberError(vm),
             const SizedBox(height: 24),
             FilledButton(

@@ -286,36 +286,17 @@ class _PlacePickerScreenState extends State<PlacePickerScreen> {
                                         : _layerLabel[sport] ?? sport,
                                   ),
                                   selected: _sport == sport,
-                                  selectedColor: filterSelectionColor(
-                                    sport ?? '전체',
-                                  ),
-                                  labelStyle:
-                                      _sport == sport &&
-                                          filterSelectionColor(sport ?? '전체') !=
-                                              null
-                                      ? TextStyle(
-                                          color: sportSelectionForeground(
-                                            filterSelectionColor(
-                                              sport ?? '전체',
-                                            )!,
-                                          ),
-                                        )
+                                  selectedColor: filterSelectionColor(sport ?? '전체'),
+                                  labelStyle: _sport == sport && filterSelectionColor(sport ?? '전체') != null
+                                      ? TextStyle(color: sportSelectionForeground(filterSelectionColor(sport ?? '전체')!))
                                       : null,
-                                  checkmarkColor:
-                                      filterSelectionColor(sport ?? '전체') ==
-                                          null
-                                      ? null
-                                      : sportSelectionForeground(
-                                          filterSelectionColor(sport ?? '전체')!,
-                                        ),
+                                  checkmarkColor: filterSelectionColor(sport ?? '전체') == null ? null : sportSelectionForeground(filterSelectionColor(sport ?? '전체')!),
                                   avatar: sport == null
                                       ? null
                                       : Icon(
                                           sportIcon(sport),
                                           color: _sport == sport
-                                              ? sportSelectionForeground(
-                                                  sportColor(sport),
-                                                )
+                                              ? sportSelectionForeground(sportColor(sport))
                                               : sportColor(sport),
                                           size: 18,
                                         ),

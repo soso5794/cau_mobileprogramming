@@ -120,9 +120,7 @@ class _SectionTab extends StatelessWidget {
                         style: TextStyle(
                           color: foreground,
                           fontSize: 13,
-                          fontWeight: selected
-                              ? FontWeight.w600
-                              : FontWeight.w500,
+                          fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
                           letterSpacing: -0.25,
                         ),
                       ),

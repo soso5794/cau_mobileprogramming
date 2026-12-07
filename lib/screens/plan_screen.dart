@@ -163,9 +163,7 @@ class _PlanScreenState extends State<PlanScreen> {
                           Wrap(
                             spacing: 8,
                             children: [
-                              for (final sport in sportsInDisplayOrder(
-                                app.selectedSports,
-                              ))
+                              for (final sport in sportsInDisplayOrder(app.selectedSports))
                                 OutlinedButton(
                                   onPressed: () => context.push(
                                     AppRoutes.locationsPath(sport),

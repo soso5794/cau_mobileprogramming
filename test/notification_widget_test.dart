@@ -71,12 +71,12 @@ void main() {
       await tap(tester, find.text('모임 병합 요청'));
       expect(find.byType(MergeRequestScreen), findsOneWidget);
       expect(app.notifications.unreadCount, 0);
-      await pageBack(tester);
+      await tester.pageBack();
       await tester.pumpAndSettle();
       expect(find.text('읽지 않은 알림이 없어요.'), findsOneWidget);
       await keyTap(tester, 'notification-filter-all');
       expect(find.text('모임 병합 요청'), findsOneWidget);
-      await pageBack(tester);
+      await tester.pageBack();
       await tester.pumpAndSettle();
       expect(
         tester

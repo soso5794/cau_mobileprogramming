@@ -89,7 +89,7 @@ class _WeatherRegionSearchFieldState extends State<WeatherRegionSearchField> {
           decoration: InputDecoration(
             labelText: context.tr('지역 검색 (시·군·구·읍·면·동)'),
             hintText: context.tr('서울특별시 동작구 흑석동'),
-            counterText: context.trOrNull(''),
+            counterText: '',
             suffixIcon: IconButton.filledTonal(
               key: const Key('weather-region-search'),
               tooltip: context.tr('지역 검색'),

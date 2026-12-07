@@ -76,33 +76,16 @@ class _IssueQrTabState extends State<_IssueQrTab> {
   bool _creating = false;
 
   void _openTicket(String id) {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (context) {
-          final members = context.watch<AppState>().members;
-          final session = members.operations.workoutSessions
-              .where((q) => q.id == id && q.hostId == members.profile?.id)
-              .firstOrNull;
-          return Scaffold(
-            appBar: AppBar(title: const AppText('운동 인증 티켓')),
-            body: SafeArea(
-              child: session == null
-                  ? const Center(child: AppText('이 티켓을 확인할 수 없어요.'))
-                  : Align(
-                      alignment: Alignment.topCenter,
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 500),
-                        child: ListView(
-                          padding: const EdgeInsets.all(20),
-                          children: [WorkoutQrTicket(session: session)],
-                        ),
-                      ),
-                    ),
-            ),
-          );
-        },
-      ),
-    );
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (context) {
+      final members = context.watch<AppState>().members;
+      final session = members.operations.workoutSessions.where((q) => q.id == id && q.hostId == members.profile?.id).firstOrNull;
+      return Scaffold(
+        appBar: AppBar(title: const AppText('운동 인증 티켓')),
+        body: SafeArea(child: session == null
+          ? const Center(child: AppText('이 티켓을 확인할 수 없어요.'))
+          : Align(alignment: Alignment.topCenter, child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 500), child: ListView(padding: const EdgeInsets.all(20), children: [WorkoutQrTicket(session: session)])))),
+      );
+    }));
   }
 
   @override
@@ -115,9 +98,7 @@ class _IssueQrTabState extends State<_IssueQrTab> {
             .where((session) => session.hostId == profile.id)
             .toList()
           ..sort((a, b) => b.issuedAt.compareTo(a.issuedAt));
-    final session =
-        previous.where((q) => q.id == _issued?.id).firstOrNull ??
-        (previous.isEmpty ? null : previous.first);
+    final session = previous.where((q) => q.id == _issued?.id).firstOrNull ?? (previous.isEmpty ? null : previous.first);
     final scheme = Theme.of(context).colorScheme;
 
     return ListView(
@@ -171,9 +152,7 @@ class _IssueQrTabState extends State<_IssueQrTab> {
                   if (success) {
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(
-                        content: AppText(
-                          'QR 발급 완료 · 참가자가 스캔해 인증하면 주최자도 XP를 받아요.',
-                        ),
+                        content: AppText('QR 발급 완료 · 참가자가 스캔해 인증하면 주최자도 XP를 받아요.'),
                       ),
                     );
                     if (_issued != null) _openTicket(_issued!.id);
@@ -197,31 +176,17 @@ class _IssueQrTabState extends State<_IssueQrTab> {
         ),
         const SizedBox(height: 16),
         if (previous.isNotEmpty) ...[
-          AppText(
-            '발급한 운동 티켓',
-            style: Theme.of(
-              context,
-            ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
-          ),
+          AppText('발급한 운동 티켓', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
           for (final q in previous)
             Card(
               child: ListTile(
                 key: ValueKey('qr-ticket-${q.id}'),
                 leading: const Icon(Icons.confirmation_number_outlined),
                 title: AppText('${q.sport} · ${q.teamName}'),
-                subtitle: AppText(
-                  '${q.matchAt.month}.${q.matchAt.day} · ${q.place}',
-                ),
-                trailing: Icon(
-                  q.id == session?.id
-                      ? Icons.check_circle
-                      : Icons.chevron_right,
-                ),
+                subtitle: AppText('${q.matchAt.month}.${q.matchAt.day} · ${q.place}'),
+                trailing: Icon(q.id == session?.id ? Icons.check_circle : Icons.chevron_right),
                 selected: q.id == session?.id,
-                onTap: () {
-                  setState(() => _issued = q);
-                  _openTicket(q.id);
-                },
+                onTap: () { setState(() => _issued = q); _openTicket(q.id); },
               ),
             ),
           const SizedBox(height: 12),
@@ -254,11 +219,7 @@ class _IssueQrTabState extends State<_IssueQrTab> {
               padding: const EdgeInsets.all(18),
               child: Column(
                 children: [
-                  OutlinedButton.icon(
-                    onPressed: () => _openTicket(session.id),
-                    icon: const Icon(Icons.qr_code_2),
-                    label: const AppText('선택한 운동 티켓 열기'),
-                  ),
+                  OutlinedButton.icon(onPressed: () => _openTicket(session.id), icon: const Icon(Icons.qr_code_2), label: const AppText('선택한 운동 티켓 열기')),
                   if (app.members.sharedMode &&
                       profile.isDemo &&
                       session.hostId == profile.id &&
@@ -447,9 +408,7 @@ class _CreateQrSessionDialogState extends State<_CreateQrSessionDialog> {
                 TextFormField(
                   errorBuilder: (context, error) => AppText(error),
                   controller: _opponent,
-                  decoration: InputDecoration(
-                    labelText: context.tr('상대 팀 / 활동 이름'),
-                  ),
+                  decoration: InputDecoration(labelText: context.tr('상대 팀 / 활동 이름')),
                   maxLength: 30,
                   validator: (value) =>
                       (value?.trim().length ?? 0) < 2 ? '2자 이상 입력해주세요.' : null,
@@ -485,9 +444,7 @@ class _CreateQrSessionDialogState extends State<_CreateQrSessionDialog> {
                           errorBuilder: (context, error) => AppText(error),
                           controller: _opponentScore,
                           keyboardType: TextInputType.number,
-                          decoration: InputDecoration(
-                            labelText: context.tr('상대 점수'),
-                          ),
+                          decoration: InputDecoration(labelText: context.tr('상대 점수')),
                           validator: (value) => _validScore(value),
                         ),
                       ),

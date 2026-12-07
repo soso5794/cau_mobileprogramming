@@ -9,7 +9,6 @@ import '../ai/ai_settings.dart';
 import '../shared/network_status.dart';
 import '../ai/openrouter_client.dart';
 import '../ai/openrouter_gateway.dart';
-import '../shared/app_mode.dart';
 import '../shared/local_services.dart';
 import '../map/location_service.dart';
 import '../map/sport_place.dart';
@@ -77,13 +76,12 @@ class AppState extends ChangeNotifier {
        members =
            members ??
            MemberController(MemberRepository(store: MemoryMemberStore())) {
-    // AI: shared server mode → server proxy; local mode with a build-time
-    // OpenRouter key → direct free models; otherwise rule-based fallback.
+    // 앱 데이터는 항상 로컬에 저장합니다. AI 키가 빌드에 포함되어 있으면
+    // Flutter에서 OpenRouter를 직접 호출하고, 키가 없거나 호출에 실패하면
+    // 각 기능의 규칙 기반 대체 결과를 사용합니다.
     this.aiGateway =
         aiGateway ??
-        (useServer
-            ? HttpAiGateway(replyLanguage: () => appLanguageCode)
-            : OpenRouterClient.isConfigured
+        (OpenRouterClient.isConfigured
             ? OpenRouterAiGateway(
                 settings: this.aiSettings,
                 profileSummary: _aiProfileSummary,
@@ -155,9 +153,6 @@ class AppState extends ChangeNotifier {
   /// The user's saved AI preferences (model, tone, length, language).
   final AiSettingsController aiSettings;
 
-  /// Presentation preference only; canonical sport values and accounts do not change.
-  String appLanguageCode = 'ko';
-
   /// Internet status for the app-wide offline banner.
   final NetworkStatus network;
   bool get usesLocalAi => aiGateway is LocalAiGateway;
@@ -170,7 +165,6 @@ class AppState extends ChangeNotifier {
     if (sports.isEmpty) return null;
     return 'favourite sports: ${sports.map((s) => aiSportNames[s] ?? s).join(', ')}';
   }
-
   final WeatherService weatherService;
   final WeatherService calendarWeatherService;
   final DateTime Function() _weatherClock;

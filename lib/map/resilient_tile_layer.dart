@@ -36,8 +36,7 @@ class _ResilientTileLayerState extends State<ResilientTileLayer> {
         key: ValueKey(attempt),
         urlTemplate: widget.url,
         // 지도 그림 한 장 한 장에 색 보정을 씌운다 (마커·글씨에는 영향 없음)
-        tileBuilder: (context, tile, _) =>
-            ColorFiltered(colorFilter: softMapFilter, child: tile),
+        tileBuilder: (context, tile, _) => ColorFiltered(colorFilter: softMapFilter, child: tile),
         maxNativeZoom: 19,
         userAgentPackageName: 'com.exerciseassist.team',
         errorTileCallback: (_, error, stack) {

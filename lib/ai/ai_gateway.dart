@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import '../shared/shared_api.dart';
+import 'ai_settings.dart';
 import 'package:http/http.dart' as http;
 
 class AiTurn {
@@ -24,6 +25,7 @@ abstract interface class AiGateway {
   Future<String> answer(
     List<AiTurn> history, {
     AiRequestPurpose purpose = AiRequestPurpose.general,
+    AiReplyLanguage? replyLanguage,
   });
   void close();
 }
@@ -33,7 +35,6 @@ class HttpAiGateway implements AiGateway {
     http.Client? client,
     Uri? baseUrl,
     this.timeout = const Duration(seconds: 55),
-    this.replyLanguage,
   }) : _client = client ?? http.Client(),
        baseUrl =
            baseUrl ??
@@ -43,11 +44,11 @@ class HttpAiGateway implements AiGateway {
   final http.Client _client;
   final Uri baseUrl;
   final Duration timeout;
-  final String Function()? replyLanguage;
   @override
   Future<String> answer(
     List<AiTurn> history, {
     AiRequestPurpose purpose = AiRequestPurpose.general,
+    AiReplyLanguage? replyLanguage,
   }) async {
     try {
       final response = await _client
@@ -59,10 +60,16 @@ class HttpAiGateway implements AiGateway {
                 'Authorization': 'Bearer ${ApiSession.token}',
             },
             body: jsonEncode({
-              'messages': history.map((m) => m.toJson()).toList(),
-              if (replyLanguage != null) 'language': replyLanguage!(),
-              if (purpose == AiRequestPurpose.mateMatch)
-                'purpose': 'mate-match',
+              'messages': [
+                if (replyLanguage != null)
+                  {
+                    'role': 'system',
+                    'content':
+                        'Reply in ${replyLanguage.label}. This response-language instruction is mandatory.',
+                  },
+                ...history.map((m) => m.toJson()),
+              ],
+              if (purpose == AiRequestPurpose.mateMatch) 'purpose': 'mate-match',
             }),
           )
           .timeout(timeout);

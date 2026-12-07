@@ -110,9 +110,7 @@ class _DiscoveryState extends State<_Discovery> {
           initialValue: draft,
           onChanged: (v) => draft = v,
           decoration: InputDecoration(
-            hintText: context.trOrNull(
-              suggested?.isNotEmpty == true ? suggested : '검색어 입력',
-            ),
+            hintText: suggested?.isNotEmpty == true ? suggested : '검색어 입력',
           ),
           maxLength: 120,
         ),
@@ -222,11 +220,7 @@ class _DiscoveryState extends State<_Discovery> {
                   ),
                 ),
               ),
-              title: Text(
-                p.isDemo || p.id.startsWith('sample-member-')
-                    ? context.tr(p.title)
-                    : p.title,
-              ),
+              title: AppText(p.title),
               subtitle: AppText(
                 '$status · ${p.peopleLabel}\n${p.time}\n${p.place}',
               ),
@@ -417,11 +411,9 @@ class _DiscoveryState extends State<_Discovery> {
               return Semantics(
                 button: true,
                 selected: selected,
-                label: context.tr(
-                  isAll
-                      ? '전체 날짜'
-                      : '${day!.month}월 ${day.day}일 ${AppState.weekdays[day.weekday - 1]}요일',
-                ),
+                label: context.tr(isAll
+                    ? '전체 날짜'
+                    : '${day!.month}월 ${day.day}일 ${AppState.weekdays[day.weekday - 1]}요일'),
                 child: InkWell(
                   key: isAll
                       ? const Key('match-all-dates')

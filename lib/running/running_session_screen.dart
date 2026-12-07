@@ -208,10 +208,7 @@ class _RunningSessionScreenState extends State<RunningSessionScreen>
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              AppText(
-                '휴대폰 GPS 러닝',
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
+              AppText('휴대폰 GPS 러닝', style: Theme.of(context).textTheme.titleLarge),
               const SizedBox(height: 12),
               const AppText(
                 '이 화면을 열어둔 동안 측정해요. 화면 잠금·다른 앱 전환·화면 나가기 시 일시정지하며, 돌아와 직접 재개할 수 있어요.',
@@ -397,9 +394,7 @@ class _RunningSessionScreenState extends State<RunningSessionScreen>
                         key: const Key('running-title'),
                         maxLength: 60,
                         inputFormatters: [LengthLimitingTextInputFormatter(60)],
-                        decoration: InputDecoration(
-                          labelText: context.tr('기록 제목'),
-                        ),
+                        decoration: InputDecoration(labelText: context.tr('기록 제목')),
                       ),
                       FilledButton.icon(
                         key: const Key('save-running-session'),
@@ -431,13 +426,11 @@ class _RunningSessionScreenState extends State<RunningSessionScreen>
                                   ? 'pause-running-session'
                                   : 'start-running-session',
                             ),
-                            tooltip: context.tr(
-                              c.running
-                                  ? '일시정지'
-                                  : s == null
-                                  ? '러닝 시작'
-                                  : '측정 재개',
-                            ),
+                            tooltip: context.tr(c.running
+                                ? '일시정지'
+                                : s == null
+                                ? '러닝 시작'
+                                : '측정 재개'),
                             style: IconButton.styleFrom(
                               backgroundColor: const Color(0xFFFC4C02),
                               foregroundColor: Colors.white,

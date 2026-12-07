@@ -37,9 +37,8 @@ class _RunningLocationMarkerState extends State<RunningLocationMarker> {
   @override
   Widget build(BuildContext context) => IgnorePointer(
     child: Semantics(
-      label: context.tr(
-        '${widget.live ? '현재 위치' : '마지막 확인 위치'}${_hasHeading ? ' · 휴대폰이 향하는 방향' : ''}',
-      ),
+      label:
+          context.tr('${widget.live ? '현재 위치' : '마지막 확인 위치'}${_hasHeading ? ' · 휴대폰이 향하는 방향' : ''}'),
       child: Stack(
         alignment: Alignment.center,
         children: [

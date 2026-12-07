@@ -3,29 +3,21 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// A free OpenRouter model the user can pick in AI settings.
+/// The single paid model used by this student distribution.
 class AiModelOption {
   const AiModelOption(this.id, this.label, this.description);
   final String id, label, description;
 }
 
-/// Free models only (the course requires free large multimodal models).
-/// `openrouter/free` routes to any currently available free model and
-/// automatically picks one that can read images when a photo is attached.
+const defaultAiModel = 'deepseek/deepseek-v4.1-flash';
+
 const aiModelOptions = [
   AiModelOption(
-    'openrouter/free',
-    'Free auto router',
-    'Picks an available free model. Reads text and photos.',
-  ),
-  AiModelOption(
-    'inclusionai/ling-3.0-flash-vl:free',
-    'Ling 3.0 Flash VL (free)',
-    'Fast free vision model for text and photos.',
+    defaultAiModel,
+    'DeepSeek V4.1 Flash',
+    'Paid model shared by the class API key. Usage counts toward the daily team limit.',
   ),
 ];
-
-const defaultAiModel = 'openrouter/free';
 
 enum AiTone {
   friendly('Friendly buddy', 'Warm, casual and encouraging.'),
@@ -170,13 +162,10 @@ class AiSettingsController extends ChangeNotifier {
   final AiSettingsStorage _storage;
   AiSettings _settings = const AiSettings();
   bool _loaded = false, _disposed = false;
-  Future<void>? _loadFuture;
   AiSettings get settings => _settings;
   bool get loaded => _loaded;
 
-  Future<void> load() => _loadFuture ??= _load();
-
-  Future<void> _load() async {
+  Future<void> load() async {
     try {
       final raw = await _storage.read();
       if (raw != null && raw.isNotEmpty) {

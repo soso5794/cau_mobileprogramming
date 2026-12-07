@@ -164,18 +164,10 @@ class ChoiceGroup extends StatelessWidget {
                 key: ValueKey('$label:$v'),
                 label: AppText(v),
                 selected: selected.contains(v),
-                selectedColor: filterSelectionColor(v),
-                labelStyle:
-                    selected.contains(v) && filterSelectionColor(v) != null
-                    ? TextStyle(
-                        color: sportSelectionForeground(
-                          filterSelectionColor(v)!,
-                        ),
-                      )
-                    : null,
-                checkmarkColor: filterSelectionColor(v) == null
-                    ? null
-                    : sportSelectionForeground(filterSelectionColor(v)!),
+                    selectedColor: filterSelectionColor(v),
+                    labelStyle: selected.contains(v) && filterSelectionColor(v) != null
+                        ? TextStyle(color: sportSelectionForeground(filterSelectionColor(v)!)) : null,
+                    checkmarkColor: filterSelectionColor(v) == null ? null : sportSelectionForeground(filterSelectionColor(v)!),
                 onSelected: (_) => onSelected(v),
               ),
           ],

@@ -160,8 +160,8 @@ class _LiveWeatherScreenState extends State<LiveWeatherScreen> {
               const AppText('현재 위치 또는 검색한 지역의 현재 날씨와 24시간 예보를 조회해요.'),
               const SizedBox(height: 20),
               if (_locating)
-                Text(
-                  context.tr('현재 위치를 확인하는 중…'),
+                AppText(
+                  '현재 위치를 확인하는 중…',
                   key: const Key('weather-place'),
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
@@ -187,9 +187,7 @@ class _LiveWeatherScreenState extends State<LiveWeatherScreen> {
                 decoration: InputDecoration(
                   labelText: context.tr('지역 검색 (시·군·구·읍·면·동)'),
                   hintText: context.tr('서울특별시 동작구 흑석동'),
-                  helperText: context.trOrNull(
-                    '2자 이상 입력하면 추천 지역이 표시돼요. 예: 서울 / 동작구 / 흑석동',
-                  ),
+                  helperText: '2자 이상 입력하면 추천 지역이 표시돼요. 예: 서울 / 동작구 / 흑석동',
                   helperMaxLines: 2,
                   suffixIcon: IconButton.filledTonal(
                     key: const Key('weather-region-search'),
@@ -239,20 +237,10 @@ class _LiveWeatherScreenState extends State<LiveWeatherScreen> {
                     ChoiceChip(
                       label: AppText(sport),
                       selected: _sport == sport,
-                      selectedColor: sportSelectionColor(sport),
-                      labelStyle:
-                          _sport == sport && sportSelectionColor(sport) != null
-                          ? TextStyle(
-                              color: sportSelectionForeground(
-                                sportSelectionColor(sport)!,
-                              ),
-                            )
-                          : null,
-                      checkmarkColor: sportSelectionColor(sport) == null
-                          ? null
-                          : sportSelectionForeground(
-                              sportSelectionColor(sport)!,
-                            ),
+                    selectedColor: sportSelectionColor(sport),
+                    labelStyle: _sport == sport && sportSelectionColor(sport) != null
+                        ? TextStyle(color: sportSelectionForeground(sportSelectionColor(sport)!)) : null,
+                    checkmarkColor: sportSelectionColor(sport) == null ? null : sportSelectionForeground(sportSelectionColor(sport)!),
                       onSelected: (_) => setState(() => _sport = sport),
                     ),
                 ],
@@ -305,9 +293,7 @@ class _LiveWeatherScreenState extends State<LiveWeatherScreen> {
               else if (_forecast != null && snapshot.hasData)
                 ..._results(context, snapshot.data!),
               const SizedBox(height: 20),
-              const AppText(
-                '출처: Open-Meteo · CC BY 4.0\nhttps://open-meteo.com/',
-              ),
+              const AppText('출처: Open-Meteo · CC BY 4.0\nhttps://open-meteo.com/'),
               const AppText(
                 '지역 좌표: 기상청 단기예보 행정구역 자료 (2026.10)\n'
                 '검색한 지역은 대표 좌표 기준이에요. 현재 위치 사용 시 기기 좌표가 Open-Meteo로 전송돼요.',
@@ -372,8 +358,8 @@ class _LiveWeatherScreenState extends State<LiveWeatherScreen> {
                 '$_sport · ${koreanWeatherTime(selected.time)} 예보',
                 style: Theme.of(context).textTheme.titleMedium,
               ),
-              Text(
-                context.tr('${evaluation.score} / 100'),
+              AppText(
+                '${evaluation.score} / 100',
                 key: const Key('weather-score'),
                 style: Theme.of(context).textTheme.headlineLarge?.copyWith(
                   fontWeight: FontWeight.w600,

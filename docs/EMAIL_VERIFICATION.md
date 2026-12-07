@@ -1,3 +1,5 @@
+> 참고: 이 문서는 과거 공용 서버 모드의 구현 기록입니다. 현재 배포본은 `USE_SERVER=false` 로컬 저장 모드와 Flutter 직접 OpenRouter 호출을 사용하며, 이 문서의 서버 실행 절차는 현재 기본 실행에 필요하지 않습니다.
+
 # 회원가입·내정보 이메일 인증
 
 2026-11-30 · `feature/signup-email-verification_sangmin` · main `40504a3` 기반. 이 기능의 main 병합·외부 배포는 별도입니다.

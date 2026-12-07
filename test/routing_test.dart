@@ -57,7 +57,7 @@ void main() {
       'keep@example.com',
     );
     await tap(tester, find.text('회원가입'));
-    await pageBack(tester);
+    await tester.pageBack();
     await tester.pumpAndSettle();
     expect(find.text('keep@example.com'), findsOneWidget);
   });
@@ -71,7 +71,7 @@ void main() {
     );
     await demoLogin(tester);
     expect(find.byType(LocationScreen), findsOneWidget);
-    await pageBack(tester);
+    await tester.pageBack();
     await tester.pumpAndSettle();
     expect(router.routeInformationProvider.value.uri.path, '/sports');
   });

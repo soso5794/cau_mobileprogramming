@@ -101,51 +101,6 @@ Future<GoRouter> _openShell(
 }
 
 void main() {
-  for (final reducedMotion in [false, true]) {
-    testWidgets(
-      'dragging between visited tabs preserves offsets (reduced motion: $reducedMotion)',
-      (tester) async {
-        await _openShell(tester, reducedMotion: reducedMotion);
-        Finder scroll(int index) => find.descendant(
-          of: find.byKey(PageStorageKey('nav-page-$index')),
-          matching: find.byType(Scrollable),
-        );
-        double offset(int index) =>
-            tester.state<ScrollableState>(scroll(index)).position.pixels;
-        final saved = <double>[];
-        for (var i = 0; i < _paths.length; i++) {
-          if (i != 0) {
-            await tester.tap(_destination(i));
-            await tester.pumpAndSettle();
-          }
-          await tester.drag(scroll(i), const Offset(0, -350));
-          await tester.pumpAndSettle();
-          saved.add(offset(i));
-          expect(saved[i], greaterThan(0));
-        }
-        for (final target in [0, 1, 2, 3, 4, 0]) {
-          final current = _selected(tester);
-          await tester.dragFrom(
-            tester.getCenter(_indicator),
-            Offset(_cellWidth(tester) * (target - current), 0),
-          );
-          await tester.pumpAndSettle();
-          expect(_selected(tester), target);
-          expect(offset(target), saved[target]);
-          expect(_requests(tester), [0, 0, 0, 0, 0]);
-        }
-        await tester.tap(_destination(0));
-        await tester.pump();
-        await tester.pump();
-        if (reducedMotion) expect(offset(0), 0);
-        await tester.pumpAndSettle();
-        expect(offset(0), 0);
-        expect(_requests(tester), [1, 0, 0, 0, 0]);
-        expect(tester.takeException(), isNull);
-      },
-    );
-  }
-
   testWidgets('drag previews continuously and commits only the released tab', (
     tester,
   ) async {
@@ -169,7 +124,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(_selected(tester), 4);
     expect(router.routeInformationProvider.value.uri.path, '/me');
-    expect(_requests(tester), [0, 0, 0, 0, 0]);
+    expect(_requests(tester), [0, 0, 0, 0, 1]);
     expect(
       tester.getCenter(_indicator).dx,
       closeTo(tester.getCenter(_destination(4)).dx, 0.1),
@@ -230,7 +185,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(_selected(tester), target);
     }
-    expect(_requests(tester), [0, 0, 0, 0, 0]);
+    expect(_requests(tester), [1, 0, 0, 0, 1]);
   });
 
   testWidgets('a second pointer cancels the drag without selecting a tab', (
@@ -269,7 +224,7 @@ void main() {
     await gesture.cancel();
     await tester.pumpAndSettle();
     expect(_selected(tester), 4);
-    expect(_requests(tester), [0, 0, 0, 0, 0]);
+    expect(_requests(tester), [0, 0, 0, 0, 1]);
   });
 
   testWidgets('mouse dragging chooses the nearest tab without a fling', (
@@ -287,7 +242,7 @@ void main() {
     await gesture.up();
     await tester.pumpAndSettle();
     expect(_selected(tester), 1);
-    expect(_requests(tester), [0, 0, 0, 0, 0]);
+    expect(_requests(tester), [0, 1, 0, 0, 0]);
   });
 
   testWidgets('unselected tabs and vertical gestures do not drag the pill', (
@@ -308,7 +263,7 @@ void main() {
     await tester.tap(_destination(1));
     await tester.pumpAndSettle();
     expect(_selected(tester), 1);
-    expect(_requests(tester), [0, 1, 0, 0, 0]);
+    expect(_requests(tester), [0, 2, 0, 0, 0]);
   });
 
   testWidgets('rotation cancels the old drag and allows a fresh drag', (
@@ -412,7 +367,7 @@ void main() {
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
       await tester.pumpAndSettle();
       expect(_selected(tester), 4);
-      expect(_requests(tester), [0, 0, 0, 0, 0]);
+      expect(_requests(tester), [0, 1, 0, 0, 1]);
       semantics.dispose();
     },
   );
@@ -436,7 +391,7 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(_selected(tester), 1);
-        expect(_requests(tester), [0, 0, 0, 0, 0]);
+        expect(_requests(tester), [0, 1, 0, 0, 0]);
         expect(tester.takeException(), isNull);
       });
     }

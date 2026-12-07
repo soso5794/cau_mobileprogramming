@@ -83,22 +83,10 @@ class _SportRankingManagerState extends State<SportRankingManager> {
                           key: Key('manage-sport-${value.name}'),
                           label: AppText(value.label),
                           selected: sport == value,
-                          selectedColor: sportSelectionColor(value.label),
-                          labelStyle:
-                              sport == value &&
-                                  sportSelectionColor(value.label) != null
-                              ? TextStyle(
-                                  color: sportSelectionForeground(
-                                    sportSelectionColor(value.label)!,
-                                  ),
-                                )
-                              : null,
-                          checkmarkColor:
-                              sportSelectionColor(value.label) == null
-                              ? null
-                              : sportSelectionForeground(
-                                  sportSelectionColor(value.label)!,
-                                ),
+                    selectedColor: sportSelectionColor(value.label),
+                    labelStyle: sport == value && sportSelectionColor(value.label) != null
+                        ? TextStyle(color: sportSelectionForeground(sportSelectionColor(value.label)!)) : null,
+                    checkmarkColor: sportSelectionColor(value.label) == null ? null : sportSelectionForeground(sportSelectionColor(value.label)!),
                           onSelected: vm.busy
                               ? null
                               : (_) => setState(() {
@@ -152,9 +140,7 @@ class _SportRankingManagerState extends State<SportRankingManager> {
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
-                            AppText(
-                              '${entry.valueLabel} · ${entry.detailLabel}',
-                            ),
+                            AppText('${entry.valueLabel} · ${entry.detailLabel}'),
                             AppText(entry.isDemo ? '예시 데이터' : '운영자 입력'),
                             Wrap(
                               children: [
@@ -171,9 +157,7 @@ class _SportRankingManagerState extends State<SportRankingManager> {
                                           final confirmed = await showDialog<bool>(
                                             context: context,
                                             builder: (c) => AlertDialog(
-                                              title: const AppText(
-                                                '성적을 삭제할까요?',
-                                              ),
+                                              title: const AppText('성적을 삭제할까요?'),
                                               content: AppText(
                                                 '${entry.name}의 기록을 삭제하고 순위를 다시 계산합니다.',
                                               ),
@@ -447,9 +431,7 @@ class _SportRankingEditorState extends State<SportRankingEditor> {
                     DropdownButtonFormField<String>(
                       key: const Key('sport-rank-owner'),
                       initialValue: ownerId,
-                      decoration: InputDecoration(
-                        labelText: context.tr('러너 계정 연결'),
-                      ),
+                      decoration: InputDecoration(labelText: context.tr('러너 계정 연결')),
                       isExpanded: true,
                       items: [
                         const DropdownMenuItem(
@@ -529,8 +511,8 @@ class _SportRankingEditorState extends State<SportRankingEditor> {
                         : (v) => setState(() => isDemo = v),
                   ),
                   if (error != null)
-                    Text(
-                      context.tr(error!),
+                    AppText(
+                      error!,
                       key: const Key('sport-rank-save-error'),
                       style: TextStyle(
                         color: Theme.of(context).colorScheme.error,

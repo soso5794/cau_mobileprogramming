@@ -60,18 +60,14 @@ class _LocationScreenState extends State<LocationScreen> {
           children: [
             Icon(sportIcon(sport), color: color),
             const SizedBox(width: 8),
-            Expanded(
-              child: AppText(
-                '$sport 위치',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontWeight: FontWeight.w600),
-              ),
+            AppText(
+              '$sport 위치',
+              style: const TextStyle(fontWeight: FontWeight.w600),
             ),
           ],
         ),
       ),
-      body: SingleChildScrollView(
+      body: Padding(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -122,7 +118,7 @@ class _LocationScreenState extends State<LocationScreen> {
             const SizedBox(height: 20),
 
             // 저장된 위치 목록 (1. 영등포 2. 흑석동 3. 당산 ...)
-            SizedBox(
+            Expanded(
               child: locations.isEmpty
                   ? Center(
                       child: Column(
@@ -142,8 +138,6 @@ class _LocationScreenState extends State<LocationScreen> {
                       ),
                     )
                   : ListView.separated(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
                       itemCount: locations.length,
                       separatorBuilder: (_, __) => const SizedBox(height: 10),
                       itemBuilder: (context, i) {

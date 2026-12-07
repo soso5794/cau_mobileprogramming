@@ -6,6 +6,7 @@ import '../league/league_screens.dart';
 import 'package:flutter/material.dart';
 
 import '../ai/ai_gateway.dart';
+import '../ai/ai_settings.dart';
 import '../community/my_group_history.dart';
 import '../community/community_navigation.dart';
 import '../design/app_bar_scroll_view.dart';
@@ -140,7 +141,7 @@ class _MateMatchingScreenState extends State<MateMatchingScreen> {
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: const AppText(
-                    '현재 로컬 모드에서는 기본 매칭 점수만 계산해요. 실제 AI 후보 분석은 공용 서버 모드에서 사용할 수 있어요.',
+                    '이 앱 빌드에 OpenRouter 키가 없어 기본 매칭 점수만 계산하고 있어요. DeepSeek AI 분석은 키를 포함해 빌드하면 사용할 수 있어요.',
                     style: TextStyle(fontSize: 12),
                   ),
                 ),
@@ -164,7 +165,7 @@ class _MateMatchingScreenState extends State<MateMatchingScreen> {
                   _aiAnalyzing
                       ? 'AI가 메이트를 분석하고 있어요...'
                       : (app.usesLocalAi
-                            ? '실제 AI 분석은 서버 모드에서 사용'
+                            ? 'AI 키가 포함된 앱에서 분석 가능'
                             : 'AI로 메이트 추천 분석'),
                 ),
               ),
@@ -189,10 +190,7 @@ class _MateMatchingScreenState extends State<MateMatchingScreen> {
                           style: TextStyle(fontWeight: FontWeight.w600),
                         ),
                         const SizedBox(height: 5),
-                        AppText(
-                          _aiSummary!,
-                          style: const TextStyle(height: 1.4),
-                        ),
+                        AppText(_aiSummary!, style: const TextStyle(height: 1.4)),
                       ],
                     ),
                   ),
@@ -276,6 +274,11 @@ class _MateMatchingScreenState extends State<MateMatchingScreen> {
   ) async {
     if (_aiAnalyzing) return;
     final generation = ++_analysisGeneration;
+    final isEnglish =
+        AppLocalizations.of(context).locale.languageCode == 'en';
+    final replyLanguage = isEnglish
+        ? AiReplyLanguage.english
+        : AiReplyLanguage.korean;
     setState(() {
       _aiAnalyzing = true;
       _aiSummary = null;
@@ -284,28 +287,51 @@ class _MateMatchingScreenState extends State<MateMatchingScreen> {
 
     String compact(String? value, {int max = 48}) {
       final text = (value ?? '').trim();
-      if (text.isEmpty) return '미설정';
+      if (text.isEmpty) return isEnglish ? 'Not specified' : '미설정';
       return text.length <= max ? text : '${text.substring(0, max)}…';
     }
+
+    String sportName(String value) {
+      if (!isEnglish) return value;
+      return switch (value) {
+        '농구' => 'Basketball',
+        '런닝' => 'Running',
+        '축구' => 'Soccer',
+        '요트' => 'Sailing',
+        '등산' => 'Hiking',
+        '카약' => 'Kayaking',
+        '자전거' => 'Cycling',
+        _ => value,
+      };
+    }
+
+    String field(String korean, String english) =>
+        isEnglish ? english : korean;
 
     final myAnswers = profile.answers[sport] ?? const <String, String>{};
     final isRunning = sport == '런닝';
     final myProfile = <String, String>{
-      '지역': compact(profile.common['region'], max: 24),
-      '가능 시간': compact(profile.common['times'], max: 24),
-      '운동 목적': compact(
+      field('지역', 'Region'): compact(profile.common['region'], max: 24),
+      field('가능 시간', 'Available times'): compact(
+        profile.common['times'],
+        max: 24,
+      ),
+      field('운동 목적', 'Workout goal'): compact(
         profile.common['purposes'] ?? profile.common['purpose'],
         max: 32,
       ),
-      '실력/페이스': compact(
+      field('실력/페이스', 'Skill / pace'): compact(
         isRunning ? myAnswers['pace'] : myAnswers['skill'],
         max: 20,
       ),
-      '포지션/목표 거리': compact(
+      field('포지션/목표 거리', 'Position / target distance'): compact(
         isRunning ? myAnswers['distance'] : myAnswers['positions'],
         max: 20,
       ),
-      '주간 빈도': compact(myAnswers['frequency'], max: 16),
+      field('주간 빈도', 'Weekly frequency'): compact(
+        myAnswers['frequency'],
+        max: 16,
+      ),
     };
 
     // Only the two highest-ranked results are sent. Public profile fields only;
@@ -315,33 +341,54 @@ class _MateMatchingScreenState extends State<MateMatchingScreen> {
       final member = item.member;
       final answers = member.answers[sport] ?? const <String, String>{};
       return <String, String>{
-        '구분': '회원',
-        '닉네임': compact(member.nickname, max: 16),
-        '지역': compact(member.common['region'], max: 24),
-        '가능 시간': compact(member.common['times'], max: 24),
-        '운동 목적': compact(
+        field('구분', 'Type'): isEnglish ? 'Member' : '회원',
+        field('닉네임', 'Nickname'): compact(member.nickname, max: 16),
+        field('지역', 'Region'): compact(member.common['region'], max: 24),
+        field('가능 시간', 'Available times'): compact(
+          member.common['times'],
+          max: 24,
+        ),
+        field('운동 목적', 'Workout goal'): compact(
           member.common['purposes'] ?? member.common['purpose'],
           max: 32,
         ),
-        '실력/페이스': compact(
+        field('실력/페이스', 'Skill / pace'): compact(
           isRunning ? answers['pace'] : answers['skill'],
           max: 20,
         ),
-        '포지션/목표 거리': compact(
+        field('포지션/목표 거리', 'Position / target distance'): compact(
           isRunning ? answers['distance'] : answers['positions'],
           max: 20,
         ),
-        '주간 빈도': compact(answers['frequency'], max: 16),
-        '자기소개': compact(member.common['bio'], max: 64),
+        field('주간 빈도', 'Weekly frequency'): compact(
+          answers['frequency'],
+          max: 16,
+        ),
+        field('자기소개', 'Introduction'): compact(
+          member.common['bio'],
+          max: 64,
+        ),
       };
     }).toList();
 
     final payload = jsonEncode({
-      '종목': sport,
-      '내 프로필': myProfile,
-      '추천 후보': candidates,
+      field('종목', 'Sport'): sportName(sport),
+      field('내 프로필', 'My profile'): myProfile,
+      field('추천 후보', 'Recommended candidates'): candidates,
     });
-    final prompt = '''너는 운동 메이트 추천 코치다. 아래 공개 프로필 정보만 근거로 짧고 구체적으로 분석해줘.
+    final prompt = isEnglish
+        ? '''You are an expert workout-partner matching coach. Write your entire answer in natural English only. Do not use Korean words, labels, or sentences, even when some source profile values are written in Korean. Interpret and translate Korean profile values into English rather than copying them. Keep member nicknames and proper names exactly as provided.
+
+Analyze only the actual member candidates in the data below. Do not analyze recruitment posts or team listings. For each candidate, cover these three points:
+1. Candidate overview: summarize their workout style and key characteristics.
+2. What we have in common: compare 1–2 details that are explicitly shared by both profiles.
+3. A concrete activity suggestion: recommend a specific practice drill or game format that fits both people's skill, position, and goals.
+
+Avoid generic praise or vague claims such as "you seem like a great match." Treat "Not specified" as missing information and never guess. Use each candidate's exact nickname. Analyze no more than two candidates, in no more than three concise sentences per candidate. Do not evaluate or change the app's match scores or ranking.
+
+Profile data:
+$payload'''
+        : '''너는 운동 메이트 추천 코치다. 아래 공개 프로필 정보만 근거로 짧고 구체적으로 분석해줘.
 아래 회원 후보만 분석하고 모집글이나 팀 모집 정보는 분석하지 마. 후보마다 다음 3가지를 작성해:
 1. 상대 소개: 어떤 운동 스타일의 사람인지 핵심 특징을 요약.
 2. 나와 비슷한 점: 두 프로필에 실제로 공통으로 적힌 항목을 1~2개 비교.
@@ -352,9 +399,11 @@ class _MateMatchingScreenState extends State<MateMatchingScreen> {
 $payload''';
 
     try {
-      final answer = await app.aiGateway.answer([
-        AiTurn(context.tr(prompt), fromUser: true),
-      ], purpose: AiRequestPurpose.mateMatch);
+      final answer = await app.aiGateway.answer(
+        [AiTurn(prompt, fromUser: true)],
+        purpose: AiRequestPurpose.mateMatch,
+        replyLanguage: replyLanguage,
+      );
       if (!mounted || generation != _analysisGeneration) return;
       setState(() {
         _aiSummary = answer;
@@ -362,10 +411,11 @@ $payload''';
       });
     } catch (error) {
       if (!mounted || generation != _analysisGeneration) return;
+      final detail = error is AiFailure ? context.tr(error.message) : '$error';
       setState(() {
-        _aiError = error is AiFailure
-            ? error.message
-            : 'AI 분석을 완료하지 못했어요. 기본 점수 추천은 계속 사용할 수 있어요.';
+        _aiError = isEnglish
+            ? 'AI analysis failed: $detail\nBasic match-score recommendations are still available.'
+            : 'AI 분석에 실패했어요: $detail\n기본 매칭 점수 추천은 계속 사용할 수 있어요.';
         _aiAnalyzing = false;
       });
     }
@@ -397,10 +447,8 @@ $payload''';
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          member.isDemo
-                              ? context.tr(member.nickname)
-                              : member.nickname,
+                        AppText(
+                          member.nickname,
                           style: Theme.of(context).textTheme.titleLarge
                               ?.copyWith(fontWeight: FontWeight.w600),
                         ),
@@ -668,10 +716,7 @@ class _SuggestionCard extends StatelessWidget {
                       color: scheme.surfaceContainerHighest,
                       borderRadius: BorderRadius.circular(20),
                     ),
-                    child: AppText(
-                      reason,
-                      style: const TextStyle(fontSize: 11),
-                    ),
+                    child: AppText(reason, style: const TextStyle(fontSize: 11)),
                   ),
               ],
             ),

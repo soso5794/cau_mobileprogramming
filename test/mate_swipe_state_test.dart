@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:exercise_assist/ai/ai_gateway.dart';
+import 'package:exercise_assist/ai/ai_settings.dart';
 import 'package:exercise_assist/features/mate_matching_screen.dart';
 import 'package:exercise_assist/members/member_controller.dart';
 import 'package:exercise_assist/members/member_repository.dart';
@@ -19,6 +20,7 @@ class PendingMateAi implements AiGateway {
   Future<String> answer(
     List<AiTurn> history, {
     AiRequestPurpose purpose = AiRequestPurpose.general,
+    AiReplyLanguage? replyLanguage,
   }) {
     expect(purpose, AiRequestPurpose.mateMatch);
     final reply = Completer<String>();

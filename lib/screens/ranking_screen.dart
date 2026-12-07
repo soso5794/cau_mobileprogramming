@@ -435,11 +435,9 @@ class _RankingPanel extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               if (_loading)
-                Padding(
+                const Padding(
                   padding: EdgeInsets.symmetric(vertical: 12),
-                  child: LinearProgressIndicator(
-                    semanticsLabel: context.trOrNull('랭킹을 불러오는 중'),
-                  ),
+                  child: LinearProgressIndicator(semanticsLabel: '랭킹을 불러오는 중'),
                 ),
               if (_error != null)
                 Padding(
@@ -448,8 +446,8 @@ class _RankingPanel extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          context.tr(_error!),
+                        AppText(
+                          _error!,
                           key: const Key('ranking-load-error'),
                           style: TextStyle(color: scheme.error),
                         ),
@@ -508,12 +506,10 @@ class _RankingPanel extends StatelessWidget {
                       ),
                     ),
                     if (rows.isEmpty)
-                      Padding(
+                      const Padding(
                         padding: EdgeInsets.symmetric(vertical: 24),
-                        child: Text(
-                          context.tr(
-                            '아직 등록된 랭킹이 없어요.\n집계 기준을 충족한 기록이 등록되면 표시돼요.',
-                          ),
+                        child: AppText(
+                          '아직 등록된 랭킹이 없어요.\n집계 기준을 충족한 기록이 등록되면 표시돼요.',
                           key: Key('ranking-empty'),
                           textAlign: TextAlign.center,
                         ),

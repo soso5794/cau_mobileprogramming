@@ -1,6 +1,6 @@
 import 'package:exercise_assist/l10n/app_localizations.dart';
-import '../shared/app_mode.dart';
 import '../shared/local_services.dart';
+import '../shared/app_mode.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';

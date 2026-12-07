@@ -134,18 +134,9 @@ class _PlaceSheetState extends State<PlaceSheet> {
                     label: AppText(sport),
                     selected: app.locationsOf(sport).contains(place.name),
                     selectedColor: sportSelectionColor(sport),
-                    labelStyle:
-                        app.locationsOf(sport).contains(place.name) &&
-                            sportSelectionColor(sport) != null
-                        ? TextStyle(
-                            color: sportSelectionForeground(
-                              sportSelectionColor(sport)!,
-                            ),
-                          )
-                        : null,
-                    checkmarkColor: sportSelectionColor(sport) == null
-                        ? null
-                        : sportSelectionForeground(sportSelectionColor(sport)!),
+                    labelStyle: app.locationsOf(sport).contains(place.name) && sportSelectionColor(sport) != null
+                        ? TextStyle(color: sportSelectionForeground(sportSelectionColor(sport)!)) : null,
+                    checkmarkColor: sportSelectionColor(sport) == null ? null : sportSelectionForeground(sportSelectionColor(sport)!),
                     onSelected: app.members.busy
                         ? null
                         : (on) async {
@@ -197,10 +188,7 @@ class _PlaceSheetState extends State<PlaceSheet> {
                           style: TextStyle(color: scheme.error),
                         ),
                       ),
-                      TextButton(
-                        onPressed: _retry,
-                        child: const AppText('다시 시도'),
-                      ),
+                      TextButton(onPressed: _retry, child: const AppText('다시 시도')),
                     ],
                   );
                 }
@@ -665,10 +653,8 @@ class _PostsHere extends StatelessWidget {
                 sportIcon(post.sport),
                 color: sportColor(post.sport),
               ),
-              title: Text(
-                post.isDemo || post.id.startsWith('sample-member-')
-                    ? context.tr(post.title)
-                    : post.title,
+              title: AppText(
+                post.title,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(fontWeight: FontWeight.w600),

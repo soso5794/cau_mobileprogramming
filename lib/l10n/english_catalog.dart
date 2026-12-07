@@ -2216,7 +2216,7 @@ const englishTranslations = <String, String>{
   "캘린더에서 관리": "Manage in calendar",
   "{0}월": "Month {0}",
   "지도": "Map",
-  "랭킹·팀": "Rankings & Teams",
+  "랭킹·팀": "Rankings\n& Teams",
   "홈": "Home",
   "실시간 운동 날씨": "Live workout weather",
   "랭킹 새로고침": "Refresh rankings",
@@ -3756,4 +3756,10 @@ const englishTranslations = <String, String>{
   "서울상봉초등학교 축구장": "Seoul Sangbong Elementary School Soccer Field",
   "중랑초등학교 축구장": "Jungrang Elementary School Soccer Field",
   "용마폭포공원축구장 축구장": "Yongmapokpo Park Soccer Field Soccer Field",
+
+  '이 앱 빌드에 OpenRouter 키가 없어 기본 매칭 점수만 계산하고 있어요. DeepSeek AI 분석은 키를 포함해 빌드하면 사용할 수 있어요.': 'This app build does not include an OpenRouter key, so only the basic match score is available. Rebuild with a key to use DeepSeek AI analysis.',
+  'AI 키가 포함된 앱에서 분석 가능': 'Analysis is available in an app build that includes the AI key.',
+  '종목별 장소의 실제 7일 예보와 기존 일정을 바탕으로 계획을 구성합니다. OpenRouter 키가 포함된 빌드에서는 DeepSeek가 계획을 설명합니다.': 'Plans are based on each sport location’s real 7-day forecast and your existing schedule. DeepSeek explains the plan when the build includes an OpenRouter key.',
+  '규칙 기반 대체 초안': 'Rule-based fallback draft',
+  '로컬 데이터를 불러오지 못했어요. 다시 시도해주세요.': 'Could not load local data. Please try again.',
 };

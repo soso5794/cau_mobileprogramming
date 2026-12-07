@@ -43,8 +43,8 @@ String statusLabel(dynamic status) =>
 
 String tournamentTypeLabel(LeagueRow tournament) =>
     (tournament['tournamentType'] as String? ?? 'general') == 'ranking'
-    ? '랭킹전'
-    : '일반 대회';
+        ? '랭킹전'
+        : '일반 대회';
 
 String certificationStatusLabel(LeagueRow tournament) {
   if ((tournament['tournamentType'] as String? ?? 'general') != 'ranking') {
@@ -54,14 +54,12 @@ String certificationStatusLabel(LeagueRow tournament) {
     return 'DEMO 승인 · 시연용 랭킹 반영';
   }
   return switch (tournament['certificationStatus'] as String? ?? 'pending') {
-    'pending' =>
-      tournament['status'] == 'finished' ? '공인 심사 대기' : '대회 종료 후 공인 심사',
+    'pending' => tournament['status'] == 'finished' ? '공인 심사 대기' : '대회 종료 후 공인 심사',
     'approved' => '공인 완료 · 랭킹 반영',
     'rejected' => '공인 거절 · 재심사 가능',
     _ => '공인 심사 대기',
   };
 }
-
 Future<void> openLeague(
   BuildContext context, {
   String kind = 'hub',
@@ -110,10 +108,7 @@ void openRankingDetail(BuildContext context, SportRankingEntry entry) {
         ),
       ),
       actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(c),
-          child: const AppText('닫기'),
-        ),
+        TextButton(onPressed: () => Navigator.pop(c), child: const AppText('닫기')),
       ],
     ),
   );
@@ -149,14 +144,10 @@ class _TeamManagementPageState extends State<TeamManagementPage> {
       );
     }
 
-    final myTeams =
-        league
-            .list('teams')
-            .where((team) => ids(team['members']).contains(actor))
-            .toList()
-          ..sort(
-            (a, b) => (a['name'] as String).compareTo(b['name'] as String),
-          );
+    final myTeams = league.list('teams')
+        .where((team) => ids(team['members']).contains(actor))
+        .toList()
+      ..sort((a, b) => (a['name'] as String).compareTo(b['name'] as String));
     final incoming = league.applicationsForActor(incoming: true);
     final sent = league.applicationsForActor();
 
@@ -187,11 +178,9 @@ class _TeamManagementPageState extends State<TeamManagementPage> {
               return Card(
                 child: ListTile(
                   leading: CircleAvatar(
-                    child: Icon(
-                      sport == RankingSport.basketball
-                          ? Icons.sports_basketball
-                          : Icons.sports_soccer,
-                    ),
+                    child: Icon(sport == RankingSport.basketball
+                        ? Icons.sports_basketball
+                        : Icons.sports_soccer),
                   ),
                   title: AppText(team['name'] as String),
                   subtitle: AppText(
@@ -280,12 +269,10 @@ class _TeamManagementPageState extends State<TeamManagementPage> {
               final application = sent[index];
               final teamId = application['teamId'] as String;
               final status = application['status'] as String;
-              final team = league
-                  .list('teams')
+              final team = league.list('teams')
                   .where((t) => t['id'] == teamId)
                   .firstOrNull;
-              final canSimulate =
-                  league.demo &&
+              final canSimulate = league.demo &&
                   team?['demo'] == true &&
                   team?['captain'] != actor &&
                   status == 'pending';
@@ -371,9 +358,7 @@ class _TeamManagementPageState extends State<TeamManagementPage> {
                 const SizedBox(width: 8),
                 ChoiceChip(
                   avatar: const Icon(Icons.send_outlined, size: 18),
-                  label: AppText(
-                    '내 신청 (${sent.where((a) => a['status'] == 'pending').length})',
-                  ),
+                  label: AppText('내 신청 (${sent.where((a) => a['status'] == 'pending').length})'),
                   selected: _tab == 2,
                   onSelected: (_) => setState(() => _tab = 2),
                 ),
@@ -439,34 +424,22 @@ class _TeamManagementPanelState extends State<TeamManagementPanel> {
           (team['region'] as String? ?? '').toLowerCase().contains(query) ||
           (team['intro'] as String? ?? '').toLowerCase().contains(query);
     }).toList();
-    Widget sectionTitle(String title, {String? subtitle, Widget? trailing}) =>
-        Padding(
-          padding: const EdgeInsets.fromLTRB(2, 22, 2, 10),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
+    Widget sectionTitle(String title, {String? subtitle, Widget? trailing}) => Padding(
+      padding: const EdgeInsets.fromLTRB(2, 22, 2, 10),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Expanded(child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    AppText(
-                      title,
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    if (subtitle != null)
-                      AppText(
-                        subtitle,
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                  ],
-                ),
-              ),
-              if (trailing != null) trailing,
+              AppText(title, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600)),
+              if (subtitle != null) AppText(subtitle, style: Theme.of(context).textTheme.bodySmall),
             ],
-          ),
-        );
+          )),
+          if (trailing != null) trailing,
+        ],
+      ),
+    );
 
     Widget teamCard(LeagueRow team) {
       final teamId = team['id'] as String;
@@ -494,81 +467,46 @@ class _TeamManagementPanelState extends State<TeamManagementPanel> {
                     ),
                   ),
                   const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        AppText(
-                          team['name'] as String,
-                          style: Theme.of(context).textTheme.titleMedium
-                              ?.copyWith(fontWeight: FontWeight.w600),
-                        ),
-                        AppText(
-                          '${sport.label} · ${team['region'] is String && (team['region'] as String).isNotEmpty ? team['region'] : '활동 지역 미설정'}',
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
-                      ],
-                    ),
-                  ),
-                  if (mine)
-                    const Chip(label: AppText('내 팀'))
-                  else if (status == 'pending')
-                    const Chip(label: AppText('승인 대기')),
+                  Expanded(child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      AppText(team['name'] as String, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
+                      AppText('${sport.label} · ${team['region'] is String && (team['region'] as String).isNotEmpty ? team['region'] : '활동 지역 미설정'}', style: Theme.of(context).textTheme.bodySmall),
+                    ],
+                  )),
+                  if (mine) const Chip(label: AppText('내 팀')) else if (status == 'pending') const Chip(label: AppText('승인 대기')),
                 ],
               ),
               if ((team['intro'] as String? ?? '').isNotEmpty) ...[
                 const SizedBox(height: 8),
-                AppText(
-                  team['intro'] as String,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
+                AppText(team['intro'] as String, maxLines: 2, overflow: TextOverflow.ellipsis),
               ],
               const SizedBox(height: 8),
-              AppText(
-                '${memberIds.length}/$maxMembers명 · 팀장 ${team['captain'] == actor ? '나' : '팀 운영자'}${team['demo'] == true ? ' · DEMO 예시' : ''}',
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
+              AppText('${memberIds.length}/$maxMembers명 · 팀장 ${team['captain'] == actor ? '나' : '팀 운영자'}${team['demo'] == true ? ' · DEMO 예시' : ''}', style: Theme.of(context).textTheme.bodySmall),
               const SizedBox(height: 8),
               Row(
                 children: [
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: () =>
-                          openLeague(context, kind: 'team', id: teamId),
-                      icon: const Icon(Icons.open_in_new, size: 18),
-                      label: const AppText('팀 상세'),
-                    ),
-                  ),
+                  Expanded(child: OutlinedButton.icon(
+                    onPressed: () => openLeague(context, kind: 'team', id: teamId),
+                    icon: const Icon(Icons.open_in_new, size: 18),
+                    label: const AppText('팀 상세'),
+                  )),
                   if (!mine) ...[
                     const SizedBox(width: 8),
-                    Expanded(
-                      child: status == 'pending'
-                          ? OutlinedButton(
-                              onPressed: () =>
-                                  openLeague(context, kind: 'team', id: teamId),
-                              child: AppText(
-                                league.demo && team['demo'] == true
-                                    ? '상대 응답 보기'
-                                    : '신청 관리',
-                              ),
-                            )
-                          : FilledButton.icon(
-                              onPressed:
-                                  league.busy || memberIds.length >= maxMembers
-                                  ? null
-                                  : () => league.requestTeamJoin(
-                                      teamId,
-                                      applicantName: profile.nickname,
-                                      message: '팀 활동에 참여하고 싶어요.',
-                                    ),
-                              icon: const Icon(
-                                Icons.person_add_alt_1,
-                                size: 18,
-                              ),
-                              label: const AppText('가입 신청'),
-                            ),
-                    ),
+                    Expanded(child: status == 'pending'
+                      ? OutlinedButton(
+                          onPressed: () => openLeague(context, kind: 'team', id: teamId),
+                          child: AppText(league.demo && team['demo'] == true ? '상대 응답 보기' : '신청 관리'),
+                        )
+                      : FilledButton.icon(
+                          onPressed: league.busy || memberIds.length >= maxMembers ? null : () => league.requestTeamJoin(
+                            teamId,
+                            applicantName: profile.nickname,
+                            message: '팀 활동에 참여하고 싶어요.',
+                          ),
+                          icon: const Icon(Icons.person_add_alt_1, size: 18),
+                          label: const AppText('가입 신청'),
+                        )),
                   ],
                 ],
               ),
@@ -585,10 +523,7 @@ class _TeamManagementPanelState extends State<TeamManagementPanel> {
         child: AppBarScrollView(
           key: const PageStorageKey('ranking-team-panel'),
           padding: EdgeInsets.fromLTRB(
-            16,
-            14,
-            16,
-            32 + MediaQuery.paddingOf(context).bottom,
+            16, 14, 16, 32 + MediaQuery.paddingOf(context).bottom,
           ),
           children: [
             // 팀 탭 맨 위: 사진 배너 + 흰 글씨 + 알약 버튼
@@ -603,77 +538,38 @@ class _TeamManagementPanelState extends State<TeamManagementPanel> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const AppText(
-                      'TEAM',
-                      style: TextStyle(
-                        color: Colors.white70,
-                        fontSize: 11,
-                        letterSpacing: 1.2,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
+                    const AppText('TEAM', style: TextStyle(color: Colors.white70, fontSize: 11, letterSpacing: 1.2, fontWeight: FontWeight.w600)),
                     const SizedBox(height: 4),
-                    AppText(
-                      '운동 팀을 만들고 함께 성장해보세요',
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w600,
-                        color: Colors.white,
-                      ),
-                    ),
+                    AppText('운동 팀을 만들고 함께 성장해보세요', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600, color: Colors.white)),
                     const SizedBox(height: 5),
-                    const AppText(
-                      '함께 운동할 팀원을 모으고 가입 신청을 관리해보세요.',
-                      style: TextStyle(color: Colors.white70),
-                    ),
+                    const AppText('함께 운동할 팀원을 모으고 가입 신청을 관리해보세요.', style: TextStyle(color: Colors.white70)),
                     const SizedBox(height: 16),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        FilledButton.icon(
-                          onPressed: league.busy ? null : _createTeam,
-                          style: FilledButton.styleFrom(
-                            backgroundColor: Colors.white,
-                            foregroundColor: photoInk,
-                            shape: const StadiumBorder(),
+                    Wrap(spacing: 8, runSpacing: 8, children: [
+                      FilledButton.icon(
+                        onPressed: league.busy ? null : _createTeam,
+                        style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: photoInk, shape: const StadiumBorder()),
+                        icon: const Icon(Icons.add),
+                        label: const AppText('팀 만들기'),
+                      ),
+                      OutlinedButton.icon(
+                        key: const Key('team-management-open'),
+                        style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Colors.white70), shape: const StadiumBorder()),
+                        onPressed: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const TeamManagementPage(),
                           ),
-                          icon: const Icon(Icons.add),
-                          label: const AppText('팀 만들기'),
                         ),
-                        OutlinedButton.icon(
-                          key: const Key('team-management-open'),
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: Colors.white,
-                            side: const BorderSide(color: Colors.white70),
-                            shape: const StadiumBorder(),
-                          ),
-                          onPressed: () => Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) => const TeamManagementPage(),
-                            ),
-                          ),
-                          icon: const Icon(Icons.manage_accounts_outlined),
-                          label: const AppText('팀 관리'),
-                        ),
-                      ],
-                    ),
+                        icon: const Icon(Icons.manage_accounts_outlined),
+                        label: const AppText('팀 관리'),
+                      ),
+                    ]),
                   ],
                 ),
               ),
             ),
             if (league.error != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: AppText(
-                  league.error!,
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
-                ),
-              ),
-            sectionTitle(
-              '팀 찾기',
-              subtitle: '가입하고 싶은 팀에 신청을 보내면 팀장이 승인 여부를 결정해요.',
-              trailing: AppText('${discoverTeams.length}팀'),
-            ),
+              Padding(padding: const EdgeInsets.only(top: 8), child: AppText(league.error!, style: TextStyle(color: Theme.of(context).colorScheme.error))),
+            sectionTitle('팀 찾기', subtitle: '가입하고 싶은 팀에 신청을 보내면 팀장이 승인 여부를 결정해요.', trailing: AppText('${discoverTeams.length}팀')),
             TextField(
               key: const Key('team-search'),
               onChanged: (value) => setState(() => _searchQuery = value),
@@ -693,42 +589,26 @@ class _TeamManagementPanelState extends State<TeamManagementPanel> {
                     label: AppText(value),
                     selected: _sportFilter == value,
                     selectedColor: filterSelectionColor(value),
-                    labelStyle:
-                        _sportFilter == value &&
-                            filterSelectionColor(value) != null
-                        ? TextStyle(
-                            color: sportSelectionForeground(
-                              filterSelectionColor(value)!,
-                            ),
-                          )
-                        : null,
-                    checkmarkColor: filterSelectionColor(value) == null
-                        ? null
-                        : sportSelectionForeground(
-                            filterSelectionColor(value)!,
-                          ),
+                    labelStyle: _sportFilter == value && filterSelectionColor(value) != null
+                        ? TextStyle(color: sportSelectionForeground(filterSelectionColor(value)!)) : null,
+                    checkmarkColor: filterSelectionColor(value) == null ? null : sportSelectionForeground(filterSelectionColor(value)!),
                     onSelected: (_) => setState(() => _sportFilter = value),
                   ),
               ],
             ),
             const SizedBox(height: 8),
             if (discoverTeams.isEmpty)
-              const _TeamEmptyCard(
-                message: '조건에 맞는 팀이 없어요. 새 팀을 만들거나 종목 필터를 바꿔보세요.',
-              ),
+              const _TeamEmptyCard(message: '조건에 맞는 팀이 없어요. 새 팀을 만들거나 종목 필터를 바꿔보세요.'),
             for (final team in discoverTeams) teamCard(team),
             const SizedBox(height: 12),
-            AppText(
-              '팀 정보는 현재 기기 저장 공간에 보관됩니다.',
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
+            AppText('팀 정보는 현재 기기 저장 공간에 보관됩니다.', textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodySmall),
           ],
         ),
       ),
     );
   }
 }
+
 
 class TournamentManagementPanel extends StatefulWidget {
   const TournamentManagementPanel({super.key});
@@ -766,32 +646,25 @@ class _TournamentManagementPanelState extends State<TournamentManagementPanel> {
       }
     }).toList();
 
-    final allGames = league
-        .list('games')
+    final allGames = league.list('games')
         .where((game) => game['status'] != 'cancelled')
         .toList();
     final now = DateTime.now();
-    final upcomingGames =
-        allGames
-            .where(
-              (game) =>
-                  game['status'] == 'scheduled' || game['status'] == 'pending',
-            )
-            .toList()
-          ..sort((a, b) => dateOf(a).compareTo(dateOf(b)));
-    final completedGames =
-        allGames.where((game) => game['status'] == 'confirmed').toList()
-          ..sort((a, b) => dateOf(b).compareTo(dateOf(a)));
-    final otherGames =
-        allGames
-            .where(
-              (game) =>
-                  game['status'] != 'scheduled' &&
-                  game['status'] != 'pending' &&
-                  game['status'] != 'confirmed',
-            )
-            .toList()
-          ..sort((a, b) => dateOf(b).compareTo(dateOf(a)));
+    final upcomingGames = allGames
+        .where((game) => game['status'] == 'scheduled' || game['status'] == 'pending')
+        .toList()
+      ..sort((a, b) => dateOf(a).compareTo(dateOf(b)));
+    final completedGames = allGames
+        .where((game) => game['status'] == 'confirmed')
+        .toList()
+      ..sort((a, b) => dateOf(b).compareTo(dateOf(a)));
+    final otherGames = allGames
+        .where((game) =>
+            game['status'] != 'scheduled' &&
+            game['status'] != 'pending' &&
+            game['status'] != 'confirmed')
+        .toList()
+      ..sort((a, b) => dateOf(b).compareTo(dateOf(a)));
     final scheduleGames = <LeagueRow>[
       ...upcomingGames.where((game) => !dateOf(game).isBefore(now)),
       ...upcomingGames.where((game) => dateOf(game).isBefore(now)),
@@ -800,8 +673,7 @@ class _TournamentManagementPanelState extends State<TournamentManagementPanel> {
     ];
 
     String teamNameFor(dynamic teamId, String fallback) {
-      final row = league
-          .list('teams')
+      final row = league.list('teams')
           .where((team) => team['id'] == teamId)
           .firstOrNull;
       final name = row == null ? null : row['name'];
@@ -809,8 +681,7 @@ class _TournamentManagementPanelState extends State<TournamentManagementPanel> {
     }
 
     String tournamentNameFor(dynamic tournamentId) {
-      final row = league
-          .list('tournaments')
+      final row = league.list('tournaments')
           .where((tournament) => tournament['id'] == tournamentId)
           .firstOrNull;
       final name = row == null ? null : row['name'];
@@ -824,10 +695,7 @@ class _TournamentManagementPanelState extends State<TournamentManagementPanel> {
         child: AppBarScrollView(
           key: const PageStorageKey('ranking-tournament-panel'),
           padding: EdgeInsets.fromLTRB(
-            16,
-            14,
-            16,
-            32 + MediaQuery.paddingOf(context).bottom,
+            16, 14, 16, 32 + MediaQuery.paddingOf(context).bottom,
           ),
           children: [
             // 대회 탭 맨 위: 축구장 사진 배너 + 흰 글씨
@@ -844,29 +712,22 @@ class _TournamentManagementPanelState extends State<TournamentManagementPanel> {
                   children: [
                     Row(
                       children: [
-                        const Icon(
-                          Icons.emoji_events_rounded,
-                          size: 28,
-                          color: Color(0xFFFFD25A),
-                        ),
+                        const Icon(Icons.emoji_events_rounded,
+                            size: 28, color: Color(0xFFFFD25A)),
                         const SizedBox(width: 9),
                         Expanded(
                           child: AppText(
                             '대회와 경기 일정을 관리해보세요',
-                            style: Theme.of(context).textTheme.titleLarge
-                                ?.copyWith(
-                                  fontWeight: FontWeight.w600,
-                                  color: Colors.white,
-                                ),
+                            style: Theme.of(context)
+                                .textTheme
+                                .titleLarge
+                                ?.copyWith(fontWeight: FontWeight.w600, color: Colors.white),
                           ),
                         ),
                       ],
                     ),
                     const SizedBox(height: 6),
-                    const AppText(
-                      '새 대회를 만들고 참가 팀과 경기 결과를 한곳에서 관리할 수 있어요.',
-                      style: TextStyle(color: Colors.white70),
-                    ),
+                    const AppText('새 대회를 만들고 참가 팀과 경기 결과를 한곳에서 관리할 수 있어요.', style: TextStyle(color: Colors.white70)),
                     const SizedBox(height: 14),
                     SizedBox(
                       width: double.infinity,
@@ -885,11 +746,7 @@ class _TournamentManagementPanelState extends State<TournamentManagementPanel> {
                       alignment: Alignment.centerLeft,
                       child: OutlinedButton.icon(
                         key: const Key('tournament-recent'),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: Colors.white,
-                          side: const BorderSide(color: Colors.white70),
-                          shape: const StadiumBorder(),
-                        ),
+                        style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Colors.white70), shape: const StadiumBorder()),
                         onPressed: () => openLeague(context, kind: 'recent'),
                         icon: const Icon(Icons.history_rounded),
                         label: const AppText('최근 본 경기·대회'),
@@ -920,8 +777,7 @@ class _TournamentManagementPanelState extends State<TournamentManagementPanel> {
                   child: _LeagueHubMetric(
                     icon: Icons.emoji_events_rounded,
                     label: '등록 대회',
-                    value:
-                        '${tournaments.where((t) => t['status'] != 'cancelled').length}',
+                    value: '${tournaments.where((t) => t['status'] != 'cancelled').length}',
                     accent: Theme.of(context).colorScheme.primary,
                   ),
                 ),
@@ -951,23 +807,11 @@ class _TournamentManagementPanelState extends State<TournamentManagementPanel> {
                       selectedColor: filterSelectionColor(filter),
                       color: WidgetStateProperty.resolveWith<Color?>((states) {
                         if (!states.contains(WidgetState.selected)) return null;
-                        return filterSelectionColor(filter) ??
-                            AppTheme.selectionLime;
+                        return filterSelectionColor(filter) ?? AppTheme.selectionLime;
                       }),
-                      labelStyle:
-                          _tournamentStatusFilter == filter &&
-                              filterSelectionColor(filter) != null
-                          ? TextStyle(
-                              color: sportSelectionForeground(
-                                filterSelectionColor(filter)!,
-                              ),
-                            )
-                          : null,
-                      checkmarkColor: filterSelectionColor(filter) == null
-                          ? null
-                          : sportSelectionForeground(
-                              filterSelectionColor(filter)!,
-                            ),
+                      labelStyle: _tournamentStatusFilter == filter && filterSelectionColor(filter) != null
+                          ? TextStyle(color: sportSelectionForeground(filterSelectionColor(filter)!)) : null,
+                      checkmarkColor: filterSelectionColor(filter) == null ? null : sportSelectionForeground(filterSelectionColor(filter)!),
                       onSelected: (_) =>
                           setState(() => _tournamentStatusFilter = filter),
                       visualDensity: VisualDensity.compact,
@@ -981,7 +825,9 @@ class _TournamentManagementPanelState extends State<TournamentManagementPanel> {
             if (visibleTournaments.isEmpty)
               _LeagueHubEmptyState(
                 icon: Icons.emoji_events_outlined,
-                title: tournaments.isEmpty ? '아직 등록된 대회가 없어요' : '해당하는 대회가 없어요',
+                title: tournaments.isEmpty
+                    ? '아직 등록된 대회가 없어요'
+                    : '해당하는 대회가 없어요',
                 message: tournaments.isEmpty
                     ? '대회를 만들고 팀을 모아 첫 경기를 시작해보세요.'
                     : '다른 상태 필터를 선택해보세요.',
@@ -1069,29 +915,16 @@ class _LeagueHubSectionHeader extends StatelessWidget {
             color: colors.primaryContainer,
             borderRadius: BorderRadius.circular(13),
           ),
-          child: Icon(
-            Icons.emoji_events_rounded,
-            color: colors.onPrimaryContainer,
-          ),
+          child: Icon(Icons.emoji_events_rounded, color: colors.onPrimaryContainer),
         ),
         const SizedBox(width: 11),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              AppText(
-                title,
-                style: Theme.of(
-                  context,
-                ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600),
-              ),
+              AppText(title, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600)),
               const SizedBox(height: 2),
-              AppText(
-                subtitle,
-                style: Theme.of(
-                  context,
-                ).textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
-              ),
+              AppText(subtitle, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant)),
             ],
           ),
         ),
@@ -1133,20 +966,9 @@ class _LeagueHubMetric extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                AppText(
-                  label,
-                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                    color: colors.onSurfaceVariant,
-                  ),
-                ),
+                AppText(label, style: Theme.of(context).textTheme.labelMedium?.copyWith(color: colors.onSurfaceVariant)),
                 const SizedBox(height: 1),
-                AppText(
-                  value,
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w600,
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                  ),
-                ),
+                AppText(value, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600, fontFeatures: const [FontFeature.tabularFigures()])),
               ],
             ),
           ),
@@ -1166,14 +988,8 @@ class _LeagueHubTag extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     final background = switch (tone) {
       _LeagueHubTagTone.primary => colors.primaryContainer,
-      _LeagueHubTagTone.success => Color.alphaBlend(
-        Colors.green.withOpacity(.12),
-        colors.surface,
-      ),
-      _LeagueHubTagTone.warning => Color.alphaBlend(
-        Colors.orange.withOpacity(.14),
-        colors.surface,
-      ),
+      _LeagueHubTagTone.success => Color.alphaBlend(Colors.green.withOpacity(.12), colors.surface),
+      _LeagueHubTagTone.warning => Color.alphaBlend(Colors.orange.withOpacity(.14), colors.surface),
       _LeagueHubTagTone.error => colors.errorContainer,
       _LeagueHubTagTone.neutral => colors.surfaceContainerHighest,
     };
@@ -1186,17 +1002,8 @@ class _LeagueHubTag extends StatelessWidget {
     };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(
-        color: background,
-        borderRadius: BorderRadius.circular(99),
-      ),
-      child: AppText(
-        label,
-        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-          color: foreground,
-          fontWeight: FontWeight.w600,
-        ),
-      ),
+      decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(99)),
+      child: AppText(label, style: Theme.of(context).textTheme.labelSmall?.copyWith(color: foreground, fontWeight: FontWeight.w600)),
     );
   }
 }
@@ -1225,16 +1032,13 @@ class _LeagueTournamentHubCard extends StatelessWidget {
       'cancelled' => _LeagueHubTagTone.error,
       _ => _LeagueHubTagTone.success,
     };
-    final ranking =
-        (tournament['tournamentType'] as String? ?? 'general') == 'ranking';
+    final ranking = (tournament['tournamentType'] as String? ?? 'general') == 'ranking';
     final certification = certificationStatusLabel(tournament);
-    final certificationTone =
-        tournament['demoCertification'] == true ||
-            tournament['certificationStatus'] == 'approved'
+    final certificationTone = tournament['demoCertification'] == true || tournament['certificationStatus'] == 'approved'
         ? _LeagueHubTagTone.success
         : ranking
-        ? _LeagueHubTagTone.warning
-        : _LeagueHubTagTone.neutral;
+            ? _LeagueHubTagTone.warning
+            : _LeagueHubTagTone.neutral;
 
     return Card(
       margin: EdgeInsets.zero,
@@ -1262,11 +1066,7 @@ class _LeagueTournamentHubCard extends StatelessWidget {
                     left: 14,
                     bottom: 10,
                     child: Icon(
-                      isBasketball
-                          ? Icons.sports_basketball_rounded
-                          : sport == RankingSport.soccer
-                          ? Icons.sports_soccer_rounded
-                          : Icons.directions_run_rounded,
+                      isBasketball ? Icons.sports_basketball_rounded : sport == RankingSport.soccer ? Icons.sports_soccer_rounded : Icons.directions_run_rounded,
                       color: Colors.white,
                       size: 26,
                     ),
@@ -1275,137 +1075,90 @@ class _LeagueTournamentHubCard extends StatelessWidget {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.all(14),
-              child: Column(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 5,
+                          crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
-                            Wrap(
-                              spacing: 6,
-                              runSpacing: 5,
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              children: [
-                                _LeagueHubTag(
-                                  sport.label,
-                                  tone: _LeagueHubTagTone.primary,
-                                ),
-                                _LeagueHubTag(
-                                  tournamentTypeLabel(tournament),
-                                  tone: ranking
-                                      ? _LeagueHubTagTone.warning
-                                      : _LeagueHubTagTone.neutral,
-                                ),
-                                if (tournament['demo'] == true)
-                                  const _LeagueHubTag('DEMO'),
-                              ],
-                            ),
-                            const SizedBox(height: 6),
-                            AppText(
-                              tournament['name'] as String? ?? '이름 없는 대회',
-                              style: Theme.of(context).textTheme.titleMedium
-                                  ?.copyWith(fontWeight: FontWeight.w600),
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                            ),
+                            _LeagueHubTag(sport.label, tone: _LeagueHubTagTone.primary),
+                            _LeagueHubTag(tournamentTypeLabel(tournament), tone: ranking ? _LeagueHubTagTone.warning : _LeagueHubTagTone.neutral),
+                            if (tournament['demo'] == true) const _LeagueHubTag('DEMO'),
                           ],
                         ),
-                      ),
-                      const SizedBox(width: 4),
-                      Icon(
-                        Icons.chevron_right_rounded,
-                        color: colors.onSurfaceVariant,
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 13),
-                  Container(
-                    height: 1,
-                    color: colors.outlineVariant.withOpacity(.65),
-                  ),
-                  const SizedBox(height: 11),
-                  Row(
-                    children: [
-                      Icon(
-                        Icons.calendar_month_outlined,
-                        size: 17,
-                        color: colors.onSurfaceVariant,
-                      ),
-                      const SizedBox(width: 7),
-                      Expanded(
-                        child: AppText(
-                          tournamentPeriodLabel(tournament),
-                          style: Theme.of(context).textTheme.bodySmall
-                              ?.copyWith(fontWeight: FontWeight.w500),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 7),
-                  Row(
-                    children: [
-                      Icon(
-                        Icons.location_on_outlined,
-                        size: 17,
-                        color: colors.onSurfaceVariant,
-                      ),
-                      const SizedBox(width: 7),
-                      Expanded(
-                        child: AppText(
-                          tournament['place'] as String? ?? '장소 미정',
-                          style: Theme.of(context).textTheme.bodySmall
-                              ?.copyWith(color: colors.onSurfaceVariant),
-                          maxLines: 1,
+                        const SizedBox(height: 6),
+                        AppText(
+                          tournament['name'] as String? ?? '이름 없는 대회',
+                          style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+                          maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                         ),
-                      ),
-                      AppText(
-                        '$gameCount경기',
-                        style: Theme.of(context).textTheme.labelMedium
-                            ?.copyWith(
-                              fontWeight: FontWeight.w600,
-                              color: colors.primary,
-                            ),
-                      ),
-                    ],
-                  ),
-                  if (ranking) ...[
-                    const SizedBox(height: 10),
-                    Wrap(
-                      spacing: 7,
-                      runSpacing: 6,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        _LeagueHubTag(
-                          status == 'finished'
-                              ? '대회 종료'
-                              : status == 'cancelled'
-                              ? '취소됨'
-                              : '진행 중',
-                          tone: statusTone,
-                        ),
-                        _LeagueHubTag(certification, tone: certificationTone),
                       ],
                     ),
-                  ] else ...[
-                    const SizedBox(height: 10),
-                    _LeagueHubTag(
-                      status == 'finished'
-                          ? '대회 종료'
-                          : status == 'cancelled'
-                          ? '취소됨'
-                          : '진행 중',
-                      tone: statusTone,
-                    ),
-                  ],
+                  ),
+                  const SizedBox(width: 4),
+                  Icon(Icons.chevron_right_rounded, color: colors.onSurfaceVariant),
                 ],
               ),
-            ),
+              const SizedBox(height: 13),
+              Container(height: 1, color: colors.outlineVariant.withOpacity(.65)),
+              const SizedBox(height: 11),
+              Row(
+                children: [
+                  Icon(Icons.calendar_month_outlined, size: 17, color: colors.onSurfaceVariant),
+                  const SizedBox(width: 7),
+                  Expanded(
+                    child: AppText(
+                      tournamentPeriodLabel(tournament),
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w500),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 7),
+              Row(
+                children: [
+                  Icon(Icons.location_on_outlined, size: 17, color: colors.onSurfaceVariant),
+                  const SizedBox(width: 7),
+                  Expanded(
+                    child: AppText(
+                      tournament['place'] as String? ?? '장소 미정',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  AppText('$gameCount경기', style: Theme.of(context).textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w600, color: colors.primary)),
+                ],
+              ),
+              if (ranking) ...[
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 7,
+                  runSpacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    _LeagueHubTag(status == 'finished' ? '대회 종료' : status == 'cancelled' ? '취소됨' : '진행 중', tone: statusTone),
+                    _LeagueHubTag(certification, tone: certificationTone),
+                  ],
+                ),
+              ] else ...[
+                const SizedBox(height: 10),
+                _LeagueHubTag(status == 'finished' ? '대회 종료' : status == 'cancelled' ? '취소됨' : '진행 중', tone: statusTone),
+              ],
+            ],
+          ),
+        ),
           ],
         ),
       ),
@@ -1433,14 +1186,8 @@ class _LeagueGameHubCard extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     final status = game['status'] as String? ?? 'scheduled';
     final confirmed = status == 'confirmed';
-    final tone = confirmed
-        ? _LeagueHubTagTone.success
-        : status == 'pending'
-        ? _LeagueHubTagTone.warning
-        : _LeagueHubTagTone.primary;
-    final score = confirmed
-        ? '${game['homeScore'] ?? 0} : ${game['awayScore'] ?? 0}'
-        : 'VS';
+    final tone = confirmed ? _LeagueHubTagTone.success : status == 'pending' ? _LeagueHubTagTone.warning : _LeagueHubTagTone.primary;
+    final score = confirmed ? '${game['homeScore'] ?? 0} : ${game['awayScore'] ?? 0}' : 'VS';
 
     return Card(
       margin: EdgeInsets.zero,
@@ -1460,101 +1207,38 @@ class _LeagueGameHubCard extends StatelessWidget {
               Row(
                 children: [
                   Expanded(
-                    child: AppText(
-                      tournamentName,
-                      style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                        color: colors.onSurfaceVariant,
-                        fontWeight: FontWeight.w600,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
+                    child: AppText(tournamentName, style: Theme.of(context).textTheme.labelMedium?.copyWith(color: colors.onSurfaceVariant, fontWeight: FontWeight.w600), maxLines: 1, overflow: TextOverflow.ellipsis),
                   ),
                   _LeagueHubTag(statusLabel(status), tone: tone),
                   const SizedBox(width: 3),
-                  Icon(
-                    Icons.chevron_right_rounded,
-                    size: 19,
-                    color: colors.onSurfaceVariant,
-                  ),
+                  Icon(Icons.chevron_right_rounded, size: 19, color: colors.onSurfaceVariant),
                 ],
               ),
               const SizedBox(height: 11),
               Row(
                 children: [
                   Expanded(
-                    child: AppText(
-                      homeName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
+                    child: AppText(homeName, maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
                   ),
                   Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 7,
-                    ),
-                    decoration: BoxDecoration(
-                      color: colors.surface,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: AppText(
-                      score,
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                        fontFeatures: const [FontFeature.tabularFigures()],
-                      ),
-                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                    decoration: BoxDecoration(color: colors.surface, borderRadius: BorderRadius.circular(10)),
+                    child: AppText(score, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600, fontFeatures: const [FontFeature.tabularFigures()])),
                   ),
                   Expanded(
-                    child: AppText(
-                      awayName,
-                      textAlign: TextAlign.end,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
+                    child: AppText(awayName, textAlign: TextAlign.end, maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
                   ),
                 ],
               ),
               const SizedBox(height: 10),
               Row(
                 children: [
-                  Icon(
-                    Icons.schedule_rounded,
-                    size: 15,
-                    color: colors.onSurfaceVariant,
-                  ),
+                  Icon(Icons.schedule_rounded, size: 15, color: colors.onSurfaceVariant),
                   const SizedBox(width: 5),
-                  Expanded(
-                    child: AppText(
-                      when(game),
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: colors.onSurfaceVariant,
-                      ),
-                    ),
-                  ),
-                  Icon(
-                    Icons.location_on_outlined,
-                    size: 15,
-                    color: colors.onSurfaceVariant,
-                  ),
+                  Expanded(child: AppText(when(game), style: Theme.of(context).textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant))),
+                  Icon(Icons.location_on_outlined, size: 15, color: colors.onSurfaceVariant),
                   const SizedBox(width: 3),
-                  Flexible(
-                    child: AppText(
-                      game['place'] as String? ?? '장소 미정',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: colors.onSurfaceVariant,
-                      ),
-                    ),
-                  ),
+                  Flexible(child: AppText(game['place'] as String? ?? '장소 미정', maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant))),
                 ],
               ),
             ],
@@ -1595,27 +1279,12 @@ class _LeagueHubEmptyState extends StatelessWidget {
         children: [
           Icon(icon, size: 27, color: colors.onSurfaceVariant),
           const SizedBox(height: 8),
-          AppText(
-            title,
-            style: Theme.of(
-              context,
-            ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
-          ),
+          AppText(title, style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
           const SizedBox(height: 4),
-          AppText(
-            message,
-            textAlign: TextAlign.center,
-            style: Theme.of(
-              context,
-            ).textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
-          ),
+          AppText(message, textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant)),
           if (actionLabel != null && onAction != null) ...[
             const SizedBox(height: 11),
-            OutlinedButton.icon(
-              onPressed: onAction,
-              icon: const Icon(Icons.add),
-              label: AppText(actionLabel!),
-            ),
+            OutlinedButton.icon(onPressed: onAction, icon: const Icon(Icons.add), label: AppText(actionLabel!)),
           ],
         ],
       ),
@@ -1665,10 +1334,7 @@ class _TournamentHero extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [
-            scheme.primary,
-            Color.lerp(scheme.primary, Colors.black, .22)!,
-          ],
+          colors: [scheme.primary, Color.lerp(scheme.primary, Colors.black, .22)!],
         ),
         borderRadius: BorderRadius.circular(26),
         boxShadow: [
@@ -1714,11 +1380,8 @@ class _TournamentHero extends StatelessWidget {
           const SizedBox(height: 14),
           Row(
             children: [
-              Icon(
-                Icons.calendar_month_outlined,
-                size: 18,
-                color: Colors.white.withAlpha(230),
-              ),
+              Icon(Icons.calendar_month_outlined,
+                  size: 18, color: Colors.white.withAlpha(230)),
               const SizedBox(width: 8),
               Expanded(
                 child: AppText(
@@ -1743,21 +1406,21 @@ class _HeroTag extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
-    decoration: BoxDecoration(
-      color: Colors.white.withAlpha(34),
-      borderRadius: BorderRadius.circular(30),
-      border: Border.all(color: Colors.white.withAlpha(60)),
-    ),
-    child: AppText(
-      text,
-      style: const TextStyle(
-        color: Colors.white,
-        fontSize: 12,
-        fontWeight: FontWeight.w600,
-      ),
-    ),
-  );
+        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+        decoration: BoxDecoration(
+          color: Colors.white.withAlpha(34),
+          borderRadius: BorderRadius.circular(30),
+          border: Border.all(color: Colors.white.withAlpha(60)),
+        ),
+        child: AppText(
+          text,
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      );
 }
 
 class _MatchHero extends StatelessWidget {
@@ -1788,10 +1451,10 @@ class _MatchHero extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final scoreStyle = Theme.of(context).textTheme.headlineMedium?.copyWith(
-      color: Colors.white,
-      fontWeight: FontWeight.w600,
-      fontFeatures: const [FontFeature.tabularFigures()],
-    );
+          color: Colors.white,
+          fontWeight: FontWeight.w600,
+          fontFeatures: const [FontFeature.tabularFigures()],
+        );
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(18, 20, 18, 22),
@@ -1800,10 +1463,7 @@ class _MatchHero extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [
-            scheme.primary,
-            Color.lerp(scheme.primary, Colors.black, .22)!,
-          ],
+          colors: [scheme.primary, Color.lerp(scheme.primary, Colors.black, .22)!],
         ),
         borderRadius: BorderRadius.circular(26),
         boxShadow: [
@@ -1924,34 +1584,34 @@ class _MatchTeamColumn extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Column(
-    children: [
-      Container(
-        width: 48,
-        height: 48,
-        decoration: BoxDecoration(
-          color: Colors.white.withAlpha(32),
-          shape: BoxShape.circle,
-          border: Border.all(color: Colors.white.withAlpha(65)),
-        ),
-        child: Icon(icon, color: Colors.white, size: 25),
-      ),
-      const SizedBox(height: 9),
-      AppText(
-        name,
-        maxLines: 2,
-        overflow: TextOverflow.ellipsis,
-        textAlign: TextAlign.center,
-        style: const TextStyle(
-          color: Colors.white,
-          fontSize: 14,
-          fontWeight: FontWeight.w600,
-          height: 1.25,
-        ),
-      ),
-      const SizedBox(height: 7),
-      AppText(score, style: scoreStyle),
-    ],
-  );
+        children: [
+          Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              color: Colors.white.withAlpha(32),
+              shape: BoxShape.circle,
+              border: Border.all(color: Colors.white.withAlpha(65)),
+            ),
+            child: Icon(icon, color: Colors.white, size: 25),
+          ),
+          const SizedBox(height: 9),
+          AppText(
+            name,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              height: 1.25,
+            ),
+          ),
+          const SizedBox(height: 7),
+          AppText(score, style: scoreStyle),
+        ],
+      );
 }
 
 class _LeagueSectionCard extends StatelessWidget {
@@ -2074,10 +1734,14 @@ class _LeagueActionSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => _LeagueSectionCard(
-    title: title,
-    icon: Icons.tune_rounded,
-    child: Wrap(spacing: 9, runSpacing: 9, children: children),
-  );
+        title: title,
+        icon: Icons.tune_rounded,
+        child: Wrap(
+          spacing: 9,
+          runSpacing: 9,
+          children: children,
+        ),
+      );
 }
 
 class _CertificationNotice extends StatelessWidget {
@@ -2094,12 +1758,8 @@ class _CertificationNotice extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final background = approved
-        ? scheme.primaryContainer
-        : scheme.tertiaryContainer;
-    final foreground = approved
-        ? scheme.onPrimaryContainer
-        : scheme.onTertiaryContainer;
+    final background = approved ? scheme.primaryContainer : scheme.tertiaryContainer;
+    final foreground = approved ? scheme.onPrimaryContainer : scheme.onTertiaryContainer;
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -2119,20 +1779,11 @@ class _CertificationNotice extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                AppText(
-                  title,
-                  style: TextStyle(
-                    color: foreground,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
+                AppText(title, style: TextStyle(color: foreground, fontWeight: FontWeight.w600)),
                 const SizedBox(height: 4),
                 AppText(
                   message,
-                  style: TextStyle(
-                    color: foreground.withAlpha(225),
-                    height: 1.35,
-                  ),
+                  style: TextStyle(color: foreground.withAlpha(225), height: 1.35),
                 ),
               ],
             ),
@@ -2195,10 +1846,7 @@ class _StandingRow extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  AppText(
-                    name,
-                    style: const TextStyle(fontWeight: FontWeight.w600),
-                  ),
+                  AppText(name, style: const TextStyle(fontWeight: FontWeight.w600)),
                   const SizedBox(height: 3),
                   AppText(
                     '$detail · $value',
@@ -2317,7 +1965,6 @@ class _HistoryRow extends StatelessWidget {
         return raw;
       }
     }
-
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -2334,7 +1981,11 @@ class _HistoryRow extends StatelessWidget {
                 ),
               ),
               if (!isLast)
-                Container(width: 2, height: 43, color: scheme.outlineVariant),
+                Container(
+                  width: 2,
+                  height: 43,
+                  color: scheme.outlineVariant,
+                ),
             ],
           ),
         ),
@@ -2345,16 +1996,10 @@ class _HistoryRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                AppText(
-                  action,
-                  style: const TextStyle(fontWeight: FontWeight.w600),
-                ),
+                AppText(action, style: const TextStyle(fontWeight: FontWeight.w600)),
                 const SizedBox(height: 4),
-                AppText(
-                  [
-                    displayDate(date),
-                    if (score != null && score!.isNotEmpty) '점수 $score',
-                  ].join(' · '),
+                Text(
+                  [displayDate(date), if (score != null && score!.isNotEmpty) '점수 $score'].join(' · '),
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
                     color: scheme.onSurfaceVariant,
                   ),
@@ -2426,9 +2071,9 @@ class _LeagueEmptyNotice extends StatelessWidget {
           AppText(
             message,
             textAlign: TextAlign.center,
-            style: Theme.of(
-              context,
-            ).textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              color: scheme.onSurfaceVariant,
+            ),
           ),
         ],
       ),
@@ -2456,8 +2101,7 @@ class LeagueScreen extends StatelessWidget {
     );
     void gameTile(LeagueRow g) {
       final teams = l.list('teams');
-      final parentTournament = l
-          .list('tournaments')
+      final parentTournament = l.list('tournaments')
           .where((t) => t['id'] == g['tournament'])
           .firstOrNull;
       final isPendingRankResult =
@@ -2500,33 +2144,21 @@ class LeagueScreen extends StatelessWidget {
           text('공인 심사가 필요한 종료된 랭킹전이 없어요.');
         }
         for (final t in l.certificationQueue) {
-          children.add(
-            ListTile(
-              leading: const Icon(Icons.verified_outlined),
-              title: AppText(t['name'] as String),
-              subtitle: AppText(
-                '${tournamentTypeLabel(t)} · ${RankingSport.values.byName(t['sport'] as String).label} · ${certificationStatusLabel(t)}',
-              ),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => openLeague(
-                context,
-                kind: 'tournament',
-                id: t['id'] as String,
-              ),
-            ),
-          );
+          children.add(ListTile(
+            leading: const Icon(Icons.verified_outlined),
+            title: AppText(t['name'] as String),
+            subtitle: AppText('${tournamentTypeLabel(t)} · ${RankingSport.values.byName(t['sport'] as String).label} · ${certificationStatusLabel(t)}'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => openLeague(context, kind: 'tournament', id: t['id'] as String),
+          ));
         }
       }
       heading('대회');
       for (final t in l.list('tournaments')) {
         children.add(
           ListTile(
-            title: AppText(
-              '${t['name']}${t['demo'] == true ? ' · 가상 대회' : ''}',
-            ),
-            subtitle: AppText(
-              '${tournamentTypeLabel(t)} · ${tournamentPeriodLabel(t)} · ${statusLabel(t['status'])} · ${certificationStatusLabel(t)}',
-            ),
+            title: AppText('${t['name']}${t['demo'] == true ? ' · 가상 대회' : ''}'),
+            subtitle: AppText('${tournamentTypeLabel(t)} · ${tournamentPeriodLabel(t)} · ${statusLabel(t['status'])} · ${certificationStatusLabel(t)}'),
             onTap: () => openLeague(
               context,
               kind: 'tournament',
@@ -2538,13 +2170,11 @@ class LeagueScreen extends StatelessWidget {
     } else if (kind == 'tournament') {
       final t = l.list('tournaments').where((t) => t['id'] == id).firstOrNull;
       if (t == null) {
-        children.add(
-          const _LeagueEmptyNotice(
-            icon: Icons.emoji_events_outlined,
-            title: '대회를 찾을 수 없어요',
-            message: '삭제되었거나 더 이상 접근할 수 없는 대회입니다.',
-          ),
-        );
+        children.add(const _LeagueEmptyNotice(
+          icon: Icons.emoji_events_outlined,
+          title: '대회를 찾을 수 없어요',
+          message: '삭제되었거나 더 이상 접근할 수 없는 대회입니다.',
+        ));
       } else {
         final isRankingTournament =
             (t['tournamentType'] as String? ?? 'general') == 'ranking';
@@ -2553,83 +2183,81 @@ class LeagueScreen extends StatelessWidget {
             (isRankingTournament ? 'pending' : 'not_required');
         final sport = RankingSport.values.byName(t['sport'] as String);
         final participants = ids(t['participants']);
-        final tournamentGames =
-            l.list('games').where((g) => g['tournament'] == id).toList()
-              ..sort((a, b) => dateOf(a).compareTo(dateOf(b)));
+        final tournamentGames = l
+            .list('games')
+            .where((g) => g['tournament'] == id)
+            .toList()
+          ..sort((a, b) => dateOf(a).compareTo(dateOf(b)));
 
-        children.add(
-          _TournamentHero(
-            name: t['name'] as String,
-            sport: sport.label,
-            type: tournamentTypeLabel(t),
-            status: statusLabel(t['status']),
-            date: when(t),
-            isDemo: t['demo'] == true,
-            isRanking: isRankingTournament,
-          ),
-        );
+        children.add(_TournamentHero(
+          name: t['name'] as String,
+          sport: sport.label,
+          type: tournamentTypeLabel(t),
+          status: statusLabel(t['status']),
+          date: when(t),
+          isDemo: t['demo'] == true,
+          isRanking: isRankingTournament,
+        ));
         children.add(const SizedBox(height: 16));
-        children.add(
-          _LeagueSectionCard(
-            title: '대회 정보',
-            icon: Icons.info_outline_rounded,
-            child: Column(
-              children: [
-                _LeagueInfoRow(
-                  icon: Icons.calendar_month_outlined,
-                  label: '대회 기간',
-                  value: tournamentPeriodLabel(t),
-                ),
-                _LeagueInfoRow(
-                  icon: Icons.schedule_rounded,
-                  label: '시작 일시',
-                  value: when(t),
-                ),
-                _LeagueInfoRow(
-                  icon: Icons.place_outlined,
-                  label: '장소',
-                  value: (t['place'] as String? ?? '').isEmpty
-                      ? '장소 미정'
-                      : t['place'] as String,
-                ),
-                _LeagueInfoRow(
-                  icon: sport == RankingSport.basketball
-                      ? Icons.sports_basketball
-                      : sport == RankingSport.soccer
-                      ? Icons.sports_soccer
-                      : Icons.directions_run_outlined,
-                  label: '종목 · 유형',
-                  value: '${sport.label} · ${tournamentTypeLabel(t)}',
-                ),
-                _LeagueInfoRow(
-                  icon: Icons.account_tree_outlined,
-                  label: '진행 방식',
-                  value: (t['rules'] as String? ?? '').isEmpty
-                      ? '별도 안내 없음'
-                      : t['rules'] as String,
-                ),
-                _LeagueInfoRow(
-                  icon: Icons.group_outlined,
-                  label: '참가 조건',
-                  value: (t['requirements'] as String? ?? '').isEmpty
-                      ? '제한 없음'
-                      : t['requirements'] as String,
-                ),
-                _LeagueInfoRow(
-                  icon: Icons.people_alt_outlined,
-                  label: '참가 인원',
-                  value: '${participants.length}명',
-                ),
-                _LeagueInfoRow(
-                  icon: Icons.verified_outlined,
-                  label: '공인 상태',
-                  value: certificationStatusLabel(t),
-                  isLast: true,
-                ),
-              ],
-            ),
+        children.add(_LeagueSectionCard(
+          title: '대회 정보',
+          icon: Icons.info_outline_rounded,
+          child: Column(
+            children: [
+              _LeagueInfoRow(
+                icon: Icons.calendar_month_outlined,
+                label: '대회 기간',
+                value: tournamentPeriodLabel(t),
+              ),
+              _LeagueInfoRow(
+                icon: Icons.schedule_rounded,
+                label: '시작 일시',
+                value: when(t),
+              ),
+              _LeagueInfoRow(
+                icon: Icons.place_outlined,
+                label: '장소',
+                value: (t['place'] as String? ?? '').isEmpty
+                    ? '장소 미정'
+                    : t['place'] as String,
+              ),
+              _LeagueInfoRow(
+                icon: sport == RankingSport.basketball
+                    ? Icons.sports_basketball
+                    : sport == RankingSport.soccer
+                    ? Icons.sports_soccer
+                    : Icons.directions_run_outlined,
+                label: '종목 · 유형',
+                value: '${sport.label} · ${tournamentTypeLabel(t)}',
+              ),
+              _LeagueInfoRow(
+                icon: Icons.account_tree_outlined,
+                label: '진행 방식',
+                value: (t['rules'] as String? ?? '').isEmpty
+                    ? '별도 안내 없음'
+                    : t['rules'] as String,
+              ),
+              _LeagueInfoRow(
+                icon: Icons.group_outlined,
+                label: '참가 조건',
+                value: (t['requirements'] as String? ?? '').isEmpty
+                    ? '제한 없음'
+                    : t['requirements'] as String,
+              ),
+              _LeagueInfoRow(
+                icon: Icons.people_alt_outlined,
+                label: '참가 인원',
+                value: '${participants.length}명',
+              ),
+              _LeagueInfoRow(
+                icon: Icons.verified_outlined,
+                label: '공인 상태',
+                value: certificationStatusLabel(t),
+                isLast: true,
+              ),
+            ],
           ),
-        );
+        ));
         children.add(const SizedBox(height: 14));
 
         final actionWidgets = <Widget>[];
@@ -2640,9 +2268,7 @@ class LeagueScreen extends StatelessWidget {
               onPressed: l.busy
                   ? null
                   : () => l.participate(id!, !isParticipating),
-              icon: Icon(
-                isParticipating ? Icons.event_busy : Icons.event_available,
-              ),
+              icon: Icon(isParticipating ? Icons.event_busy : Icons.event_available),
               label: AppText(isParticipating ? '참가 취소' : '개인 참가 · 캘린더 등록'),
             ),
           );
@@ -2696,9 +2322,7 @@ class LeagueScreen extends StatelessWidget {
                         () => l.tournamentStatus(id!, 'finished'),
                       ),
                 icon: const Icon(Icons.flag_outlined),
-                label: AppText(
-                  isRankingTournament ? '종료 · 공인 심사 요청' : '대회 종료 · 순위 확정',
-                ),
+                label: AppText(isRankingTournament ? '종료 · 공인 심사 요청' : '대회 종료 · 순위 확정'),
               ),
             );
             actionWidgets.add(
@@ -2787,38 +2411,35 @@ class LeagueScreen extends StatelessWidget {
             certificationStatus == 'rejected') {
           actionWidgets.add(
             FilledButton.icon(
-              onPressed: l.busy
-                  ? null
-                  : () => l.requestTournamentRecertification(id!),
+              onPressed: l.busy ? null : () => l.requestTournamentRecertification(id!),
               icon: const Icon(Icons.refresh_rounded),
               label: const AppText('공인 재심사 요청'),
             ),
           );
         }
         if (actionWidgets.isNotEmpty) {
-          children.add(
-            _LeagueActionSection(title: '참가 및 운영', children: actionWidgets),
-          );
+          children.add(_LeagueActionSection(
+            title: '참가 및 운영',
+            children: actionWidgets,
+          ));
           children.add(const SizedBox(height: 14));
         }
 
         if (isRankingTournament) {
           final approved = certificationStatus == 'approved';
-          children.add(
-            _CertificationNotice(
-              approved: approved,
-              title: certificationStatusLabel(t),
-              message: approved
-                  ? (t['demoCertification'] == true
-                        ? 'DEMO 시연 데이터에 승인 상태를 적용했어요. 실제 공인 심사 및 실제 회원의 공식 랭킹에는 반영되지 않습니다.'
-                        : '운영자 심사가 완료되어 공식 랭킹에 반영됩니다.')
-                  : t['status'] == 'finished'
-                  ? (t['demo'] == true
-                        ? '시연용 DEMO 승인 버튼으로 공인 완료 화면과 시연용 랭킹을 확인할 수 있습니다.'
-                        : '운영자 최종 승인 전까지 공식 랭킹에 반영되지 않습니다.')
-                  : '팀장이 전체 경기 결과를 제출하고 주최자가 대회를 종료하면 운영자 1명이 최종 심사합니다.',
-            ),
-          );
+          children.add(_CertificationNotice(
+            approved: approved,
+            title: certificationStatusLabel(t),
+            message: approved
+                ? (t['demoCertification'] == true
+                    ? 'DEMO 시연 데이터에 승인 상태를 적용했어요. 실제 공인 심사 및 실제 회원의 공식 랭킹에는 반영되지 않습니다.'
+                    : '운영자 심사가 완료되어 공식 랭킹에 반영됩니다.')
+                : t['status'] == 'finished'
+                ? (t['demo'] == true
+                    ? '시연용 DEMO 승인 버튼으로 공인 완료 화면과 시연용 랭킹을 확인할 수 있습니다.'
+                    : '운영자 최종 승인 전까지 공식 랭킹에 반영되지 않습니다.')
+                : '팀장이 전체 경기 결과를 제출하고 주최자가 대회를 종료하면 운영자 1명이 최종 심사합니다.',
+          ));
           children.add(const SizedBox(height: 14));
         }
 
@@ -2833,85 +2454,74 @@ class LeagueScreen extends StatelessWidget {
             place = i + 1;
           }
           previous = entry;
-          rankingRows.add(
-            _StandingRow(
-              place: place,
-              name: entry.name,
-              detail: entry.detailLabel,
-              value: entry.valueLabel,
-              onTap: () => openLeague(context, kind: 'team', id: entry.id),
-            ),
-          );
+          rankingRows.add(_StandingRow(
+            place: place,
+            name: entry.name,
+            detail: entry.detailLabel,
+            value: entry.valueLabel,
+            onTap: () => openLeague(context, kind: 'team', id: entry.id),
+          ));
         }
-        children.add(
-          _LeagueSectionCard(
-            title: t['status'] == 'finished' ? '대회 최종 순위' : '대회 현재 순위',
-            icon: Icons.leaderboard_outlined,
-            trailing: AppText(
-              '${ranked.length}팀',
-              style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                color: Theme.of(context).colorScheme.primary,
-                fontWeight: FontWeight.w600,
-              ),
+        children.add(_LeagueSectionCard(
+          title: t['status'] == 'finished' ? '대회 최종 순위' : '대회 현재 순위',
+          icon: Icons.leaderboard_outlined,
+          trailing: AppText(
+            '${ranked.length}팀',
+            style: Theme.of(context).textTheme.labelLarge?.copyWith(
+              color: Theme.of(context).colorScheme.primary,
+              fontWeight: FontWeight.w600,
             ),
-            child: rankingRows.isEmpty
-                ? _LeagueInlineEmpty(
-                    icon: Icons.emoji_events_outlined,
-                    message: sport == RankingSport.running
-                        ? '러닝 기록은 거리별 개인 랭킹에서 확인하세요.'
-                        : '확정된 경기 결과가 아직 없어요.',
-                  )
-                : Column(children: rankingRows),
           ),
-        );
+          child: rankingRows.isEmpty
+              ? _LeagueInlineEmpty(
+                  icon: Icons.emoji_events_outlined,
+                  message: sport == RankingSport.running
+                      ? '러닝 기록은 거리별 개인 랭킹에서 확인하세요.'
+                      : '확정된 경기 결과가 아직 없어요.',
+                )
+              : Column(children: rankingRows),
+        ));
         children.add(const SizedBox(height: 14));
 
         final gameRows = <Widget>[];
         for (final game in tournamentGames) {
-          final home = l
-              .list('teams')
+          final home = l.list('teams')
               .where((team) => team['id'] == game['home'])
               .firstOrNull;
-          final away = l
-              .list('teams')
+          final away = l.list('teams')
               .where((team) => team['id'] == game['away'])
               .firstOrNull;
           if (gameRows.isNotEmpty) gameRows.add(const Divider(height: 1));
-          gameRows.add(
-            _TournamentGameRow(
-              homeName: home?['name'] as String? ?? '홈 팀',
-              awayName: away?['name'] as String? ?? '원정 팀',
-              date: when(game),
-              status: (isRankingTournament && game['status'] == 'pending')
-                  ? '결과 제출 · 공인 대기'
-                  : statusLabel(game['status']),
-              score: game['homeScore'] == null
-                  ? '예정'
-                  : '${game['homeScore']} : ${game['awayScore']}',
-              onTap: () =>
-                  openLeague(context, kind: 'game', id: game['id'] as String),
-            ),
-          );
+          gameRows.add(_TournamentGameRow(
+            homeName: home?['name'] as String? ?? '홈 팀',
+            awayName: away?['name'] as String? ?? '원정 팀',
+            date: when(game),
+            status: (isRankingTournament && game['status'] == 'pending')
+                ? '결과 제출 · 공인 대기'
+                : statusLabel(game['status']),
+            score: game['homeScore'] == null
+                ? '예정'
+                : '${game['homeScore']} : ${game['awayScore']}',
+            onTap: () => openLeague(context, kind: 'game', id: game['id'] as String),
+          ));
         }
-        children.add(
-          _LeagueSectionCard(
-            title: '대진 · 경기 일정',
-            icon: Icons.sports_score,
-            trailing: AppText(
-              '${tournamentGames.length}경기',
-              style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                color: Theme.of(context).colorScheme.primary,
-                fontWeight: FontWeight.w600,
-              ),
+        children.add(_LeagueSectionCard(
+          title: '대진 · 경기 일정',
+          icon: Icons.sports_score,
+          trailing: AppText(
+            '${tournamentGames.length}경기',
+            style: Theme.of(context).textTheme.labelLarge?.copyWith(
+              color: Theme.of(context).colorScheme.primary,
+              fontWeight: FontWeight.w600,
             ),
-            child: gameRows.isEmpty
-                ? const _LeagueInlineEmpty(
-                    icon: Icons.calendar_today_outlined,
-                    message: '아직 등록된 경기가 없어요. 경기 일정을 추가해보세요.',
-                  )
-                : Column(children: gameRows),
           ),
-        );
+          child: gameRows.isEmpty
+              ? const _LeagueInlineEmpty(
+                  icon: Icons.calendar_today_outlined,
+                  message: '아직 등록된 경기가 없어요. 경기 일정을 추가해보세요.',
+                )
+              : Column(children: gameRows),
+        ));
       }
     } else if (kind == 'team') {
       final t = l.list('teams').where((t) => t['id'] == id).firstOrNull;
@@ -2923,16 +2533,10 @@ class LeagueScreen extends StatelessWidget {
         final isCaptain = t['captain'] == l.actor;
         final isMember = memberIds.contains(l.actor);
         text(
-          '${RankingSport.values.byName((t['sport'] as String)).label} · ${memberIds.length}/${t['maxMembers'] ?? 30}명${isCaptain
-              ? ' · 내가 팀장'
-              : isMember
-              ? ' · 소속 팀'
-              : ''}',
+          '${RankingSport.values.byName((t['sport'] as String)).label} · ${memberIds.length}/${t['maxMembers'] ?? 30}명${isCaptain ? ' · 내가 팀장' : isMember ? ' · 소속 팀' : ''}',
         );
-        if ((t['region'] as String? ?? '').isNotEmpty)
-          text('활동 지역 · ${t['region']}');
-        if ((t['intro'] as String? ?? '').isNotEmpty)
-          text(t['intro'] as String);
+        if ((t['region'] as String? ?? '').isNotEmpty) text('활동 지역 · ${t['region']}');
+        if ((t['intro'] as String? ?? '').isNotEmpty) text(t['intro'] as String);
         final e = l.standings().where((e) => e.id == id).firstOrNull;
         text(
           e == null
@@ -2944,34 +2548,28 @@ class LeagueScreen extends StatelessWidget {
         } else if (!isCaptain && !isMember) {
           final applicationStatus = l.teamApplicationStatus(id!, l.actor!);
           if (applicationStatus == 'pending') {
-            final pending = rows(t['applications'])
-                .where(
-                  (a) => a['applicant'] == l.actor && a['status'] == 'pending',
-                )
-                .firstOrNull;
-            action('가입 신청 취소', () {
-              if (pending != null) {
-                l.cancelTeamApplication(id!, pending['id'] as String);
-              }
-            });
-            if (l.demo &&
-                t['demo'] == true &&
-                t['captain'] != l.actor &&
-                pending != null) {
+            final pending = rows(t['applications']).where(
+              (a) => a['applicant'] == l.actor && a['status'] == 'pending',
+            ).firstOrNull;
+            action(
+              '가입 신청 취소',
+              () {
+                if (pending != null) {
+                  l.cancelTeamApplication(id!, pending['id'] as String);
+                }
+              },
+            );
+            if (l.demo && t['demo'] == true && t['captain'] != l.actor && pending != null) {
               action(
                 'DEMO 상대 승인 시뮬레이션',
                 () => l.simulateDemoTeamApplication(
-                  id!,
-                  pending['id'] as String,
-                  approve: true,
+                  id!, pending['id'] as String, approve: true,
                 ),
               );
               action(
                 'DEMO 상대 거절 시뮬레이션',
                 () => l.simulateDemoTeamApplication(
-                  id!,
-                  pending['id'] as String,
-                  approve: false,
+                  id!, pending['id'] as String, approve: false,
                 ),
               );
             }
@@ -2980,8 +2578,7 @@ class LeagueScreen extends StatelessWidget {
               applicationStatus == null ? '팀 가입 신청' : '다시 가입 신청',
               () => l.requestTeamJoin(
                 id!,
-                applicantName:
-                    context.read<AppState>().members.profile?.nickname ?? '회원',
+                applicantName: context.read<AppState>().members.profile?.nickname ?? '회원',
                 message: '팀 활동에 참여하고 싶어요.',
               ),
             );
@@ -2989,9 +2586,9 @@ class LeagueScreen extends StatelessWidget {
         }
         if (isCaptain) {
           action('팀 정보 수정', () => editLeague(context, 'team', initial: t));
-          final pendingApplications = rows(
-            t['applications'],
-          ).where((a) => a['status'] == 'pending').toList();
+          final pendingApplications = rows(t['applications'])
+              .where((a) => a['status'] == 'pending')
+              .toList();
           heading('가입 신청 관리 · ${pendingApplications.length}건');
           if (pendingApplications.isEmpty) {
             text('새로운 가입 신청이 없어요.');
@@ -3004,37 +2601,23 @@ class LeagueScreen extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      AppText(
-                        application['applicantName'] as String? ?? '회원',
-                        style: Theme.of(context).textTheme.titleMedium,
-                      ),
+                      AppText(application['applicantName'] as String? ?? '회원', style: Theme.of(context).textTheme.titleMedium),
                       if ((application['message'] as String? ?? '').isNotEmpty)
                         AppText(application['message'] as String),
-                      AppText(
-                        '신청일 ${application['createdAt'] ?? '-'}',
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
+                      AppText('신청일 ${application['createdAt'] ?? '-'}', style: Theme.of(context).textTheme.bodySmall),
                       Wrap(
                         spacing: 8,
                         children: [
                           FilledButton.tonal(
-                            onPressed: l.busy
-                                ? null
-                                : () => l.respondTeamApplication(
-                                    id!,
-                                    application['id'] as String,
-                                    approve: true,
-                                  ),
+                            onPressed: l.busy ? null : () => l.respondTeamApplication(
+                              id!, application['id'] as String, approve: true,
+                            ),
                             child: const AppText('승인'),
                           ),
                           OutlinedButton(
-                            onPressed: l.busy
-                                ? null
-                                : () => l.respondTeamApplication(
-                                    id!,
-                                    application['id'] as String,
-                                    approve: false,
-                                  ),
+                            onPressed: l.busy ? null : () => l.respondTeamApplication(
+                              id!, application['id'] as String, approve: false,
+                            ),
                             child: const AppText('거절'),
                           ),
                         ],
@@ -3060,38 +2643,27 @@ class LeagueScreen extends StatelessWidget {
         for (final member in memberIds) {
           final memberProfile = member == l.actor
               ? app.members.profile
-              : app.members.matchingProfiles
-                    .where((p) => p.id == member)
-                    .firstOrNull;
-          final memberName =
-              memberProfile?.nickname ?? '팀원 ${memberIds.indexOf(member) + 1}';
-          children.add(
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: Icon(
-                member == t['captain']
-                    ? Icons.star_rounded
-                    : Icons.person_outline,
-              ),
-              title: AppText(
-                member == t['captain'] ? '$memberName · 팀장' : memberName,
-              ),
-              subtitle: member == l.actor ? const AppText('나') : null,
-              trailing: isCaptain && member != l.actor
-                  ? IconButton(
-                      tooltip: context.tr('팀원 내보내기'),
-                      onPressed: l.busy
-                          ? null
-                          : () => confirmAction(
-                              context,
-                              '$memberName 님을 팀에서 내보낼까요?',
-                              () => l.removeTeamMember(id!, member),
-                            ),
-                      icon: const Icon(Icons.person_remove_alt_1_outlined),
-                    )
-                  : null,
-            ),
-          );
+              : app.members.matchingProfiles.where((p) => p.id == member).firstOrNull;
+          final memberName = memberProfile?.nickname ?? '팀원 ${memberIds.indexOf(member) + 1}';
+          children.add(ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: Icon(member == t['captain'] ? Icons.star_rounded : Icons.person_outline),
+            title: AppText(member == t['captain'] ? '$memberName · 팀장' : memberName),
+            subtitle: member == l.actor ? const AppText('나') : null,
+            trailing: isCaptain && member != l.actor
+                ? IconButton(
+                    tooltip: context.tr('팀원 내보내기'),
+                    onPressed: l.busy
+                        ? null
+                        : () => confirmAction(
+                            context,
+                            '$memberName 님을 팀에서 내보낼까요?',
+                            () => l.removeTeamMember(id!, member),
+                          ),
+                    icon: const Icon(Icons.person_remove_alt_1_outlined),
+                  )
+                : null,
+          ));
         }
         heading('경기 이력');
         for (final g
@@ -3129,13 +2701,11 @@ class LeagueScreen extends StatelessWidget {
     } else if (kind == 'game') {
       final g = l.list('games').where((g) => g['id'] == id).firstOrNull;
       if (g == null) {
-        children.add(
-          const _LeagueEmptyNotice(
-            icon: Icons.sports_score,
-            title: '경기를 찾을 수 없어요',
-            message: '삭제되었거나 더 이상 접근할 수 없는 경기입니다.',
-          ),
-        );
+        children.add(const _LeagueEmptyNotice(
+          icon: Icons.sports_score,
+          title: '경기를 찾을 수 없어요',
+          message: '삭제되었거나 더 이상 접근할 수 없는 경기입니다.',
+        ));
       } else {
         final t = l
             .list('tournaments')
@@ -3145,61 +2715,59 @@ class LeagueScreen extends StatelessWidget {
         final away = allTeams.firstWhere((team) => team['id'] == g['away']);
         final isRankingTournament =
             (t['tournamentType'] as String? ?? 'general') == 'ranking';
-        final visibleGameStatus =
-            isRankingTournament && g['status'] == 'pending'
+        final visibleGameStatus = isRankingTournament && g['status'] == 'pending'
             ? '결과 제출 · 대회 최종 공인 대기'
             : statusLabel(g['status']);
 
-        children.add(
-          _MatchHero(
-            homeName: home['name'] as String,
-            awayName: away['name'] as String,
-            homeScore: g['homeScore'] as int?,
-            awayScore: g['awayScore'] as int?,
-            status: visibleGameStatus,
-            tournamentName: t['name'] as String,
-            isCancelled: g['status'] == 'cancelled',
-            isConfirmed: g['status'] == 'confirmed',
-            sport: RankingSport.values
-                .byName(t['sport'] as String? ?? 'basketball')
-                .label,
-          ),
-        );
+        children.add(_MatchHero(
+          homeName: home['name'] as String,
+          awayName: away['name'] as String,
+          homeScore: g['homeScore'] as int?,
+          awayScore: g['awayScore'] as int?,
+          status: visibleGameStatus,
+          tournamentName: t['name'] as String,
+          isCancelled: g['status'] == 'cancelled',
+          isConfirmed: g['status'] == 'confirmed',
+          sport: RankingSport.values
+              .byName(t['sport'] as String? ?? 'basketball')
+              .label,
+        ));
         children.add(const SizedBox(height: 16));
-        children.add(
-          _LeagueSectionCard(
-            title: '경기 정보',
-            icon: Icons.event_note_outlined,
-            child: Column(
-              children: [
-                _LeagueInfoRow(
-                  icon: Icons.calendar_month_outlined,
-                  label: '경기 일시',
-                  value: '${when(g)} · ${g['minutes']}분',
-                ),
-                _LeagueInfoRow(
-                  icon: Icons.place_outlined,
-                  label: '경기 장소',
-                  value: (g['place'] as String? ?? '').isEmpty
-                      ? '장소 미정'
-                      : g['place'] as String,
-                ),
-                _LeagueInfoRow(
-                  icon: Icons.emoji_events_outlined,
-                  label: '소속 대회',
-                  value: t['name'] as String,
-                  isLast: true,
-                ),
-              ],
-            ),
+        children.add(_LeagueSectionCard(
+          title: '경기 정보',
+          icon: Icons.event_note_outlined,
+          child: Column(
+            children: [
+              _LeagueInfoRow(
+                icon: Icons.calendar_month_outlined,
+                label: '경기 일시',
+                value: '${when(g)} · ${g['minutes']}분',
+              ),
+              _LeagueInfoRow(
+                icon: Icons.place_outlined,
+                label: '경기 장소',
+                value: (g['place'] as String? ?? '').isEmpty
+                    ? '장소 미정'
+                    : g['place'] as String,
+              ),
+              _LeagueInfoRow(
+                icon: Icons.emoji_events_outlined,
+                label: '소속 대회',
+                value: t['name'] as String,
+                isLast: true,
+              ),
+            ],
           ),
-        );
+        ));
         children.add(const SizedBox(height: 14));
 
         final actionWidgets = <Widget>[
           OutlinedButton.icon(
-            onPressed: () =>
-                openLeague(context, kind: 'tournament', id: t['id'] as String?),
+            onPressed: () => openLeague(
+              context,
+              kind: 'tournament',
+              id: t['id'] as String?,
+            ),
             icon: const Icon(Icons.emoji_events_outlined),
             label: const AppText('대회 상세 보기'),
           ),
@@ -3231,13 +2799,15 @@ class LeagueScreen extends StatelessWidget {
                 onPressed: l.busy
                     ? null
                     : () => l.confirmScore(
-                        id!,
-                        g['revision'] as int,
-                        simulation: l.demo && !l.operator,
-                      ),
+                          id!,
+                          g['revision'] as int,
+                          simulation: l.demo && !l.operator,
+                        ),
                 icon: const Icon(Icons.check_circle_outline),
                 label: AppText(
-                  l.demo && !l.operator ? 'DEMO 가상 운영자 확정' : '결과 확정',
+                  l.demo && !l.operator
+                      ? 'DEMO 가상 운영자 확정'
+                      : '결과 확정',
                 ),
               ),
             );
@@ -3248,12 +2818,7 @@ class LeagueScreen extends StatelessWidget {
                 OutlinedButton.icon(
                   onPressed: l.busy
                       ? null
-                      : () => editLeague(
-                          context,
-                          'game',
-                          initial: g,
-                          tournament: t,
-                        ),
+                      : () => editLeague(context, 'game', initial: g, tournament: t),
                   icon: const Icon(Icons.schedule_outlined),
                   label: const AppText('경기 시간 · 장소 수정'),
                 ),
@@ -3277,41 +2842,40 @@ class LeagueScreen extends StatelessWidget {
             );
           }
         }
-        children.add(
-          _LeagueActionSection(title: '경기 관리', children: actionWidgets),
-        );
+        children.add(_LeagueActionSection(
+          title: '경기 관리',
+          children: actionWidgets,
+        ));
         children.add(const SizedBox(height: 14));
 
         final history = rows(g['history']);
-        children.add(
-          _LeagueSectionCard(
-            title: '결과 변경 이력',
-            icon: Icons.history_rounded,
-            trailing: AppText(
-              '${history.length}건',
-              style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                color: Theme.of(context).colorScheme.primary,
-                fontWeight: FontWeight.w600,
-              ),
+        children.add(_LeagueSectionCard(
+          title: '결과 변경 이력',
+          icon: Icons.history_rounded,
+          trailing: AppText(
+            '${history.length}건',
+            style: Theme.of(context).textTheme.labelLarge?.copyWith(
+              color: Theme.of(context).colorScheme.primary,
+              fontWeight: FontWeight.w600,
             ),
-            child: history.isEmpty
-                ? const _LeagueInlineEmpty(
-                    icon: Icons.receipt_long_outlined,
-                    message: '아직 결과 변경 이력이 없어요.',
-                  )
-                : Column(
-                    children: [
-                      for (int i = 0; i < history.length; i++)
-                        _HistoryRow(
-                          date: history[i]['at'] as String? ?? '-',
-                          action: history[i]['action'] as String? ?? '변경',
-                          score: history[i]['score']?.toString(),
-                          isLast: i == history.length - 1,
-                        ),
-                    ],
-                  ),
           ),
-        );
+          child: history.isEmpty
+              ? const _LeagueInlineEmpty(
+                  icon: Icons.receipt_long_outlined,
+                  message: '아직 결과 변경 이력이 없어요.',
+                )
+              : Column(
+                  children: [
+                    for (int i = 0; i < history.length; i++)
+                      _HistoryRow(
+                        date: history[i]['at'] as String? ?? '-',
+                        action: history[i]['action'] as String? ?? '변경',
+                        score: history[i]['score']?.toString(),
+                        isLast: i == history.length - 1,
+                      ),
+                  ],
+                ),
+        ));
       }
     } else if (kind == 'recent') {
       heading('최근 본 경기·대회');
@@ -3748,7 +3312,10 @@ class _LeagueEditorState extends State<_LeagueEditor> {
                 ),
               if (widget.kind == 'tournament') ...[
                 const SizedBox(height: 8),
-                AppText('대회 유형', style: Theme.of(context).textTheme.titleSmall),
+                AppText(
+                  '대회 유형',
+                  style: Theme.of(context).textTheme.titleSmall,
+                ),
                 const SizedBox(height: 6),
                 SegmentedButton<String>(
                   key: const Key('league-tournament-type'),
@@ -3855,11 +3422,7 @@ class _LeagueEditorState extends State<_LeagueEditor> {
                             final selected = await showDatePicker(
                               context: context,
                               initialDate: endDate,
-                              firstDate: DateTime(
-                                start.year,
-                                start.month,
-                                start.day,
-                              ),
+                              firstDate: DateTime(start.year, start.month, start.day),
                               lastDate: DateTime(2100, 12, 31),
                             );
                             if (selected == null || !context.mounted) return;
@@ -3868,15 +3431,13 @@ class _LeagueEditorState extends State<_LeagueEditor> {
                               initialTime: TimeOfDay.fromDateTime(endDate),
                             );
                             if (selectedTime != null && mounted) {
-                              setState(
-                                () => endDate = DateTime(
-                                  selected.year,
-                                  selected.month,
-                                  selected.day,
-                                  selectedTime.hour,
-                                  selectedTime.minute,
-                                ),
-                              );
+                              setState(() => endDate = DateTime(
+                                    selected.year,
+                                    selected.month,
+                                    selected.day,
+                                    selectedTime.hour,
+                                    selectedTime.minute,
+                                  ));
                             }
                           },
                     icon: const Icon(Icons.event_available_outlined),

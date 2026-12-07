@@ -97,13 +97,27 @@ class RecruitmentInput {
 }
 
 class RecruitmentDraft {
-  const RecruitmentDraft(this.title, this.body, {this.conditions = const []});
+  const RecruitmentDraft(
+    this.title,
+    this.body, {
+    this.conditions = const [],
+    this.warning,
+  });
   final String title, body;
   final List<String> conditions;
+  /// Explains why a local rule-based draft was used instead of AI.
+  final String? warning;
+
   factory RecruitmentDraft.fromJson(Map<String, dynamic> j) => RecruitmentDraft(
     j['title'] as String,
     j['body'] as String,
     conditions: List<String>.from(j['conditions'] as List? ?? []),
+  );
+  RecruitmentDraft copyWithWarning(String? value) => RecruitmentDraft(
+    title,
+    body,
+    conditions: conditions,
+    warning: value,
   );
   Map<String, dynamic> toJson() => {
     'title': title,

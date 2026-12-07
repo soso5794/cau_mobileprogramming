@@ -81,7 +81,7 @@ void main() {
       await tap(tester, find.byKey(const Key('import-running-records')));
       await tap(tester, find.text('야외 러닝'));
       expect(find.text('기록을 저장했어요.'), findsOneWidget);
-      await pageBack(tester);
+      await tester.pageBack();
       await tester.pumpAndSettle();
       expect(find.text('야외 러닝'), findsOneWidget);
       expect(find.text('삼성헬스에서 가져옴·출처 확인'), findsNothing);
