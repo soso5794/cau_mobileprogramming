@@ -121,7 +121,7 @@ class RecruitmentAi {
           {
             'role': 'system',
             'content': [
-              'You write sports meetup recruitment posts for the Workout Assist app.',
+              'You write sports meetup recruitment posts for the Link UP app.',
               'Write in ${s.language.label}. Tone: ${s.tone.description}',
               'Keep every fact exactly (sport, place, date, start/end time, min/max people, intensity, options, notes). Never invent cost, tier, equipment or bookings.',
               'Allowing merge only means other groups may be suggested; it is not automatic.',

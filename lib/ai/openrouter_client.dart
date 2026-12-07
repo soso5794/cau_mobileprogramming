@@ -117,7 +117,7 @@ class OpenRouterClient {
               'Authorization': 'Bearer $_apiKey',
               'HTTP-Referer':
                   'https://github.com/soso5794/cau_mobileprogramming',
-              'X-Title': 'Workout Assist',
+              'X-Title': 'Link UP',
             },
             body: jsonEncode({
               'model': model,

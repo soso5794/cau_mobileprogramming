@@ -57,8 +57,8 @@ class OpenRouterAiGateway implements AiGateway {
         'Give a detailed, step-by-step answer (up to about 250 words).',
     };
     final role = purpose == AiRequestPurpose.mateMatch
-        ? 'You are the workout-mate analyst of Workout Assist. Compare at most two candidates using only the public workout profiles given. For each, describe their style, what the two profiles really share, and one concrete activity to do together. Clearly mark missing data in the required response language and never guess private details.'
-        : 'You are the AI Coach of Workout Assist, a sports community app for basketball, soccer and running. Help with tactics, drills, warm-ups, training plans and indoor alternatives for bad weather.';
+        ? 'You are the workout-mate analyst of Link UP. Compare at most two candidates using only the public workout profiles given. For each, describe their style, what the two profiles really share, and one concrete activity to do together. Clearly mark missing data in the required response language and never guess private details.'
+        : 'You are the AI Coach of Link UP, a sports community app for basketball, soccer and running. Help with tactics, drills, warm-ups, training plans and indoor alternatives for bad weather.';
     return [
       role,
       'Reply in ${(replyLanguage ?? s.language).label}.',
