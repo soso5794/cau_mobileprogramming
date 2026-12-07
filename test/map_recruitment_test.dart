@@ -1,6 +1,7 @@
 import 'package:exercise_assist/community/community_data.dart';
 import 'package:exercise_assist/community/recruitment_card.dart';
 import 'package:exercise_assist/map/recruitment_pins.dart';
+import 'package:exercise_assist/models/sport_icons.dart';
 import 'package:exercise_assist/recruitment/recruitment.dart';
 import 'package:exercise_assist/recruitment/recruitment_location.dart';
 import 'package:flutter/material.dart';
@@ -151,6 +152,84 @@ void main() {
       find.byKey(const ValueKey('marker-cau')),
       findsNothing,
     ); // 장소는 장소 필터로만
+  });
+
+  testWidgets('모집글 종목은 다중 선택되고 모두 해제하면 전체 표시', (tester) async {
+    final app = makeApp(weatherService: FixtureWeatherService());
+    await app.members.initialize();
+    await app.members.useDemo('demo-basketball');
+    for (final sport in ['농구', '런닝', '축구']) {
+      expect(
+        await app.members.publishRecruitment(
+          _input(sport: sport, location: court),
+          RecruitmentDraft('$sport 다중 필터 테스트', '함께 운동해요'),
+          ownerId: 'demo-basketball',
+        ),
+        isTrue,
+      );
+    }
+    await openApp(tester, app, location: '/map');
+    await showMapOverview(tester);
+    final pin = find.byKey(const ValueKey('post-pin-37.5300,126.9800'));
+    final toggle = find.byKey(const ValueKey('map-posts-toggle'));
+    Finder count(int n) => find.descendant(
+      of: pin,
+      matching: find.text('모집 $n'),
+    );
+    Future<void> choose(String sport) =>
+        keyTap(tester, 'map-post-sport-$sport');
+    void expectPinColor(String sport) {
+      final label = tester.widget<Text>(count(1));
+      final icon = tester.widget<Icon>(
+        find.descendant(of: pin, matching: find.byIcon(sportIcon(sport))),
+      );
+      expect(label.style?.color, sportColor(sport));
+      expect(icon.color, sportColor(sport));
+      expect(
+        find.descendant(
+          of: pin,
+          matching: find.byWidgetPredicate(
+            (widget) =>
+                widget is Container &&
+                widget.decoration is BoxDecoration &&
+                (widget.decoration as BoxDecoration).color ==
+                    Colors.white,
+          ),
+        ),
+        findsOneWidget,
+      );
+    }
+
+    expect(find.byKey(const ValueKey('map-post-sport-all')), findsNothing);
+    expect(count(3), findsOneWidget);
+    await choose('농구');
+    expect(count(1), findsOneWidget);
+    expectPinColor('농구');
+    await choose('농구');
+    await choose('런닝');
+    expect(count(1), findsOneWidget);
+    expectPinColor('런닝');
+    await choose('런닝');
+    await choose('농구');
+    await choose('런닝');
+    expect(count(2), findsOneWidget);
+    await choose('축구');
+    expect(count(3), findsOneWidget);
+    await choose('농구');
+    expect(count(2), findsOneWidget);
+    await choose('런닝');
+    expect(count(1), findsOneWidget);
+    expectPinColor('축구');
+    await choose('축구');
+    expect(count(3), findsOneWidget);
+    await choose('농구');
+    await tap(tester, toggle);
+    expect(pin, findsNothing);
+    await tap(tester, toggle);
+    expect(count(1), findsOneWidget);
+    await choose('농구');
+    expect(count(3), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('장소 시트에서 그 장소의 모집글을 보고 상세로 이동한다', (tester) async {
