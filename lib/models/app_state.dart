@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 
 import '../ai/ai_gateway.dart';
 import '../ai/ai_settings.dart';
+import '../shared/network_status.dart';
 import '../ai/openrouter_client.dart';
 import '../ai/openrouter_gateway.dart';
 import '../shared/app_mode.dart';
@@ -48,6 +49,7 @@ class AppState extends ChangeNotifier {
     NotificationCenter? notifications,
     AiGateway? aiGateway,
     AiSettingsController? aiSettings,
+    NetworkStatus? network,
     WeatherService? weatherService,
     WeatherService? calendarWeatherService,
     DateTime Function()? weatherClock,
@@ -66,6 +68,7 @@ class AppState extends ChangeNotifier {
              demoSamples: demoRunningRecords,
            ),
        aiSettings = aiSettings ?? AiSettingsController(),
+       network = network ?? NetworkStatus(),
        weatherService = weatherService ?? OpenMeteoWeatherService(),
        calendarWeatherService =
            calendarWeatherService ?? OpenMeteoWeatherService(pastDays: 92),
@@ -151,6 +154,9 @@ class AppState extends ChangeNotifier {
 
   /// The user's saved AI preferences (model, tone, length, language).
   final AiSettingsController aiSettings;
+
+  /// Internet status for the app-wide offline banner.
+  final NetworkStatus network;
   bool get usesLocalAi => aiGateway is LocalAiGateway;
 
   /// True when the app talks to OpenRouter directly (multimodal photo scan).
@@ -216,6 +222,7 @@ class AppState extends ChangeNotifier {
     notifications.dispose();
     aiGateway.close();
     aiSettings.dispose();
+    network.dispose();
     weatherService.close();
     if (!identical(calendarWeatherService, weatherService)) {
       calendarWeatherService.close();
