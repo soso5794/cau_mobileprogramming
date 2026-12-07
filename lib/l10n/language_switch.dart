@@ -20,13 +20,13 @@ class LanguageSwitch extends StatelessWidget {
       label: context.tr('앱 언어'),
       child: Container(
         constraints: const BoxConstraints(minHeight: 44),
-        padding: const EdgeInsets.all(3),
+        padding: EdgeInsets.all(compact ? 2 : 3),
         decoration: BoxDecoration(
           color: Colors.white,
           border: Border.all(
             color: Theme.of(context).colorScheme.outlineVariant,
           ),
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(compact ? 13 : 16),
         ),
         child: Wrap(
           alignment: WrapAlignment.center,
@@ -73,15 +73,16 @@ class _LanguageOption extends StatelessWidget {
               : Colors.transparent,
           foregroundColor: selected ? AppTheme.seed : const Color(0xFF616161),
           minimumSize: const Size(44, 44),
+          tapTargetSize: compact ? MaterialTapTargetSize.shrinkWrap : null,
           padding: EdgeInsets.symmetric(
-            horizontal: compact ? 9 : 18,
-            vertical: 8,
+            horizontal: compact ? 6 : 18,
+            vertical: compact ? 5 : 8,
           ),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(compact ? 10 : 12),
           ),
           textStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
-            fontSize: 14,
+            fontSize: compact ? 12 : 14,
             fontWeight: FontWeight.w600,
           ),
         ),

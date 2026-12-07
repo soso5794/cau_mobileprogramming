@@ -651,7 +651,9 @@ const englishTranslations = <String, String>{
   "QR 발급만으로 출석이나 XP가 지급되지 않아요. 다른 회원이 QR을 스캔하고 참가 인증을 완료하면 참가자와 주최자의 개인 티어 경험치가 각각 1회 지급돼요. DEMO는 기기에만 저장되며 실제 경기 결과를 증명하거나 공개 랭킹을 변경하지 않아요.":
       "Issuing a QR code alone does not confirm attendance or award XP. When another member scans and confirms attendance, the participant and host each receive personal tier XP once. DEMO data stays on this device and does not certify real results or change public rankings.",
   "운동 Assist에서 발급한 QR 코드가 아니에요.":
-      "This QR code was not issued by Exercise Assist.",
+      "This QR code was not issued by Link UP.",
+  "Link UP에서 발급한 QR 코드가 아니에요.":
+      "This QR code was not issued by Link UP.",
   "QR 데이터 형식이 올바르지 않아요.": "Invalid QR data format.",
   "지원하지 않는 QR 코드 버전이에요.": "Unsupported QR code version.",
   "QR 코드의 운동 정보가 손상되었어요.":
@@ -673,7 +675,8 @@ const englishTranslations = <String, String>{
   "QR 코드가 만료되었어요. 운동 주최자에게 새 코드를 요청해주세요.":
       "This QR code has expired. Ask the host for a new code.",
   "아직 사용할 수 없는 QR 코드예요.": "This QR code is not available yet.",
-  "운동 Assist · 운동 인증": "Exercise Assist · Workout attendance",
+  "운동 Assist · 운동 인증": "Link UP · Workout attendance",
+  "Link UP · 운동 인증": "Link UP · Workout attendance",
   "완료한 운동 · 참가 인증용": "Completed workout · Attendance verification",
   "운동 일시": "Workout date and time",
   "운동 결과": "Workout result",
@@ -1316,7 +1319,9 @@ const englishTranslations = <String, String>{
   "재시도": "Retry",
   "체육관": "Gym",
   "운동 Assist에서 고른 장소 (좌표는 대략적인 위치)":
-      "Selected by Exercise Assist (approximate coordinates)",
+      "Selected by Link UP (approximate coordinates)",
+  "Link UP에서 고른 장소 (좌표는 대략적인 위치)":
+      "Selected by Link UP (approximate coordinates)",
   "{0} · {1} 기준": "{0} · As of {1}",
   "중앙대 서울캠퍼스 운동장": "Chung-Ang University Seoul Campus Field",
   "학교 일정에 따라 개방 시간이 달라질 수 있어요.":
@@ -1680,7 +1685,7 @@ const englishTranslations = <String, String>{
   "알림은 가입 후 내정보 → 설정에서 바꿀 수 있어요.":
       "After signing up, change notifications from My profile → Settings.",
   "설정 완료": "Finish setup",
-  "운동 Assist": "Exercise Assist",
+  "운동 Assist": "Link UP",
   "비밀번호 재설정": "Reset password",
   "비밀번호 표시": "Show password",
   "비밀번호 숨기기": "Hide password",
@@ -2049,7 +2054,8 @@ const englishTranslations = <String, String>{
   "러닝 기록을 처리하지 못했어요. 다시 시도해주세요.":
       "Could not process running records. Please try again.",
   "Android 앱을 다시 설치한 뒤 시도해주세요.": "Reinstall the Android app and try again.",
-  "운동 Assist · 휴대폰 GPS": "Exercise Assist · Phone GPS",
+  "운동 Assist · 휴대폰 GPS": "Link UP · Phone GPS",
+  "Link UP · 휴대폰 GPS": "Link UP · Phone GPS",
   "중단된 기록을 복원했어요. 마지막 임시 저장 이후의 시간·거리는 포함하지 않아요. 확인 후 재개하거나 저장해주세요.":
       "Restored an interrupted run. Time and distance after the last temporary save are excluded. Review it, then resume or save.",
   "임시 기록을 읽지 못했어요. 기록을 버린 뒤 새로 시작할 수 있어요.":

@@ -5,6 +5,7 @@ import 'league/local_league.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'design/offline_banner.dart';
+import 'design/linkup_brand.dart';
 import 'shared/network_status.dart';
 import 'package:go_router/go_router.dart';
 
@@ -19,6 +20,7 @@ import 'notifications/notification_center.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  runApp(const LinkUpStartup());
   // English is the default language until the user switches to Korean.
   final language = AppLanguageController(null, 'en');
   await language.load();
@@ -99,6 +101,7 @@ class _ExerciseAssistAppState extends State<ExerciseAssistApp> {
     final app = context.watch<AppState>();
     if (!app.members.ready) {
       return MaterialApp(
+        title: LinkUpBrand.name,
         locale: _language.locale,
         supportedLocales: AppLocalizations.supportedLocales,
         localizationsDelegates: const [
@@ -134,8 +137,7 @@ class _ExerciseAssistAppState extends State<ExerciseAssistApp> {
     _router ??= createAppRouter(app, initialLocation: widget.initialLocation);
 
     return MaterialApp.router(
-      title: '운동 Assist',
-      onGenerateTitle: (context) => context.tr('운동 Assist'),
+      title: LinkUpBrand.name,
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
       themeMode: ThemeMode.light,

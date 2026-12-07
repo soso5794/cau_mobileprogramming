@@ -109,7 +109,7 @@ class WorkoutQrSession {
 
   factory WorkoutQrSession.fromQrPayload(String raw, {DateTime? now}) {
     if (!raw.startsWith(qrPrefix)) {
-      throw const FormatException('운동 Assist에서 발급한 QR 코드가 아니에요.');
+      throw const FormatException('Link UP에서 발급한 QR 코드가 아니에요.');
     }
     try {
       final encoded = raw.substring(qrPrefix.length);

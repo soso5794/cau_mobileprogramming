@@ -1,5 +1,5 @@
 name: exercise_assist
-description: "운동 Assist - 날씨 기반 운동 추천 + AI 운동 도우미 (모바일프로그래밍 팀 프로젝트)"
+description: "Link UP - Sports community and AI workout assistant"
 publish_to: 'none'
 
 version: 1.0.0+1
@@ -42,6 +42,7 @@ flutter:
   uses-material-design: true
 
   assets:
+    - assets/branding/linkup_mark.png
     - assets/sports/
     - assets/samples/
     - assets/weather/regions.json

@@ -11,6 +11,8 @@ import '../members/member_models.dart';
 import '../members/member_widgets.dart';
 import '../routing/app_routes.dart';
 import '../shared/input_limits.dart';
+import '../design/linkup_brand.dart';
+import '../theme/app_theme.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -48,7 +50,7 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget build(BuildContext context) {
     final vm = context.watch<AppState>().members;
     return MemberPage(
-      title: '운동 Assist',
+      title: '',
       actions: const [
         Padding(
           padding: EdgeInsets.only(right: 12),
@@ -61,22 +63,22 @@ class _LoginScreenState extends State<LoginScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Center(
-                child: CustomPaint(
-                  size: const Size(76, 44),
-                  painter: _OvalGlobePainter(
-                    Theme.of(context).colorScheme.primary,
-                  ),
+              const Padding(
+                padding: EdgeInsets.only(top: 36, bottom: 32),
+                child: Center(
+                  child: LinkUpBrand(key: Key('linkup-login-brand')),
                 ),
               ),
-              const SizedBox(height: 24),
-              const MemberHeading('함께 뛰는 일상', '나에게 맞는 운동 메이트를 만나보세요.'),
               AppText(
                 vm.sharedMode
                     ? '팀 공용 서버 계정 · 같은 서버 주소에서 로그인하면 기기가 달라도 정보가 유지됩니다.'
                     : '로컬 프로토타입 · 실제 서비스 계정과 다른 이메일/비밀번호를 사용하세요.',
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  fontSize: 12,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 20),
               TextFormField(
                 errorBuilder: (context, error) => AppText(error),
                 key: const Key('login-email'),
@@ -87,7 +89,9 @@ class _LoginScreenState extends State<LoginScreen> {
                 autofillHints: const [AutofillHints.username],
                 textInputAction: TextInputAction.next,
                 validator: MemberValidation.email,
-                decoration: memberInput(context, '이메일'),
+                decoration: memberInput(context, '이메일').copyWith(
+                  counterText: '',
+                ),
               ),
               const SizedBox(height: 16),
               TextFormField(
@@ -117,7 +121,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           : Icons.visibility_outlined,
                     ),
                   ),
-                ),
+                ).copyWith(counterText: ''),
               ),
               CheckboxListTile(
                 contentPadding: EdgeInsets.zero,
@@ -128,6 +132,11 @@ class _LoginScreenState extends State<LoginScreen> {
               if (vm.errorField != 'password') MemberError(vm),
               FilledButton(
                 key: const Key('login-submit'),
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppTheme.selectionLime,
+                  foregroundColor: AppTheme.seed,
+                  shape: const StadiumBorder(),
+                ),
                 onPressed: vm.busy ? null : submit,
                 child: AppText(vm.busy ? '로그인 중…' : '로그인'),
               ),
@@ -182,7 +191,13 @@ class _LoginScreenState extends State<LoginScreen> {
                 onPressed: vm.busy
                     ? null
                     : () => context.push(AppRoutes.operatorLogin),
-                child: const AppText('운영자 로그인'),
+                child: AppText(
+                  '운영자 로그인',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    fontSize: 12,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ),
               ),
               const Divider(height: 32),
               OutlinedButton.icon(
@@ -198,35 +213,4 @@ class _LoginScreenState extends State<LoginScreen> {
       ),
     );
   }
-}
-
-class _OvalGlobePainter extends CustomPainter {
-  const _OvalGlobePainter(this.color);
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas.save();
-    canvas.scale(size.width / 160, size.height / 94);
-    final pen = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.5
-      ..strokeCap = StrokeCap.round;
-    const outline = Rect.fromLTRB(4, 5, 156, 89);
-    canvas.save();
-    canvas.clipPath(Path()..addOval(outline));
-    canvas.drawOval(const Rect.fromLTRB(45, 5, 115, 89), pen);
-    canvas.drawLine(const Offset(80, 5), const Offset(80, 89), pen);
-    canvas.drawLine(const Offset(4, 47), const Offset(156, 47), pen);
-    canvas.drawPath(Path()..moveTo(4, 18)..quadraticBezierTo(80, 44, 156, 18), pen);
-    canvas.drawPath(Path()..moveTo(4, 76)..quadraticBezierTo(80, 50, 156, 76), pen);
-    canvas.restore();
-    canvas.drawOval(outline, pen);
-    canvas.restore();
-  }
-
-  @override
-  bool shouldRepaint(covariant _OvalGlobePainter oldDelegate) =>
-      oldDelegate.color != color;
 }

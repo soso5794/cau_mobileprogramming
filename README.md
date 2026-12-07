@@ -1,6 +1,6 @@
-# Workout Assist
+# Link UP
 
-**Workout Assist** is a Flutter app that helps people find workout mates, join or organise basketball, soccer and running meetups, and play together like a game — with teams, tournaments, tiers and rankings. An AI coach powered by **DeepSeek V4.1 Flash through OpenRouter** answers training questions, reads meetup posters from photos, writes recruitment posts, explains weekly plans and reviews group merges.
+**Link UP** is a Flutter app that helps people find workout mates, join or organise basketball, soccer and running meetups, and play together like a game — with teams, tournaments, tiers and rankings. An AI coach powered by **DeepSeek V4.1 Flash through OpenRouter** answers training questions, reads meetup posters from photos, writes recruitment posts, explains weekly plans and reviews group merges.
 
 > Course: Mobile Programming (56115), Chung-Ang University — Group project (LLM-agent app)
 > Language: the app starts in **English**; switch to Korean on the login screen or in **Me → Settings → Language**.
