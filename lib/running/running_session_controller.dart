@@ -138,7 +138,7 @@ class RunSession {
   RunningRecord record(Duration elapsed, DateTime now, String title) =>
       RunningRecord(
         id: id,
-        origin: '운동 Assist · 휴대폰 GPS',
+        origin: 'Link UP · 휴대폰 GPS',
         title: title,
         start: start,
         end: end ?? now,

@@ -1,8 +1,8 @@
-# 운동 Assist
+# Link UP
 
 > **AI:** The app runs in local-data mode and calls OpenRouter directly from Flutter. Configure `ai_keys.json` and build with `--dart-define-from-file=ai_keys.json`. Default model: `deepseek/deepseek-v4.1-flash`.
 
-운동 Assist는 운동 메이트 탐색, 종목별 모집·참가, 모임 병합, QR 운동 인증, 개인 티어, 운동 일정·날씨 분석과 AI 운동 도우미를 제공하는 Flutter 앱입니다.
+Link UP는 운동 메이트 탐색, 종목별 모집·참가, 모임 병합, QR 운동 인증, 개인 티어, 운동 일정·날씨 분석과 AI 운동 도우미를 제공하는 Flutter 앱입니다.
 
 > **중요:** 이 배포본은 서버 모드를 사용하지 않습니다. 회원·일정·팀·모집글 데이터는 각 기기에 저장하고, 실제 AI 요청만 Flutter에서 OpenRouter로 직접 보냅니다. 앱 실행에 Node.js 서버는 필요하지 않습니다.
 

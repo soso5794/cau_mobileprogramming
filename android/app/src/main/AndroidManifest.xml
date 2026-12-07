@@ -9,7 +9,7 @@
     <application
         android:fullBackupContent="@xml/running_backup_rules"
         android:dataExtractionRules="@xml/running_extraction_rules"
-        android:label="exercise_assist"
+        android:label="Link UP"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

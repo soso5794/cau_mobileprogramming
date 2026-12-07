@@ -20,7 +20,7 @@ class WorkoutQrTicket extends StatelessWidget {
     return ClipPath(
       clipper: const _TicketClipper(),
       child: ColoredBox(color: scheme.surfaceContainerLow, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Padding(padding: const EdgeInsets.fromLTRB(20,16,20,14), child: Row(children: [Icon(Icons.confirmation_number_outlined,color:scheme.primary), const SizedBox(width:8), Expanded(child: AppText('운동 Assist · 운동 인증',style:TextStyle(color:scheme.primary,fontWeight:FontWeight.w600)))])),
+        Padding(padding: const EdgeInsets.fromLTRB(20,16,20,14), child: Row(children: [Icon(Icons.confirmation_number_outlined,color:scheme.primary), const SizedBox(width:8), Expanded(child: AppText('Link UP · 운동 인증',style:TextStyle(color:scheme.primary,fontWeight:FontWeight.w600)))])),
         SizedBox(height: 170, child: Stack(fit: StackFit.expand, children:[
           if(image!=null)Image.asset('assets/sports/$image.jpg',fit:BoxFit.cover,errorBuilder:(_,_,_)=>ColoredBox(color:scheme.primary)) else ColoredBox(color:scheme.primary),
           const DecoratedBox(decoration:BoxDecoration(gradient:LinearGradient(begin:Alignment.topCenter,end:Alignment.bottomCenter,colors:[Colors.black12,Colors.black87]))),

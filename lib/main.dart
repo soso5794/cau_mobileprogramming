@@ -5,6 +5,7 @@ import 'league/local_league.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'design/offline_banner.dart';
+import 'design/linkup_brand.dart';
 import 'shared/network_status.dart';
 import 'package:go_router/go_router.dart';
 
@@ -19,6 +20,7 @@ import 'notifications/notification_center.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  runApp(const LinkUpStartup());
   final language = AppLanguageController();
   await language.load();
   // 이 배포본은 서버 계정 모드를 사용하지 않습니다.
@@ -98,6 +100,7 @@ class _ExerciseAssistAppState extends State<ExerciseAssistApp> {
     final app = context.watch<AppState>();
     if (!app.members.ready) {
       return MaterialApp(
+        title: LinkUpBrand.name,
         locale: _language.locale,
         supportedLocales: AppLocalizations.supportedLocales,
         localizationsDelegates: const [
@@ -133,8 +136,7 @@ class _ExerciseAssistAppState extends State<ExerciseAssistApp> {
     _router ??= createAppRouter(app, initialLocation: widget.initialLocation);
 
     return MaterialApp.router(
-      title: '운동 Assist',
-      onGenerateTitle: (context) => context.tr('운동 Assist'),
+      title: LinkUpBrand.name,
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
       themeMode: ThemeMode.light,

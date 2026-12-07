@@ -26,7 +26,7 @@ class _HomeShellState extends State<HomeShell> {
 
   StatefulNavigationShell get navigationShell => widget.navigationShell;
 
-  static const _titles = ['운동 Assist', '커뮤니티', '지도', '랭킹·팀', '내정보'];
+  static const _titles = ['Link UP', '커뮤니티', '지도', '랭킹·팀', '내정보'];
   List<NavigationDestination> _destinations(BuildContext context) => [
     NavigationDestination(
       icon: const Icon(Icons.home_outlined),

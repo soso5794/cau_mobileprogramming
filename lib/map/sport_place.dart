@@ -53,7 +53,7 @@ class SportPlace {
 
   /// 상세 화면 표시용 출처 문구.
   String get sourceLabel => switch (source) {
-    '' => '운동 Assist에서 고른 장소 (좌표는 대략적인 위치)',
+    '' => 'Link UP에서 고른 장소 (좌표는 대략적인 위치)',
     final s when updated.isNotEmpty => '$s · $updated 기준',
     final s => s,
   };
