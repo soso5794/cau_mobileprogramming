@@ -103,12 +103,19 @@ class _Bar extends StatelessWidget {
                   ),
                 ),
                 if (offline)
-                  IconButton(
-                    key: const Key('offline-banner-retry'),
-                    tooltip: 'Check connection again',
-                    color: Colors.white,
-                    onPressed: onRetry,
-                    icon: const Icon(Icons.refresh_rounded),
+                  // No tooltip: the banner sits above the Navigator, where
+                  // there is no Overlay for tooltips. Semantics keeps the
+                  // label for screen readers.
+                  Semantics(
+                    button: true,
+                    label: 'Check connection again',
+                    excludeSemantics: true,
+                    child: IconButton(
+                      key: const Key('offline-banner-retry'),
+                      color: Colors.white,
+                      onPressed: onRetry,
+                      icon: const Icon(Icons.refresh_rounded),
+                    ),
                   ),
               ],
             ),
