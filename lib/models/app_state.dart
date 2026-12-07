@@ -82,7 +82,7 @@ class AppState extends ChangeNotifier {
     this.aiGateway =
         aiGateway ??
         (useServer
-            ? HttpAiGateway()
+            ? HttpAiGateway(replyLanguage: () => appLanguageCode)
             : OpenRouterClient.isConfigured
             ? OpenRouterAiGateway(
                 settings: this.aiSettings,
@@ -155,6 +155,9 @@ class AppState extends ChangeNotifier {
   /// The user's saved AI preferences (model, tone, length, language).
   final AiSettingsController aiSettings;
 
+  /// Presentation preference only; canonical sport values and accounts do not change.
+  String appLanguageCode = 'ko';
+
   /// Internet status for the app-wide offline banner.
   final NetworkStatus network;
   bool get usesLocalAi => aiGateway is LocalAiGateway;
@@ -167,6 +170,7 @@ class AppState extends ChangeNotifier {
     if (sports.isEmpty) return null;
     return 'favourite sports: ${sports.map((s) => aiSportNames[s] ?? s).join(', ')}';
   }
+
   final WeatherService weatherService;
   final WeatherService calendarWeatherService;
   final DateTime Function() _weatherClock;

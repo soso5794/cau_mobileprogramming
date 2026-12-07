@@ -1,3 +1,4 @@
+import 'package:exercise_assist/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -161,9 +162,9 @@ class _RecruitmentCreateScreenState extends State<RecruitmentCreateScreen> {
           _end = r.end!;
           filled++;
         } else {
-          final end = _at(start).add(
-            length <= Duration.zero ? const Duration(hours: 1) : length,
-          );
+          final end = _at(
+            start,
+          ).add(length <= Duration.zero ? const Duration(hours: 1) : length);
           _end = end.day == _date.day
               ? TimeOfDay(hour: end.hour, minute: end.minute)
               : const TimeOfDay(hour: 23, minute: 59);
@@ -184,7 +185,9 @@ class _RecruitmentCreateScreenState extends State<RecruitmentCreateScreen> {
         final joined = _details.text.trim().isEmpty
             ? r.notes!
             : '${_details.text.trim()}\n${r.notes!}';
-        _details.text = joined.length <= 1000 ? joined : joined.substring(0, 1000);
+        _details.text = joined.length <= 1000
+            ? joined
+            : joined.substring(0, 1000);
         filled++;
       }
       _error = null;
@@ -193,7 +196,7 @@ class _RecruitmentCreateScreenState extends State<RecruitmentCreateScreen> {
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
-          content: Text(
+          content: AppText(
             filled == 0
                 ? 'Nothing from the photo could be used. Please fill in the form.'
                 : 'Filled $filled field${filled == 1 ? '' : 's'} from the photo. Please check them before posting.',
@@ -241,8 +244,16 @@ class _RecruitmentCreateScreenState extends State<RecruitmentCreateScreen> {
     RecruitmentDraft? draft;
     try {
       draft = manual
-          ? RecruitmentDraft.manual(input)
-          : await _ai.generate(input);
+          ? RecruitmentDraft(
+              context.tr('${input.sport} 함께하실 분 모집'),
+              input.details.isEmpty
+                  ? context.tr('${input.sport} 함께하실 분을 모집합니다.')
+                  : input.details,
+            )
+          : await _ai.generate(
+              input,
+              languageCode: Localizations.localeOf(context).languageCode,
+            );
     } on RecruitmentAiFailure catch (e) {
       if (mounted) setState(() => _error = e.message);
     } finally {
@@ -274,16 +285,20 @@ class _RecruitmentCreateScreenState extends State<RecruitmentCreateScreen> {
 
   Widget _label(String label) => Padding(
     padding: const EdgeInsets.only(top: 18, bottom: 8),
-    child: Text(
+    child: AppText(
       label,
       style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
     ),
   );
   Widget _number(TextEditingController c, String label) => TextFormField(
+    errorBuilder: (context, error) => AppText(error),
     controller: c,
     enabled: !_busy,
     keyboardType: TextInputType.number,
-    decoration: InputDecoration(labelText: label, suffixText: '명'),
+    decoration: InputDecoration(
+      labelText: context.tr(label),
+      suffixText: context.tr('명'),
+    ),
     validator: (v) {
       final n = int.tryParse(v?.trim() ?? '');
       return n == null || n < 1 || n > 100 ? '1~100명' : null;
@@ -294,7 +309,7 @@ class _RecruitmentCreateScreenState extends State<RecruitmentCreateScreen> {
     final scheme = Theme.of(context).colorScheme;
     final extras = sportFields[_sport] ?? const <String, List<String>>{};
     return Scaffold(
-      appBar: AppBar(title: const Text('모집글 작성')),
+      appBar: AppBar(title: const AppText('모집글 작성')),
       body: SafeArea(
         child: Form(
           key: _form,
@@ -303,11 +318,11 @@ class _RecruitmentCreateScreenState extends State<RecruitmentCreateScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Text(
+                const AppText(
                   '함께 운동할 사람을 모집해요',
                   style: TextStyle(fontSize: 22, fontWeight: FontWeight.w600),
                 ),
-                Text(
+                AppText(
                   '조건을 선택하면 AI가 모집글 초안을 작성해요.',
                   style: TextStyle(color: scheme.onSurfaceVariant),
                 ),
@@ -316,38 +331,41 @@ class _RecruitmentCreateScreenState extends State<RecruitmentCreateScreen> {
                   key: const Key('recruitment-photo-scan'),
                   onPressed: _busy ? null : _fillFromPhoto,
                   icon: const Icon(Icons.document_scanner_outlined),
-                  label: const Text('Fill from a photo (AI)'),
+                  label: const AppText('Fill from a photo (AI)'),
                 ),
                 _label('운동 종목'),
                 Chip(
-                  label: Text(_sport),
+                  label: AppText(_sport),
                   avatar: Icon(sportIcon(_sport), size: 18),
                 ),
                 _label('운동 날짜 및 시간'),
                 OutlinedButton.icon(
                   onPressed: _busy ? null : _pickDate,
                   icon: const Icon(Icons.calendar_today_outlined),
-                  label: Text('${_date.year}년 ${_date.month}월 ${_date.day}일'),
+                  label: AppText(
+                    '${_date.year}년 ${_date.month}월 ${_date.day}일',
+                  ),
                 ),
                 Row(
                   children: [
                     Expanded(
                       child: OutlinedButton(
                         onPressed: _busy ? null : () => _pickTime(true),
-                        child: Text('시작 ${_start.format(context)}'),
+                        child: AppText('시작 ${_start.format(context)}'),
                       ),
                     ),
                     const SizedBox(width: 8),
                     Expanded(
                       child: OutlinedButton(
                         onPressed: _busy ? null : () => _pickTime(false),
-                        child: Text('종료 ${_end.format(context)}'),
+                        child: AppText('종료 ${_end.format(context)}'),
                       ),
                     ),
                   ],
                 ),
                 _label('운동 장소'),
                 TextFormField(
+                  errorBuilder: (context, error) => AppText(error),
                   key: const Key('recruitment-place'),
                   controller: _place,
                   enabled: !_busy,
@@ -355,8 +373,8 @@ class _RecruitmentCreateScreenState extends State<RecruitmentCreateScreen> {
                   onChanged: (_) {
                     if (_location != null) setState(() => _location = null);
                   },
-                  decoration: const InputDecoration(
-                    hintText: '예: 중앙대학교 운동장',
+                  decoration: InputDecoration(
+                    hintText: context.tr('예: 중앙대학교 운동장'),
                     prefixIcon: Icon(Icons.place_outlined),
                   ),
                   validator: (v) =>
@@ -366,12 +384,12 @@ class _RecruitmentCreateScreenState extends State<RecruitmentCreateScreen> {
                   key: const Key('recruitment-pick-map'),
                   onPressed: _busy ? null : _pickPlace,
                   icon: const Icon(Icons.map_outlined),
-                  label: Text(
+                  label: AppText(
                     _location == null ? '지도에서 장소 선택 / 주소 검색' : '지도 위치 변경',
                   ),
                 ),
                 if (_location != null)
-                  Text(
+                  AppText(
                     _location!.address.isEmpty
                         ? '지도 위치 지정 완료 (${_location!.latitude.toStringAsFixed(5)}, ${_location!.longitude.toStringAsFixed(5)})'
                         : _location!.address,
@@ -404,7 +422,7 @@ class _RecruitmentCreateScreenState extends State<RecruitmentCreateScreen> {
                   children: [
                     for (final level in ['가볍게', '보통', '강하게'])
                       ChoiceChip(
-                        label: Text(level),
+                        label: AppText(level),
                         selected: _intensity == level,
                         onSelected: _busy
                             ? null
@@ -420,13 +438,24 @@ class _RecruitmentCreateScreenState extends State<RecruitmentCreateScreen> {
                     children: [
                       for (final option in entry.value)
                         FilterChip(
-                          label: Text(option),
+                          label: AppText(option),
                           selected:
                               _fields[entry.key]?.contains(option) ?? false,
                           selectedColor: filterSelectionColor(option),
-                          labelStyle: (_fields[entry.key]?.contains(option) ?? false) && filterSelectionColor(option) != null
-                              ? TextStyle(color: sportSelectionForeground(filterSelectionColor(option)!)) : null,
-                          checkmarkColor: filterSelectionColor(option) == null ? null : sportSelectionForeground(filterSelectionColor(option)!),
+                          labelStyle:
+                              (_fields[entry.key]?.contains(option) ?? false) &&
+                                  filterSelectionColor(option) != null
+                              ? TextStyle(
+                                  color: sportSelectionForeground(
+                                    filterSelectionColor(option)!,
+                                  ),
+                                )
+                              : null,
+                          checkmarkColor: filterSelectionColor(option) == null
+                              ? null
+                              : sportSelectionForeground(
+                                  filterSelectionColor(option)!,
+                                ),
                           onSelected: _busy
                               ? null
                               : (selected) => setState(() {
@@ -452,13 +481,14 @@ class _RecruitmentCreateScreenState extends State<RecruitmentCreateScreen> {
                 ],
                 _label('추가 세부사항 및 규칙'),
                 TextFormField(
+                  errorBuilder: (context, error) => AppText(error),
                   controller: _details,
                   enabled: !_busy,
                   maxLength: 1000,
                   minLines: 3,
                   maxLines: 5,
-                  decoration: const InputDecoration(
-                    hintText: '준비물, 경기 규칙, 기타 요구사항을 자유롭게 입력해주세요.',
+                  decoration: InputDecoration(
+                    hintText: context.tr('준비물, 경기 규칙, 기타 요구사항을 자유롭게 입력해주세요.'),
                   ),
                 ),
                 const Divider(),
@@ -469,15 +499,18 @@ class _RecruitmentCreateScreenState extends State<RecruitmentCreateScreen> {
                   onChanged: _busy
                       ? null
                       : (value) => setState(() => _merge = value ?? false),
-                  title: const Text('다른 모임과의 병합을 허용합니다.'),
-                  subtitle: const Text(
+                  title: const AppText('다른 모임과의 병합을 허용합니다.'),
+                  subtitle: const AppText(
                     '인원이 부족할 때 병합 추천을 받을 수 있어요. 실제 병합은 별도 동의가 필요해요.',
                   ),
                 ),
                 if (_error != null)
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 8),
-                    child: Text(_error!, style: TextStyle(color: scheme.error)),
+                    child: AppText(
+                      _error!,
+                      style: TextStyle(color: scheme.error),
+                    ),
                   ),
                 const SizedBox(height: 12),
                 FilledButton.icon(
@@ -489,12 +522,12 @@ class _RecruitmentCreateScreenState extends State<RecruitmentCreateScreen> {
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
                       : const Icon(Icons.auto_awesome),
-                  label: Text(_busy ? 'AI 모집글 생성 중…' : 'AI 모집글 생성'),
+                  label: AppText(_busy ? 'AI 모집글 생성 중…' : 'AI 모집글 생성'),
                 ),
                 TextButton(
                   key: const Key('recruitment-manual'),
                   onPressed: _busy ? null : () => _generate(manual: true),
-                  child: const Text('AI 없이 직접 작성'),
+                  child: const AppText('AI 없이 직접 작성'),
                 ),
               ],
             ),
@@ -576,7 +609,7 @@ class _RecruitmentPreviewScreenState extends State<RecruitmentPreviewScreen> {
   Widget build(BuildContext context) {
     final i = widget.input;
     return Scaffold(
-      appBar: AppBar(title: const Text('모집글 미리보기')),
+      appBar: AppBar(title: const AppText('모집글 미리보기')),
       body: SafeArea(
         child: Form(
           key: _form,
@@ -585,28 +618,30 @@ class _RecruitmentPreviewScreenState extends State<RecruitmentPreviewScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(
+                AppText(
                   widget.manual ? '직접 작성 초안' : 'AI 생성 초안',
                   style: Theme.of(context).textTheme.titleLarge,
                 ),
-                const Text('내용을 확인하고 수정해주세요. 매칭에 사용하는 조건은 이전 화면의 입력값이에요.'),
+                const AppText('내용을 확인하고 수정해주세요. 매칭에 사용하는 조건은 이전 화면의 입력값이에요.'),
                 const SizedBox(height: 16),
                 TextFormField(
+                  errorBuilder: (context, error) => AppText(error),
                   controller: _title,
                   enabled: !_saving,
                   maxLength: 60,
-                  decoration: const InputDecoration(labelText: '제목'),
+                  decoration: InputDecoration(labelText: context.tr('제목')),
                   validator: (v) =>
                       v == null || v.trim().isEmpty ? '제목을 입력해주세요.' : null,
                 ),
                 const SizedBox(height: 12),
                 TextFormField(
+                  errorBuilder: (context, error) => AppText(error),
                   controller: _body,
                   enabled: !_saving,
                   maxLength: 1000,
                   minLines: 6,
                   maxLines: 12,
-                  decoration: const InputDecoration(labelText: '본문'),
+                  decoration: InputDecoration(labelText: context.tr('본문')),
                   validator: (v) =>
                       v == null || v.trim().isEmpty ? '본문을 입력해주세요.' : null,
                 ),
@@ -614,7 +649,7 @@ class _RecruitmentPreviewScreenState extends State<RecruitmentPreviewScreen> {
                 Card(
                   child: Padding(
                     padding: const EdgeInsets.all(12),
-                    child: Text(
+                    child: AppText(
                       [
                         '${i.sport} · ${i.schedule}',
                         '${i.place} · ${i.minPeople}~${i.maxPeople}명',
@@ -628,11 +663,11 @@ class _RecruitmentPreviewScreenState extends State<RecruitmentPreviewScreen> {
                   ),
                 ),
                 if (widget.draft.conditions.isNotEmpty) ...[
-                  const Text('AI가 추출한 추가 조건 (확인 후 저장)'),
+                  const AppText('AI가 추출한 추가 조건 (확인 후 저장)'),
                   for (final condition in widget.draft.conditions.toSet())
                     CheckboxListTile(
                       value: _conditions.contains(condition),
-                      title: Text(condition),
+                      title: AppText(condition),
                       onChanged: _saving
                           ? null
                           : (v) => setState(
@@ -643,7 +678,7 @@ class _RecruitmentPreviewScreenState extends State<RecruitmentPreviewScreen> {
                     ),
                 ],
                 if (_error != null)
-                  Text(
+                  AppText(
                     _error!,
                     style: TextStyle(
                       color: Theme.of(context).colorScheme.error,
@@ -653,9 +688,9 @@ class _RecruitmentPreviewScreenState extends State<RecruitmentPreviewScreen> {
                 FilledButton(
                   key: const Key('recruitment-publish'),
                   onPressed: _saving ? null : _save,
-                  child: Text(_saving ? '저장 중…' : '모집글 등록'),
+                  child: AppText(_saving ? '저장 중…' : '모집글 등록'),
                 ),
-                const Text(
+                const AppText(
                   '일반 회원의 모집글은 공용 서버에, DEMO 모집글은 이 기기에 저장됩니다. 실제 참가 신청·예약은 아직 지원하지 않아요.',
                 ),
               ],

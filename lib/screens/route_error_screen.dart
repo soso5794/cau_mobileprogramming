@@ -1,3 +1,4 @@
+import 'package:exercise_assist/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -13,7 +14,7 @@ class RouteErrorScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final signedIn = context.watch<AppState>().loginId != null;
     return Scaffold(
-      appBar: AppBar(title: const Text('화면 안내')),
+      appBar: AppBar(title: const AppText('화면 안내')),
       body: Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
@@ -22,12 +23,12 @@ class RouteErrorScreen extends StatelessWidget {
             children: [
               const Icon(Icons.explore_off_outlined, size: 64),
               const SizedBox(height: 16),
-              Text(message, textAlign: TextAlign.center),
+              AppText(message, textAlign: TextAlign.center),
               const SizedBox(height: 24),
               FilledButton(
                 onPressed: () =>
                     context.go(signedIn ? AppRoutes.sports : AppRoutes.login),
-                child: Text(signedIn ? '홈으로' : '로그인으로'),
+                child: AppText(signedIn ? '홈으로' : '로그인으로'),
               ),
             ],
           ),

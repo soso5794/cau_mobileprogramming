@@ -1,3 +1,4 @@
+import 'package:exercise_assist/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../community/community_data.dart';
@@ -30,7 +31,7 @@ class _RankingEditorState extends State<RankingEditor> {
   Widget build(BuildContext context) => PopScope(
     canPop: !saving,
     child: AlertDialog(
-      title: Text(widget.entry == null ? '랭킹 항목 추가' : '랭킹 수정'),
+      title: AppText(widget.entry == null ? '랭킹 항목 추가' : '랭킹 수정'),
       content: SizedBox(
         width: 460,
         child: SingleChildScrollView(
@@ -40,24 +41,26 @@ class _RankingEditorState extends State<RankingEditor> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 TextFormField(
+                  errorBuilder: (context, error) => AppText(error),
                   key: const Key('rank-name'),
                   controller: name,
                   enabled: !saving,
                   validator: MemberValidation.nickname,
-                  decoration: memberInput('표시 이름'),
+                  decoration: memberInput(context, '표시 이름'),
                 ),
                 const SizedBox(height: 16),
                 TextFormField(
+                  errorBuilder: (context, error) => AppText(error),
                   key: const Key('rank-count'),
                   controller: count,
                   enabled: !saving,
                   keyboardType: TextInputType.number,
                   validator: (v) =>
                       MemberValidation.number(v, 0, 9999, required: true),
-                  decoration: memberInput('이번 주 운동 횟수'),
+                  decoration: memberInput(context, '이번 주 운동 횟수'),
                 ),
                 if (error != null)
-                  Text(
+                  AppText(
                     error!,
                     style: TextStyle(
                       color: Theme.of(context).colorScheme.error,
@@ -71,7 +74,7 @@ class _RankingEditorState extends State<RankingEditor> {
       actions: [
         TextButton(
           onPressed: saving ? null : () => Navigator.pop(context),
-          child: const Text('취소'),
+          child: const AppText('취소'),
         ),
         FilledButton(
           key: const Key('rank-save'),
@@ -100,7 +103,7 @@ class _RankingEditorState extends State<RankingEditor> {
                     });
                   }
                 },
-          child: Text(saving ? '저장 중…' : '랭킹 저장'),
+          child: AppText(saving ? '저장 중…' : '랭킹 저장'),
         ),
       ],
     ),
@@ -149,7 +152,7 @@ class _RecruitmentEditorState extends State<RecruitmentEditor> {
   Widget build(BuildContext context) => PopScope(
     canPop: !saving,
     child: AlertDialog(
-      title: Text(widget.post == null ? '모집글 등록' : '모집글 수정'),
+      title: AppText(widget.post == null ? '모집글 등록' : '모집글 수정'),
       content: SizedBox(
         width: 460,
         child: SingleChildScrollView(
@@ -161,9 +164,9 @@ class _RecruitmentEditorState extends State<RecruitmentEditor> {
                 DropdownButtonFormField<String>(
                   initialValue: sport,
                   isExpanded: true,
-                  decoration: memberInput('운동 종목'),
+                  decoration: memberInput(context, '운동 종목'),
                   items: AppState.allSports
-                      .map((s) => DropdownMenuItem(value: s, child: Text(s)))
+                      .map((s) => DropdownMenuItem(value: s, child: AppText(s)))
                       .toList(),
                   onChanged: saving ? null : (v) => setState(() => sport = v!),
                 ),
@@ -171,6 +174,7 @@ class _RecruitmentEditorState extends State<RecruitmentEditor> {
                   Padding(
                     padding: const EdgeInsets.only(top: 16),
                     child: TextFormField(
+                      errorBuilder: (context, error) => AppText(error),
                       key: Key('post-${field.key}'),
                       controller: field.value,
                       enabled: !saving,
@@ -178,12 +182,12 @@ class _RecruitmentEditorState extends State<RecruitmentEditor> {
                       maxLength: field.key == 'title' ? 60 : 1000,
                       validator: (v) =>
                           (v ?? '').trim().isEmpty ? '내용을 입력해주세요.' : null,
-                      decoration: memberInput(labels[field.key]!),
+                      decoration: memberInput(context, labels[field.key]!),
                     ),
                   ),
-                const Text('운영자 등록 글로 표시됩니다. 실제 참가 신청·시설 예약 기능은 포함하지 않습니다.'),
+                const AppText('운영자 등록 글로 표시됩니다. 실제 참가 신청·시설 예약 기능은 포함하지 않습니다.'),
                 if (error != null)
-                  Text(
+                  AppText(
                     error!,
                     style: TextStyle(
                       color: Theme.of(context).colorScheme.error,
@@ -197,7 +201,7 @@ class _RecruitmentEditorState extends State<RecruitmentEditor> {
       actions: [
         TextButton(
           onPressed: saving ? null : () => Navigator.pop(context),
-          child: const Text('취소'),
+          child: const AppText('취소'),
         ),
         FilledButton(
           key: const Key('post-save'),
@@ -234,7 +238,7 @@ class _RecruitmentEditorState extends State<RecruitmentEditor> {
                     });
                   }
                 },
-          child: Text(saving ? '저장 중…' : '모집글 저장'),
+          child: AppText(saving ? '저장 중…' : '모집글 저장'),
         ),
       ],
     ),

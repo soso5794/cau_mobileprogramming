@@ -1,3 +1,4 @@
+import 'package:exercise_assist/l10n/app_localizations.dart';
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/material.dart';
 
@@ -104,7 +105,7 @@ class CommunitySubtabs extends StatelessWidget {
                                       const SizedBox(width: 6),
                                       // 좁은 화면·큰 글씨에서는 말줄임(…)으로 칸 안에 맞춘다
                                       Flexible(
-                                        child: Text(
+                                        child: AppText(
                                           labels[index],
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,

@@ -1,3 +1,4 @@
+import 'package:exercise_assist/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 
@@ -35,7 +36,8 @@ class _ResilientTileLayerState extends State<ResilientTileLayer> {
         key: ValueKey(attempt),
         urlTemplate: widget.url,
         // 지도 그림 한 장 한 장에 색 보정을 씌운다 (마커·글씨에는 영향 없음)
-        tileBuilder: (context, tile, _) => ColorFiltered(colorFilter: softMapFilter, child: tile),
+        tileBuilder: (context, tile, _) =>
+            ColorFiltered(colorFilter: softMapFilter, child: tile),
         maxNativeZoom: 19,
         userAgentPackageName: 'com.exerciseassist.team',
         errorTileCallback: (_, error, stack) {
@@ -56,7 +58,7 @@ class _ResilientTileLayerState extends State<ResilientTileLayer> {
               child: Row(
                 children: [
                   const Expanded(
-                    child: Text(
+                    child: AppText(
                       '지도 이미지를 불러오지 못했어요. 장소 목록·검색은 계속 사용할 수 있어요.',
                       style: TextStyle(fontSize: 12),
                     ),
@@ -66,7 +68,7 @@ class _ResilientTileLayerState extends State<ResilientTileLayer> {
                       failed = false;
                       attempt++;
                     }),
-                    child: const Text('재시도'),
+                    child: const AppText('재시도'),
                   ),
                 ],
               ),

@@ -9,6 +9,7 @@ import '../ai/ai_settings.dart';
 import '../ai/openrouter_client.dart';
 import '../ai/openrouter_gateway.dart';
 import 'recruitment.dart';
+import '../l10n/translations.dart';
 
 class RecruitmentAi {
   RecruitmentAi({
@@ -35,11 +36,17 @@ class RecruitmentAi {
   final OpenRouterClient? _openRouter;
   final AiSettingsController? settings;
 
-  Future<RecruitmentDraft> generate(RecruitmentInput input) async {
+  Future<RecruitmentDraft> generate(
+    RecruitmentInput input, {
+    String? languageCode,
+  }) async {
     final direct = _openRouter;
-    if (direct != null) return _generateWithOpenRouter(direct, input);
+    if (direct != null)
+      return _generateWithOpenRouter(direct, input, languageCode);
     // 로컬 모드: 원격 AI 호출 대신 입력값으로 초안을 만든다. (서버·API 키 불필요)
-    if (_local) return localRecruitmentDraft(input);
+    if (_local) {
+      return localDraft(input, languageCode: languageCode);
+    }
     try {
       final response = await _client
           .post(
@@ -49,7 +56,15 @@ class RecruitmentAi {
               if (ApiSession.token != null)
                 'Authorization': 'Bearer ${ApiSession.token}',
             },
-            body: jsonEncode(input.toJson()..remove('location')),
+            body: jsonEncode({
+              ...input.toJson()..remove('location'),
+              if (settings != null || languageCode != null)
+                'language':
+                    languageCode ??
+                    (settings!.settings.language == AiReplyLanguage.english
+                        ? 'en'
+                        : 'ko'),
+            }),
           )
           .timeout(const Duration(seconds: 55));
       if (response.statusCode != 200) {
@@ -76,7 +91,9 @@ class RecruitmentAi {
           draft.conditions.any((c) => c.trim().isEmpty || c.length > 120)) {
         throw const RecruitmentAiFailure('AI 응답 형식이 올바르지 않아요.');
       }
-      return draft;
+      {
+        return draft;
+      }
     } on RecruitmentAiFailure {
       rethrow;
     } on TimeoutException {
@@ -86,11 +103,34 @@ class RecruitmentAi {
     }
   }
 
+  RecruitmentDraft localDraft(RecruitmentInput input, {String? languageCode}) {
+    final draft = localRecruitmentDraft(input);
+    if (languageCode != 'en' &&
+        (languageCode != null ||
+            settings?.settings.language != AiReplyLanguage.english)) {
+      return draft;
+    }
+    return RecruitmentDraft(
+      _clip(translateEnglish(draft.title), 60),
+      _clip(translateEnglish(draft.body), 1000),
+      conditions: draft.conditions
+          .map((text) => translateEnglish(text))
+          .toList(),
+    );
+  }
+
   Future<RecruitmentDraft> _generateWithOpenRouter(
     OpenRouterClient ai,
     RecruitmentInput input,
+    String? languageCode,
   ) async {
-    final s = settings?.settings ?? const AiSettings();
+    final s = (settings?.settings ?? const AiSettings()).copyWith(
+      language: languageCode == null
+          ? null
+          : languageCode == 'en'
+          ? AiReplyLanguage.english
+          : AiReplyLanguage.korean,
+    );
     final facts = {
       ...input.toJson()..remove('location'),
       'sport': aiSportNames[input.sport] ?? input.sport,

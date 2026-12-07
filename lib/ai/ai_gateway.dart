@@ -33,6 +33,7 @@ class HttpAiGateway implements AiGateway {
     http.Client? client,
     Uri? baseUrl,
     this.timeout = const Duration(seconds: 55),
+    this.replyLanguage,
   }) : _client = client ?? http.Client(),
        baseUrl =
            baseUrl ??
@@ -42,6 +43,7 @@ class HttpAiGateway implements AiGateway {
   final http.Client _client;
   final Uri baseUrl;
   final Duration timeout;
+  final String Function()? replyLanguage;
   @override
   Future<String> answer(
     List<AiTurn> history, {
@@ -58,7 +60,9 @@ class HttpAiGateway implements AiGateway {
             },
             body: jsonEncode({
               'messages': history.map((m) => m.toJson()).toList(),
-              if (purpose == AiRequestPurpose.mateMatch) 'purpose': 'mate-match',
+              if (replyLanguage != null) 'language': replyLanguage!(),
+              if (purpose == AiRequestPurpose.mateMatch)
+                'purpose': 'mate-match',
             }),
           )
           .timeout(timeout);

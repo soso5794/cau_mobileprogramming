@@ -1,3 +1,4 @@
+import 'package:exercise_assist/l10n/app_localizations.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -129,7 +130,7 @@ class _SlidingRankingTabs<T> extends StatelessWidget {
         var minimumWidth = 64.0;
         for (final value in values) {
           final painter = TextPainter(
-            text: TextSpan(text: label(value), style: labelStyle),
+            text: TextSpan(text: context.tr(label(value)), style: labelStyle),
             textDirection: Directionality.of(context),
             textScaler: MediaQuery.textScalerOf(context),
           )..layout();
@@ -182,7 +183,11 @@ class _SlidingRankingTabs<T> extends StatelessWidget {
                     child: DecoratedBox(
                       key: indicatorKey,
                       decoration: BoxDecoration(
-                        color: Color.lerp(selectionColor(values[progress.floor()]), selectionColor(values[progress.ceil()]), progress - progress.floor()),
+                        color: Color.lerp(
+                          selectionColor(values[progress.floor()]),
+                          selectionColor(values[progress.ceil()]),
+                          progress - progress.floor(),
+                        ),
                         borderRadius: BorderRadius.circular(12),
                       ),
                     ),
@@ -203,7 +208,9 @@ class _SlidingRankingTabs<T> extends StatelessWidget {
                                 scheme.onSurfaceVariant,
                                 tonal
                                     ? const Color(0xFF1D4ED8)
-                                    : sportSelectionForeground(selectionColor(values[index])),
+                                    : sportSelectionForeground(
+                                        selectionColor(values[index]),
+                                      ),
                                 (1 - (progress - index).abs()).clamp(0.0, 1.0),
                               ),
                               shape: RoundedRectangleBorder(
@@ -217,7 +224,7 @@ class _SlidingRankingTabs<T> extends StatelessWidget {
                             onPressed: () => onSelected(values[index]),
                             child: Semantics(
                               selected: selected == values[index],
-                              child: Text(label(values[index])),
+                              child: AppText(label(values[index])),
                             ),
                           ),
                         ),

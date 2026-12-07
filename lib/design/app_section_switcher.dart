@@ -1,3 +1,4 @@
+import 'package:exercise_assist/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 
 /// A shared, compact selector for the primary sections inside a screen.
@@ -75,7 +76,7 @@ class _SectionTab extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      label: option.label,
+      label: context.tr(option.label),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 2),
         child: Material(
@@ -112,14 +113,16 @@ class _SectionTab extends StatelessWidget {
                         Icon(option.icon, size: 18, color: foreground),
                         const SizedBox(width: 6),
                       ],
-                      Text(
+                      AppText(
                         option.label,
                         maxLines: 1,
                         softWrap: false,
                         style: TextStyle(
                           color: foreground,
                           fontSize: 13,
-                          fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                          fontWeight: selected
+                              ? FontWeight.w600
+                              : FontWeight.w500,
                           letterSpacing: -0.25,
                         ),
                       ),

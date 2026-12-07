@@ -1,3 +1,4 @@
+import 'package:exercise_assist/l10n/app_localizations.dart';
 import '../models/sport_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -25,7 +26,7 @@ class MemberPage extends StatelessWidget {
     final showBack = uri.path != AppRoutes.login;
     return Scaffold(
       appBar: AppBar(
-        title: Text(title),
+        title: AppText(title),
         actions: actions,
         automaticallyImplyLeading: false,
         leading: showBack
@@ -85,7 +86,7 @@ class MemberError extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 12),
           child: Semantics(
             liveRegion: true,
-            child: Text(
+            child: AppText(
               controller.error!,
               style: TextStyle(color: Theme.of(context).colorScheme.error),
             ),
@@ -102,28 +103,29 @@ class MemberHeading extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
+        AppText(
           title,
           style: Theme.of(
             context,
           ).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w600),
         ),
         const SizedBox(height: 8),
-        Text(subtitle, style: Theme.of(context).textTheme.bodyLarge),
+        AppText(subtitle, style: Theme.of(context).textTheme.bodyLarge),
       ],
     ),
   );
 }
 
 InputDecoration memberInput(
+  BuildContext context,
   String label, {
   String? hint,
   String? error,
   Widget? suffix,
 }) => InputDecoration(
-  labelText: label,
-  hintText: hint,
-  errorText: error,
+  labelText: context.tr(label),
+  hintText: context.trOrNull(hint),
+  error: error == null ? null : AppText(error),
   border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
   suffixIcon: suffix,
 );
@@ -146,7 +148,7 @@ class ChoiceGroup extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
+        AppText(
           label,
           style: Theme.of(
             context,
@@ -160,12 +162,20 @@ class ChoiceGroup extends StatelessWidget {
             for (final v in options)
               FilterChip(
                 key: ValueKey('$label:$v'),
-                label: Text(v),
+                label: AppText(v),
                 selected: selected.contains(v),
-                    selectedColor: filterSelectionColor(v),
-                    labelStyle: selected.contains(v) && filterSelectionColor(v) != null
-                        ? TextStyle(color: sportSelectionForeground(filterSelectionColor(v)!)) : null,
-                    checkmarkColor: filterSelectionColor(v) == null ? null : sportSelectionForeground(filterSelectionColor(v)!),
+                selectedColor: filterSelectionColor(v),
+                labelStyle:
+                    selected.contains(v) && filterSelectionColor(v) != null
+                    ? TextStyle(
+                        color: sportSelectionForeground(
+                          filterSelectionColor(v)!,
+                        ),
+                      )
+                    : null,
+                checkmarkColor: filterSelectionColor(v) == null
+                    ? null
+                    : sportSelectionForeground(filterSelectionColor(v)!),
                 onSelected: (_) => onSelected(v),
               ),
           ],
@@ -178,16 +188,16 @@ class ChoiceGroup extends StatelessWidget {
 Future<bool> confirmDiscard(BuildContext context) => showDialog<bool>(
   context: context,
   builder: (context) => AlertDialog(
-    title: const Text('변경사항을 버릴까요?'),
-    content: const Text('저장하지 않은 입력은 반영되지 않아요.'),
+    title: const AppText('변경사항을 버릴까요?'),
+    content: const AppText('저장하지 않은 입력은 반영되지 않아요.'),
     actions: [
       TextButton(
         onPressed: () => Navigator.pop(context, false),
-        child: const Text('계속 수정'),
+        child: const AppText('계속 수정'),
       ),
       FilledButton(
         onPressed: () => Navigator.pop(context, true),
-        child: const Text('변경 버리기'),
+        child: const AppText('변경 버리기'),
       ),
     ],
   ),

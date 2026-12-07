@@ -1,3 +1,4 @@
+import 'package:exercise_assist/l10n/app_localizations.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -186,12 +187,12 @@ class _PhotoScanScreenState extends State<PhotoScanScreen> {
     final available = widget.scanner != null || app.usesOpenRouter;
     final result = _result;
     return Scaffold(
-      appBar: AppBar(title: const Text('Fill from a photo')),
+      appBar: AppBar(title: const AppText('Fill from a photo')),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
           children: [
-            Text(
+            AppText(
               'Take or choose a photo of a poster, court notice, schedule or chat screenshot. '
               'The AI reads it and fills in the post form for you.',
               style: TextStyle(color: scheme.onSurfaceVariant),
@@ -202,7 +203,7 @@ class _PhotoScanScreenState extends State<PhotoScanScreen> {
               builder: (context, _) => ActionChip(
                 key: const Key('photo-scan-settings'),
                 avatar: const Icon(Icons.tune_rounded, size: 18),
-                label: Text(
+                label: AppText(
                   'AI: ${app.aiSettings.settings.modelOption.label} · ${app.aiSettings.settings.language.label}',
                 ),
                 onPressed: () => Navigator.of(context).push(
@@ -232,13 +233,13 @@ class _PhotoScanScreenState extends State<PhotoScanScreen> {
                       ? null
                       : () => _pick(ImageSource.gallery),
                   icon: const Icon(Icons.photo_library_outlined),
-                  label: const Text('Choose photo'),
+                  label: const AppText('Choose photo'),
                 ),
                 OutlinedButton.icon(
                   key: const Key('photo-scan-sample'),
                   onPressed: _busy || !available ? null : _useSample,
                   icon: const Icon(Icons.image_outlined),
-                  label: const Text('Try a sample poster'),
+                  label: const AppText('Try a sample poster'),
                 ),
                 if (!kIsWeb)
                   FilledButton.tonalIcon(
@@ -247,7 +248,7 @@ class _PhotoScanScreenState extends State<PhotoScanScreen> {
                         ? null
                         : () => _pick(ImageSource.camera),
                     icon: const Icon(Icons.photo_camera_outlined),
-                    label: const Text('Take photo'),
+                    label: const AppText('Take photo'),
                   ),
               ],
             ),
@@ -263,7 +264,7 @@ class _PhotoScanScreenState extends State<PhotoScanScreen> {
                     fit: BoxFit.contain,
                     errorBuilder: (context, _, _) => const Padding(
                       padding: EdgeInsets.all(24),
-                      child: Text('This file is not a supported image.'),
+                      child: AppText('This file is not a supported image.'),
                     ),
                   ),
                 ),
@@ -273,7 +274,7 @@ class _PhotoScanScreenState extends State<PhotoScanScreen> {
                 key: const Key('photo-scan-run'),
                 onPressed: _busy ? null : _scan,
                 icon: const Icon(Icons.auto_awesome_rounded),
-                label: Text(
+                label: AppText(
                   _busy ? 'Reading your photo…' : 'Read details with AI',
                 ),
               ),
@@ -297,7 +298,7 @@ class _PhotoScanScreenState extends State<PhotoScanScreen> {
                     key: const Key('photo-scan-retry'),
                     onPressed: _scan,
                     icon: const Icon(Icons.replay),
-                    label: const Text('Try again'),
+                    label: const AppText('Try again'),
                   ),
                 ),
             ],
@@ -311,7 +312,7 @@ class _PhotoScanScreenState extends State<PhotoScanScreen> {
                     ? null
                     : () => Navigator.of(context).pop(result),
                 icon: const Icon(Icons.check_rounded),
-                label: Text(
+                label: AppText(
                   result.fieldCount == 0
                       ? 'Nothing to fill'
                       : 'Fill ${result.fieldCount} field${result.fieldCount == 1 ? '' : 's'}',
@@ -369,7 +370,7 @@ class _ResultCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
+            const AppText(
               'Found in your photo',
               style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
             ),
@@ -384,13 +385,13 @@ class _ResultCard extends StatelessWidget {
                     const SizedBox(width: 8),
                     SizedBox(
                       width: 64,
-                      child: Text(
+                      child: AppText(
                         label,
                         style: TextStyle(color: scheme.onSurfaceVariant),
                       ),
                     ),
                     Expanded(
-                      child: Text(
+                      child: AppText(
                         value,
                         style: const TextStyle(fontWeight: FontWeight.w700),
                       ),
@@ -401,7 +402,7 @@ class _ResultCard extends StatelessWidget {
             if (otherSport)
               Padding(
                 padding: const EdgeInsets.only(top: 6),
-                child: Text(
+                child: AppText(
                   'This photo looks like ${PhotoScanResult.sportName(result.sport!)}, '
                   'but this form is for ${PhotoScanResult.sportName(formSport)}. '
                   'The sport will not change.',
@@ -409,7 +410,7 @@ class _ResultCard extends StatelessWidget {
                 ),
               ),
             const SizedBox(height: 6),
-            Text(
+            AppText(
               'Check every field before posting. AI can make mistakes.',
               style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12),
             ),
@@ -450,7 +451,7 @@ class _Notice extends StatelessWidget {
             Icon(icon, size: 18, color: color),
             const SizedBox(width: 8),
             Expanded(
-              child: Text(text, style: TextStyle(color: color)),
+              child: AppText(text, style: TextStyle(color: color)),
             ),
           ],
         ),

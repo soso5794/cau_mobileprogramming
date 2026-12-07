@@ -30,6 +30,17 @@ test('two or three extras use OpenRouter structured output',async t=>{
 test('a counterproposal needs a review even with one original extra',()=>{
   const p=validateMergeReview({extras:['','축구화 필수'],proposal:'운동화도 가능'});assert.equal(directMergeReview(p),null);
 });
+
+test('English merge reviews retain original requirements and request English output', async t => {
+  let captured;
+  const {post}=await fixture(t,{apiKey:'fake',fetchImpl:async(_,opts)=>{
+    captured=JSON.parse(opts.body);return new Response(JSON.stringify(completion));
+  }});
+  const extras=['휴식 없음','휴식 필요'];
+  assert.equal((await post({extras,language:'en'})).status,200);
+  assert.match(captured.messages[0].content,/final response entirely in English/);
+  assert.deepEqual(JSON.parse(captured.messages[1].content),{extras,proposal:''});
+});
 test('invalid request rejected before upstream; missing key explicit',async t=>{
   const {post}=await fixture(t,{apiKey:'',fetchImpl:()=>assert.fail()});
   assert.equal((await post({extras:['one']})).status,400);

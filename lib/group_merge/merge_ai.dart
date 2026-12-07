@@ -20,6 +20,7 @@ class MergeAi {
     List<String> extras, {
     String proposal = '',
     http.Client? client,
+    String? languageCode,
   }) async {
     final nonempty = extras.where((s) => s.trim().isNotEmpty).toList();
     if (proposal.isEmpty && nonempty.length <= 1) {
@@ -33,7 +34,8 @@ class MergeAi {
       );
     }
     // 로컬 모드: 서버 AI 대신 반대되는 조건(남/여, 있음/없음 등)을 규칙으로 찾는다.
-    if (!useServer && client == null) return localMergeReview(nonempty, proposal);
+    if (!useServer && client == null)
+      return localMergeReview(nonempty, proposal);
     final url = const String.fromEnvironment('AI_BASE_URL').isNotEmpty
         ? Uri.parse(const String.fromEnvironment('AI_BASE_URL'))
         : accountBaseUrl();
@@ -47,7 +49,11 @@ class MergeAi {
               if (ApiSession.token != null)
                 'Authorization': 'Bearer ${ApiSession.token}',
             },
-            body: jsonEncode({'extras': extras, 'proposal': proposal}),
+            body: jsonEncode({
+              'extras': extras,
+              'proposal': proposal,
+              if (languageCode != null) 'language': languageCode,
+            }),
           )
           .timeout(const Duration(seconds: 55));
       if (r.statusCode != 200) {
@@ -77,7 +83,8 @@ MergeReview localMergeReview(List<String> extras, String proposal) {
   for (var i = 0; i < extras.length; i++) {
     for (var j = i + 1; j < extras.length; j++) {
       for (final (a, b) in opposites) {
-        final clash = (extras[i].contains(a) && extras[j].contains(b)) ||
+        final clash =
+            (extras[i].contains(a) && extras[j].contains(b)) ||
             (extras[i].contains(b) && extras[j].contains(a));
         if (clash) conflicts.add('"${extras[i]}" ↔ "${extras[j]}"');
       }

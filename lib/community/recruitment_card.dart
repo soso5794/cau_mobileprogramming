@@ -1,3 +1,4 @@
+import 'package:exercise_assist/l10n/app_localizations.dart';
 import 'package:provider/provider.dart';
 import '../models/app_state.dart';
 import '../group_merge/merge_screen.dart';
@@ -31,7 +32,12 @@ class RecruitmentCard extends StatelessWidget {
             // ── 사진 + 사진 위 글씨 ──
             Stack(
               children: [
-                Positioned.fill(child: SportPhoto(sport: post.sport, variant: SportPhotoVariant.recruitment)),
+                Positioned.fill(
+                  child: SportPhoto(
+                    sport: post.sport,
+                    variant: SportPhotoVariant.recruitment,
+                  ),
+                ),
                 const Positioned.fill(child: PhotoShade(strength: 0.78)),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
@@ -58,7 +64,9 @@ class RecruitmentCard extends StatelessWidget {
                         ),
                         const SizedBox(height: 18),
                         Text(
-                          post.title,
+                          post.isDemo || post.id.startsWith('sample-member-')
+                              ? context.tr(post.title)
+                              : post.title,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
@@ -78,7 +86,7 @@ class RecruitmentCard extends StatelessWidget {
                             ),
                             const SizedBox(width: 3),
                             Expanded(
-                              child: Text(
+                              child: AppText(
                                 post.place,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
@@ -112,7 +120,7 @@ class RecruitmentCard extends StatelessWidget {
                       ),
                       const SizedBox(width: 6),
                       Expanded(
-                        child: Text(
+                        child: AppText(
                           post.time,
                           style: const TextStyle(
                             fontSize: 14,
@@ -141,7 +149,7 @@ class RecruitmentCard extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 8),
-                      Text(
+                      AppText(
                         open ? '참가하기' : '자세히',
                         style: TextStyle(
                           color: scheme.primary,
@@ -190,7 +198,7 @@ class _GlassTag extends StatelessWidget {
           ],
           // 좁은 화면·큰 글씨에서는 태그 안에서 줄바꿈 (옆으로 넘치지 않게)
           Flexible(
-            child: Text(
+            child: AppText(
               text,
               style: const TextStyle(
                 color: Colors.white,
@@ -236,7 +244,7 @@ class _PlainTag extends StatelessWidget {
               const SizedBox(width: 4),
             ],
             Flexible(
-              child: Text(
+              child: AppText(
                 text,
                 style: TextStyle(
                   fontSize: 12,
@@ -262,22 +270,22 @@ class RecruitmentDetailScreen extends StatelessWidget {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('모집글을 삭제하시겠어요?'),
-        content: const Text(
+        title: const AppText('모집글을 삭제하시겠어요?'),
+        content: const AppText(
           '삭제한 글은 복구할 수 없으며 진행 중인 병합 요청은 종료됩니다.'
           '\n참가한 회원이 있다면 참가도 취소됩니다.',
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('취소'),
+            child: const AppText('취소'),
           ),
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, true),
             style: TextButton.styleFrom(
               foregroundColor: Theme.of(dialogContext).colorScheme.error,
             ),
-            child: const Text('삭제'),
+            child: const AppText('삭제'),
           ),
         ],
       ),
@@ -296,7 +304,9 @@ class RecruitmentDetailScreen extends StatelessWidget {
     }
     messenger.showSnackBar(
       SnackBar(
-        content: Text(ok ? '모집글을 삭제했어요.' : vm.error ?? '삭제하지 못했어요. 다시 시도해주세요.'),
+        content: AppText(
+          ok ? '모집글을 삭제했어요.' : vm.error ?? '삭제하지 못했어요. 다시 시도해주세요.',
+        ),
       ),
     );
     if (ok) router.go('/community/${AppRoutes.sportId(target.sport)}');
@@ -311,7 +321,7 @@ class RecruitmentDetailScreen extends StatelessWidget {
     if (post == null) {
       return const MemberPage(
         title: '모집글 상세',
-        child: Text('종료되거나 삭제된 모집글입니다. 커뮤니티에서 최신 모집글을 확인해주세요.'),
+        child: AppText('종료되거나 삭제된 모집글입니다. 커뮤니티에서 최신 모집글을 확인해주세요.'),
       );
     }
     final shared = vm.sharedMode;
@@ -326,7 +336,7 @@ class RecruitmentDetailScreen extends StatelessWidget {
             post.recruitmentInput != null)
           IconButton(
             key: const Key('delete-own-recruitment'),
-            tooltip: '모집글 삭제',
+            tooltip: context.tr('모집글 삭제'),
             onPressed: vm.busy ? null : () => _delete(context, post),
             icon: const Icon(Icons.delete_outline),
           ),
@@ -359,37 +369,44 @@ class RecruitmentDetailScreen extends StatelessWidget {
               !post.isDemo &&
               post.recruitmentInput != null) ...[
             const SizedBox(height: 12),
-            const Text('내 운동 캘린더에 자동으로 등록됩니다. 참가 취소·모집 삭제 시 연결된 일정도 제거됩니다.'),
+            const AppText('내 운동 캘린더에 자동으로 등록됩니다. 참가 취소·모집 삭제 시 연결된 일정도 제거됩니다.'),
             TextButton.icon(
               onPressed: () => context.go(AppRoutes.me),
               icon: const Icon(Icons.calendar_month),
-              label: const Text('내 캘린더 보기'),
+              label: const AppText('내 캘린더 보기'),
             ),
           ],
           const SizedBox(height: 22),
           const _DetailHeading('소개'),
           const SizedBox(height: 8),
-          Text(post.description, style: const TextStyle(height: 1.7)),
+          Text(
+            post.isDemo || post.id.startsWith('sample-member-')
+                ? context.tr(post.description)
+                : post.description,
+            style: const TextStyle(height: 1.7),
+          ),
           const SizedBox(height: 22),
           const _DetailHeading('준비물'),
           const SizedBox(height: 8),
-          Text(post.equipment),
+          AppText(post.equipment),
           if (post.recruitmentInput != null) ...[
             const SizedBox(height: 12),
             if (post.recruitmentInput!.location != null) ...[
               if (post.recruitmentInput!.location!.address.isNotEmpty)
-                Text('주소: ${post.recruitmentInput!.location!.address}'),
-              Text(
+                AppText('주소: ${post.recruitmentInput!.location!.address}'),
+              AppText(
                 '지도 위치 지정됨 (${post.recruitmentInput!.location!.latitude.toStringAsFixed(5)}, ${post.recruitmentInput!.location!.longitude.toStringAsFixed(5)})',
               ),
             ],
-            Text('병합 허용: ${post.recruitmentInput!.allowMerge ? '예' : '아니오'}'),
+            AppText(
+              '병합 허용: ${post.recruitmentInput!.allowMerge ? '예' : '아니오'}',
+            ),
             if (post.extraConditions.isNotEmpty)
-              Text('추가 조건: ${post.extraConditions.join(' · ')}'),
+              AppText('추가 조건: ${post.extraConditions.join(' · ')}'),
           ],
           const SizedBox(height: 24),
           _DetailNotice(
-            child: Text(
+            child: AppText(
               post.isDemo
                   ? '화면 확인용 모집글입니다. 일정·장소는 실제 모임이나 예약을 의미하지 않으며, 참가 신청은 아직 지원하지 않아요.'
                   : post.isMemberPost
@@ -407,7 +424,7 @@ class RecruitmentDetailScreen extends StatelessWidget {
           TextButton(
             onPressed: () =>
                 context.go('/community/${AppRoutes.sportId(post.sport)}'),
-            child: Text('${post.sport} 커뮤니티 보기'),
+            child: AppText('${post.sport} 커뮤니티 보기'),
           ),
         ],
       ),
@@ -428,7 +445,13 @@ class _DetailPhotoHeader extends StatelessWidget {
       borderRadius: BorderRadius.circular(20),
       child: Stack(
         children: [
-          Positioned.fill(child: SportPhoto(sport: post.sport, iconSize: 64, variant: SportPhotoVariant.recruitment)),
+          Positioned.fill(
+            child: SportPhoto(
+              sport: post.sport,
+              iconSize: 64,
+              variant: SportPhotoVariant.recruitment,
+            ),
+          ),
           const Positioned.fill(child: PhotoShade(strength: 0.82)),
           ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 200),
@@ -450,7 +473,9 @@ class _DetailPhotoHeader extends StatelessWidget {
                       _GlassTag(
                         text: open ? '모집중' : '마감',
                         color: open
-                            ? Theme.of(context).colorScheme.primary.withValues(alpha: 0.9)
+                            ? Theme.of(
+                                context,
+                              ).colorScheme.primary.withValues(alpha: 0.9)
                             : Colors.black45,
                       ),
                     ],
@@ -459,7 +484,9 @@ class _DetailPhotoHeader extends StatelessWidget {
                   _GlassTag(text: status),
                   const SizedBox(height: 10),
                   Text(
-                    post.title,
+                    post.isDemo || post.id.startsWith('sample-member-')
+                        ? context.tr(post.title)
+                        : post.title,
                     style: const TextStyle(
                       color: Colors.white,
                       fontSize: 24,
@@ -474,7 +501,7 @@ class _DetailPhotoHeader extends StatelessWidget {
                       const Icon(Icons.place, size: 15, color: Colors.white70),
                       const SizedBox(width: 4),
                       Expanded(
-                        child: Text(
+                        child: AppText(
                           post.place,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -526,7 +553,7 @@ class _DetailInfoCard extends StatelessWidget {
                     const SizedBox(width: 10),
                     SizedBox(
                       width: 64,
-                      child: Text(
+                      child: AppText(
                         label,
                         style: TextStyle(
                           color: scheme.onSurfaceVariant,
@@ -535,7 +562,7 @@ class _DetailInfoCard extends StatelessWidget {
                       ),
                     ),
                     Expanded(
-                      child: Text(
+                      child: AppText(
                         value,
                         style: TextStyle(
                           color: scheme.onSurface,
@@ -573,11 +600,13 @@ class _DetailHeading extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 8),
-        Text(
-          text,
-          style: Theme.of(
-            context,
-          ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+        Expanded(
+          child: AppText(
+            text,
+            style: Theme.of(
+              context,
+            ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+          ),
         ),
       ],
     );

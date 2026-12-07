@@ -1,3 +1,4 @@
+import 'package:exercise_assist/l10n/app_localizations.dart';
 import '../league/league_screens.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter/material.dart';
@@ -97,16 +98,16 @@ class _WorkoutCalendarState extends State<WorkoutCalendar>
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: const Text('일정을 삭제할까요?'),
-        content: Text(e.title),
+        title: const AppText('일정을 삭제할까요?'),
+        content: AppText(e.title),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(c, false),
-            child: const Text('취소'),
+            child: const AppText('취소'),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(c, true),
-            child: const Text('삭제'),
+            child: const AppText('삭제'),
           ),
         ],
       ),
@@ -160,7 +161,7 @@ class _WorkoutCalendarState extends State<WorkoutCalendar>
           children: [
             Icon(icon, color: scheme.primary, size: 20),
             const SizedBox(height: 6),
-            Text(
+            AppText(
               value,
               style: Theme.of(context).textTheme.titleLarge?.copyWith(
                 fontSize: 21,
@@ -168,7 +169,7 @@ class _WorkoutCalendarState extends State<WorkoutCalendar>
               ),
             ),
             const SizedBox(height: 1),
-            Text(
+            AppText(
               label,
               textAlign: TextAlign.center,
               style: TextStyle(
@@ -186,7 +187,7 @@ class _WorkoutCalendarState extends State<WorkoutCalendar>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
+          AppText(
             '내 운동 캘린더',
             style: Theme.of(context).textTheme.titleLarge?.copyWith(
               color: scheme.onSurface,
@@ -195,7 +196,7 @@ class _WorkoutCalendarState extends State<WorkoutCalendar>
             ),
           ),
           const SizedBox(height: 4),
-          Text(
+          AppText(
             '${month.year}년 ${month.month}월  ·  $monthRemaining개 남음  ·  $monthCompleted개 완료',
             style: TextStyle(
               color: scheme.onSurfaceVariant,
@@ -206,11 +207,19 @@ class _WorkoutCalendarState extends State<WorkoutCalendar>
           const SizedBox(height: 12),
           Row(
             children: [
-              monthStat(Icons.event_available_rounded, '$monthRemaining', '이번 달 남은 일정'),
+              monthStat(
+                Icons.event_available_rounded,
+                '$monthRemaining',
+                '이번 달 남은 일정',
+              ),
               const SizedBox(width: 8),
               monthStat(Icons.check_circle_rounded, '$monthCompleted', '운동 완료'),
               const SizedBox(width: 8),
-              monthStat(Icons.sports_rounded, '${monthEvents.map((e) => e.sport).toSet().length}', '활동 종목'),
+              monthStat(
+                Icons.sports_rounded,
+                '${monthEvents.map((e) => e.sport).toSet().length}',
+                '활동 종목',
+              ),
             ],
           ),
           const SizedBox(height: 12),
@@ -221,12 +230,12 @@ class _WorkoutCalendarState extends State<WorkoutCalendar>
               OutlinedButton.icon(
                 onPressed: () => openLeague(context, kind: 'meetings'),
                 icon: const Icon(Icons.handshake_outlined, size: 17),
-                label: const Text('운동 약속'),
+                label: const AppText('운동 약속'),
               ),
               OutlinedButton.icon(
                 onPressed: () => openLeague(context, kind: 'activity'),
                 icon: const Icon(Icons.history_rounded, size: 17),
-                label: const Text('내 운동 이력'),
+                label: const AppText('내 운동 이력'),
               ),
             ],
           ),
@@ -240,22 +249,24 @@ class _WorkoutCalendarState extends State<WorkoutCalendar>
               children: [
                 IconButton(
                   key: const Key('calendar-prev'),
-                  tooltip: '이전 달',
+                  tooltip: context.tr('이전 달'),
                   onPressed: month.isAfter(DateTime(2000))
                       ? () => shift(-1)
                       : null,
                   icon: const Icon(Icons.chevron_left),
                 ),
                 Expanded(
-                  child: Text(
+                  child: AppText(
                     '${month.year}년 ${month.month}월',
                     textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
                 IconButton(
                   key: const Key('calendar-next'),
-                  tooltip: '다음 달',
+                  tooltip: context.tr('다음 달'),
                   onPressed: month.isBefore(DateTime(2100, 12))
                       ? () => shift(1)
                       : null,
@@ -267,7 +278,7 @@ class _WorkoutCalendarState extends State<WorkoutCalendar>
           if (weather.place != null)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 8),
-              child: Text(
+              child: AppText(
                 '${weather.place!.name} · 날짜 칸은 18시 날씨 (KST)',
                 style: Theme.of(context).textTheme.bodySmall,
               ),
@@ -277,7 +288,9 @@ class _WorkoutCalendarState extends State<WorkoutCalendar>
             builder: (context, constraints) {
               final gridWidth = constraints.maxWidth;
               final cellWidth = (gridWidth - 6 * 2) / 7;
-              final cellHeight = (cellWidth * 0.78).clamp(32.0, 44.0).toDouble();
+              final cellHeight = (cellWidth * 0.78)
+                  .clamp(32.0, 44.0)
+                  .toDouble();
               return Center(
                 child: SizedBox(
                   key: const Key('calendar-compact-grid'),
@@ -292,14 +305,14 @@ class _WorkoutCalendarState extends State<WorkoutCalendar>
                             for (var i = 0; i < 7; i++)
                               Expanded(
                                 child: Center(
-                                  child: Text(
+                                  child: AppText(
                                     ['일', '월', '화', '수', '목', '금', '토'][i],
                                     style: TextStyle(
                                       color: i == 0
                                           ? scheme.tertiary
                                           : i == 6
-                                              ? scheme.primary
-                                              : scheme.onSurfaceVariant,
+                                          ? scheme.primary
+                                          : scheme.onSurfaceVariant,
                                       fontWeight: FontWeight.w600,
                                       fontSize: 12,
                                     ),
@@ -322,23 +335,32 @@ class _WorkoutCalendarState extends State<WorkoutCalendar>
                         ),
                         itemBuilder: (c, i) {
                           final day = i - offset + 1;
-                          if (day < 1 || day > count) return const SizedBox.shrink();
+                          if (day < 1 || day > count)
+                            return const SizedBox.shrink();
                           final date = DateTime(month.year, month.month, day);
                           final active = date == selected;
-                          final hasEvents = allEvents.any((e) => e.occursOn(date));
-                          final today = DateUtils.isSameDay(date, weather.today);
+                          final hasEvents = allEvents.any(
+                            (e) => e.occursOn(date),
+                          );
+                          final today = DateUtils.isSameDay(
+                            date,
+                            weather.today,
+                          );
                           final sample = weather.sample(
                             date,
                             atHour: CalendarWeatherController.calendarHour,
                           );
                           return Semantics(
-                            label:
-                                '${month.month}월 $day일${hasEvents ? ', 일정 있음' : ''}${sample == null ? '' : ', 18시 ${weather.isPast(date) ? '과거 날씨' : '예보'} ${weatherCondition(sample.code).label}, ${sample.temperature.toStringAsFixed(1)}도'}',
+                            label: context.tr(
+                              '${month.month}월 $day일${hasEvents ? ', 일정 있음' : ''}${sample == null ? '' : ', 18시 ${weather.isPast(date) ? '과거 날씨' : '예보'} ${weatherCondition(sample.code).label}, ${sample.temperature.toStringAsFixed(1)}도'}',
+                            ),
                             selected: active,
                             button: true,
                             child: InkWell(
                               key: ValueKey('calendar-day-$day'),
-                              customBorder: const CircleBorder(eccentricity: 1.0),
+                              customBorder: const CircleBorder(
+                                eccentricity: 1.0,
+                              ),
                               onTap: () {
                                 setState(() => selected = date);
                                 weather.refreshIfStale();
@@ -351,14 +373,16 @@ class _WorkoutCalendarState extends State<WorkoutCalendar>
                                     color: today
                                         ? AppTheme.selectionLime
                                         : active
-                                            ? scheme.primary
-                                            : scheme.surfaceContainerLow,
+                                        ? scheme.primary
+                                        : scheme.surfaceContainerLow,
                                     shape: CircleBorder(
                                       eccentricity: 1.0,
                                       side: BorderSide(
                                         color: today || active
                                             ? scheme.primary
-                                            : scheme.outlineVariant.withAlpha(75),
+                                            : scheme.outlineVariant.withAlpha(
+                                                75,
+                                              ),
                                         width: today ? 1.5 : 0.7,
                                       ),
                                     ),
@@ -367,16 +391,19 @@ class _WorkoutCalendarState extends State<WorkoutCalendar>
                                     fit: BoxFit.scaleDown,
                                     child: Column(
                                       mainAxisSize: MainAxisSize.min,
-                                      mainAxisAlignment: MainAxisAlignment.center,
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
                                       children: [
                                         Row(
                                           mainAxisSize: MainAxisSize.min,
                                           children: [
-                                            Text(
+                                            AppText(
                                               '$day',
                                               maxLines: 1,
                                               style: TextStyle(
-                                                color: active && !today ? scheme.onPrimary : scheme.onSurface,
+                                                color: active && !today
+                                                    ? scheme.onPrimary
+                                                    : scheme.onSurface,
                                                 fontWeight: active || today
                                                     ? FontWeight.w600
                                                     : FontWeight.w500,
@@ -388,7 +415,9 @@ class _WorkoutCalendarState extends State<WorkoutCalendar>
                                               Icon(
                                                 Icons.circle,
                                                 size: 4,
-                                                color: active && !today ? scheme.onPrimary : scheme.primary,
+                                                color: active && !today
+                                                    ? scheme.onPrimary
+                                                    : scheme.primary,
                                               ),
                                             ],
                                           ],
@@ -398,8 +427,12 @@ class _WorkoutCalendarState extends State<WorkoutCalendar>
                                             mainAxisSize: MainAxisSize.min,
                                             children: [
                                               Icon(
-                                                weatherCondition(sample.code).icon,
-                                                key: ValueKey('calendar-weather-icon-$day'),
+                                                weatherCondition(
+                                                  sample.code,
+                                                ).icon,
+                                                key: ValueKey(
+                                                  'calendar-weather-icon-$day',
+                                                ),
                                                 size: 12,
                                                 color: active && !today
                                                     ? scheme.onPrimary
@@ -407,8 +440,12 @@ class _WorkoutCalendarState extends State<WorkoutCalendar>
                                               ),
                                               const SizedBox(width: 2),
                                               Text(
-                                                '${sample.temperature.round()}°',
-                                                key: ValueKey('calendar-weather-temp-$day'),
+                                                context.tr(
+                                                  '${sample.temperature.round()}°',
+                                                ),
+                                                key: ValueKey(
+                                                  'calendar-weather-temp-$day',
+                                                ),
                                                 maxLines: 1,
                                                 style: TextStyle(
                                                   fontSize: 11,
@@ -446,7 +483,12 @@ class _WorkoutCalendarState extends State<WorkoutCalendar>
                   children: [
                     Icon(Icons.circle, size: 7, color: scheme.primary),
                     const SizedBox(width: 6),
-                    Text('운동 일정', style: Theme.of(context).textTheme.bodySmall),
+                    Flexible(
+                      child: AppText(
+                        '운동 일정',
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ),
                   ],
                 ),
                 Row(
@@ -464,10 +506,15 @@ class _WorkoutCalendarState extends State<WorkoutCalendar>
                       ),
                     ),
                     const SizedBox(width: 6),
-                    Text('오늘', style: Theme.of(context).textTheme.bodySmall),
+                    Flexible(
+                      child: AppText(
+                        '오늘',
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ),
                   ],
                 ),
-                Text(
+                AppText(
                   '날씨는 예보 자료가 있는 날짜에 표시돼요.',
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
@@ -478,12 +525,12 @@ class _WorkoutCalendarState extends State<WorkoutCalendar>
             alignment: WrapAlignment.spaceBetween,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Text(
+              AppText(
                 '${selected.month}월 ${selected.day}일 · '
                 '${['월', '화', '수', '목', '금', '토', '일'][selected.weekday - 1]}요일',
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w600,
-                ),
+                style: Theme.of(
+                  context,
+                ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
               ),
               TextButton.icon(
                 onPressed: () => setState(() {
@@ -492,7 +539,7 @@ class _WorkoutCalendarState extends State<WorkoutCalendar>
                   month = DateTime(n.year, n.month);
                 }),
                 icon: const Icon(Icons.today_rounded, size: 16),
-                label: const Text('오늘로 이동'),
+                label: const AppText('오늘로 이동'),
               ),
             ],
           ),
@@ -506,22 +553,34 @@ class _WorkoutCalendarState extends State<WorkoutCalendar>
                   decoration: BoxDecoration(
                     color: scheme.surfaceContainerLow,
                     borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: scheme.outlineVariant.withAlpha(150)),
+                    border: Border.all(
+                      color: scheme.outlineVariant.withAlpha(150),
+                    ),
                   ),
                   child: Row(
                     children: [
                       ClipRRect(
                         borderRadius: BorderRadius.circular(12),
-                        child: SizedBox(width: 62, height: 62, child: SportPhoto(sport: heroSport)),
+                        child: SizedBox(
+                          width: 62,
+                          height: 62,
+                          child: SportPhoto(sport: heroSport),
+                        ),
                       ),
                       const SizedBox(width: 12),
                       const Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('아직 등록된 일정이 없어요', style: TextStyle(fontWeight: FontWeight.w600)),
+                            AppText(
+                              '아직 등록된 일정이 없어요',
+                              style: TextStyle(fontWeight: FontWeight.w600),
+                            ),
                             SizedBox(height: 3),
-                            Text('운동 계획을 추가하고 꾸준한 기록을 만들어보세요.', style: TextStyle(fontSize: 12)),
+                            AppText(
+                              '운동 계획을 추가하고 꾸준한 기록을 만들어보세요.',
+                              style: TextStyle(fontSize: 12),
+                            ),
                           ],
                         ),
                       ),
@@ -557,19 +616,32 @@ class _WorkoutCalendarState extends State<WorkoutCalendar>
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text(
+                                  AppText(
                                     e.title,
-                                    style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w600,
+                                      fontSize: 15,
+                                    ),
                                   ),
                                   const SizedBox(height: 3),
-                                  Text(
+                                  AppText(
                                     '${clock(e.start)} · ${e.minutes}분 · ${e.sport}${e.place.isEmpty ? '' : ' · ${e.place}'}',
-                                    style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12),
+                                    style: TextStyle(
+                                      color: scheme.onSurfaceVariant,
+                                      fontSize: 12,
+                                    ),
                                   ),
                                   if (e.isRecruitment)
                                     Padding(
                                       padding: const EdgeInsets.only(top: 3),
-                                      child: Text('모집 연동 일정', style: TextStyle(color: scheme.primary, fontSize: 11, fontWeight: FontWeight.w600)),
+                                      child: AppText(
+                                        '모집 연동 일정',
+                                        style: TextStyle(
+                                          color: scheme.primary,
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
                                     ),
                                 ],
                               ),
@@ -579,7 +651,7 @@ class _WorkoutCalendarState extends State<WorkoutCalendar>
                         if (e.notes.isNotEmpty)
                           Padding(
                             padding: const EdgeInsets.only(top: 8),
-                            child: Text(
+                            child: AppText(
                               e.id.startsWith('weather-plan-') &&
                                       e.notes.startsWith('실제 7일 예보 · ')
                                   ? e.notes.replaceFirst(
@@ -592,7 +664,7 @@ class _WorkoutCalendarState extends State<WorkoutCalendar>
                         if (allEvents.any(e.overlaps))
                           Padding(
                             padding: const EdgeInsets.only(top: 6),
-                            child: Text(
+                            child: AppText(
                               '같은 시간에 겹치는 일정이 있어요. 참가할 모임을 확인해주세요.',
                               style: TextStyle(color: scheme.error),
                             ),
@@ -603,7 +675,7 @@ class _WorkoutCalendarState extends State<WorkoutCalendar>
                         ))
                           Padding(
                             padding: const EdgeInsets.only(top: 5),
-                            child: Text(
+                            child: AppText(
                               '${e.start.month}/${e.start.day} ${clock(e.start)} ~ ${e.end.month}/${e.end.day} ${clock(e.end)}',
                             ),
                           ),
@@ -611,7 +683,7 @@ class _WorkoutCalendarState extends State<WorkoutCalendar>
                           crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
                             FilterChip(
-                              label: Text(e.completed ? '운동 완료' : '예정'),
+                              label: AppText(e.completed ? '운동 완료' : '예정'),
                               selected: e.completed,
                               onSelected:
                                   vm.busy ||
@@ -633,25 +705,25 @@ class _WorkoutCalendarState extends State<WorkoutCalendar>
                                   '/community/posts/${Uri.encodeComponent(e.recruitmentId!)}',
                                 ),
                                 icon: const Icon(Icons.groups_outlined),
-                                label: const Text('모집 상세'),
+                                label: const AppText('모집 상세'),
                               ),
                             if (e.id.startsWith('running-'))
                               TextButton(
                                 onPressed: () => context.push(
                                   '/me/running-records/${Uri.encodeComponent(e.id.substring(8))}',
                                 ),
-                                child: const Text('러닝 상세'),
+                                child: const AppText('러닝 상세'),
                               ),
                             if (e.id.startsWith('league-'))
                               TextButton(
                                 onPressed: () => openLinkedEvent(context, e.id),
-                                child: const Text('연결 상세'),
+                                child: const AppText('연결 상세'),
                               ),
                             if (!e.isRecruitment &&
                                 !e.id.startsWith('league-') &&
                                 !e.id.startsWith('running-'))
                               IconButton(
-                                tooltip: '일정 수정',
+                                tooltip: context.tr('일정 수정'),
                                 onPressed: vm.busy ? null : () => edit(e),
                                 icon: const Icon(Icons.edit_outlined),
                               ),
@@ -659,7 +731,7 @@ class _WorkoutCalendarState extends State<WorkoutCalendar>
                                 !e.id.startsWith('league-') &&
                                 !e.id.startsWith('running-'))
                               IconButton(
-                                tooltip: '일정 삭제',
+                                tooltip: context.tr('일정 삭제'),
                                 onPressed: vm.busy ? null : () => remove(e),
                                 icon: const Icon(Icons.delete_outline),
                               ),
@@ -674,14 +746,14 @@ class _WorkoutCalendarState extends State<WorkoutCalendar>
                 key: const Key('calendar-add'),
                 onPressed: vm.busy ? null : () => edit(),
                 icon: const Icon(Icons.add_rounded),
-                label: const Text('운동 일정 추가'),
+                label: const AppText('운동 일정 추가'),
               ),
               const SizedBox(height: 8),
               OutlinedButton.icon(
                 onPressed: () => context.push(AppRoutes.planPage),
                 icon: const Icon(Icons.auto_awesome_outlined, size: 18),
                 key: const Key('calendar-ai-weekly-plan'),
-                label: const Text('AI 주간 운동 계획 만들기'),
+                label: const AppText('AI 주간 운동 계획 만들기'),
               ),
             ],
           ),
@@ -725,15 +797,12 @@ class _CalendarScheduleDisclosure extends StatelessWidget {
         childrenPadding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
         leading: const Icon(Icons.event_note_outlined, size: 28),
         title: Text(
-          '운동 일정 · $eventCount개',
+          context.tr('운동 일정 · $eventCount개'),
           key: const Key('calendar-schedule-toggle-label'),
           style: Theme.of(context).textTheme.titleMedium,
         ),
         expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const Divider(),
-          ...children,
-        ],
+        children: [const Divider(), ...children],
       ),
     );
   }

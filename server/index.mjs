@@ -158,6 +158,11 @@ export function createAiServer({
         send(200, result); return;
       }
       const isRecruitment = req.url === recruitmentPath;
+      const language = data?.language ?? 'ko';
+      if (!['ko', 'en'].includes(language)) throw new ApiError(400, 'INVALID_LANGUAGE');
+      const localizedInstructions = text => language === 'en'
+        ? text.replaceAll('한국어', '영어') + '\nWrite the final response entirely in English. Keep all facts, identifiers and JSON field names unchanged.'
+        : text;
       const purpose = data?.purpose ?? 'general';
       if (!['general', 'mate-match'].includes(purpose)) throw new ApiError(400, 'INVALID_PURPOSE');
       const isMateMatch = req.url === '/api/chat' && purpose === 'mate-match';
@@ -176,10 +181,10 @@ export function createAiServer({
       const requestModel = mergeRoute ? mergeModel : isRecruitment ? recruitmentModel : model;
       requestModelForLog = requestModel;
       const messagesForRequest = mergeRoute
-        ? [{role:'system',content:mergeInstructions},{role:'user',content:JSON.stringify(payload)}]
+        ? [{role:'system',content:localizedInstructions(mergeInstructions)},{role:'user',content:JSON.stringify(payload)}]
         : isRecruitment
-          ? [{role:'system',content:recruitmentInstructions},{role:'user',content:JSON.stringify(payload)}]
-          : [{role:'system',content:isMateMatch ? mateMatchInstructions : instructions}, ...payload];
+          ? [{role:'system',content:localizedInstructions(recruitmentInstructions)},{role:'user',content:JSON.stringify(payload)}]
+          : [{role:'system',content:localizedInstructions(isMateMatch ? mateMatchInstructions : instructions)}, ...payload];
       const responseSchema = mergeRoute
         ? {name:'merge_review', schema:mergeSchema}
         : isRecruitment

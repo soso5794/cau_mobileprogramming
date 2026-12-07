@@ -1,3 +1,4 @@
+import 'package:exercise_assist/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 
 import '../shared/network_status.dart';
@@ -78,7 +79,7 @@ class _Bar extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(
+                      AppText(
                         offline ? "You're offline" : 'Back online.',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -89,7 +90,7 @@ class _Bar extends StatelessWidget {
                         ),
                       ),
                       if (offline)
-                        const Text(
+                        const AppText(
                           'Saved data still works. AI, weather and maps need internet.',
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
@@ -108,7 +109,7 @@ class _Bar extends StatelessWidget {
                   // label for screen readers.
                   Semantics(
                     button: true,
-                    label: 'Check connection again',
+                    label: context.tr('Check connection again'),
                     excludeSemantics: true,
                     child: IconButton(
                       key: const Key('offline-banner-retry'),

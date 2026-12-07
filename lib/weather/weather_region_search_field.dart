@@ -1,3 +1,4 @@
+import 'package:exercise_assist/l10n/app_localizations.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -86,12 +87,12 @@ class _WeatherRegionSearchFieldState extends State<WeatherRegionSearchField> {
           maxLength: 80,
           textInputAction: TextInputAction.search,
           decoration: InputDecoration(
-            labelText: '지역 검색 (시·군·구·읍·면·동)',
-            hintText: '서울특별시 동작구 흑석동',
-            counterText: '',
+            labelText: context.tr('지역 검색 (시·군·구·읍·면·동)'),
+            hintText: context.tr('서울특별시 동작구 흑석동'),
+            counterText: context.trOrNull(''),
             suffixIcon: IconButton.filledTonal(
               key: const Key('weather-region-search'),
-              tooltip: '지역 검색',
+              tooltip: context.tr('지역 검색'),
               onPressed: _searching ? null : _search,
               icon: const Icon(Icons.search),
             ),
@@ -112,12 +113,12 @@ class _WeatherRegionSearchFieldState extends State<WeatherRegionSearchField> {
         ),
         if (_searching) const LinearProgressIndicator(),
         if (_searchError != null)
-          Text(
+          AppText(
             _searchError!,
             style: TextStyle(color: Theme.of(context).colorScheme.error),
           ),
         if (_matches != null) ...[
-          Text(
+          AppText(
             _matches!.isEmpty
                 ? '검색 결과가 없어요. 시·구·동 이름을 확인해주세요.'
                 : '지역을 선택해주세요. 최대 20개까지 표시해요.',
@@ -127,11 +128,11 @@ class _WeatherRegionSearchFieldState extends State<WeatherRegionSearchField> {
               key: ValueKey('weather-region-${place.name}'),
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.location_on_outlined),
-              title: Text(place.name),
+              title: AppText(place.name),
               onTap: () => _select(place),
             ),
           if (_matches!.length == 20)
-            const Text('원하는 지역이 없다면 구·동 이름을 더 입력해주세요.'),
+            const AppText('원하는 지역이 없다면 구·동 이름을 더 입력해주세요.'),
         ],
       ],
     ),

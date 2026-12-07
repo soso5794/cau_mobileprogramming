@@ -1,3 +1,4 @@
+import 'package:exercise_assist/l10n/app_localizations.dart';
 import '../shared/app_mode.dart';
 import '../shared/local_services.dart';
 import 'package:flutter/material.dart';
@@ -33,9 +34,9 @@ class _OperatorLoginScreenState extends State<OperatorLoginScreen> {
           const Icon(Icons.admin_panel_settings_outlined, size: 56),
           const SizedBox(height: 20),
           const MemberHeading('운영자 전용', '회원정보·일정·랭킹·모집글을 관리합니다.'),
-          const Text('계정: $operatorEmail'),
+          const AppText('계정: $operatorEmail'),
           const SizedBox(height: 12),
-          const Text(
+          const AppText(
             'DEMO 계정과 별개입니다. 운영자 비밀번호로 로그인하며 연결된 서버의 운영 권한으로 회원과 운영 데이터를 관리합니다.',
           ),
           const SizedBox(height: 24),
@@ -45,7 +46,7 @@ class _OperatorLoginScreenState extends State<OperatorLoginScreen> {
             obscureText: true,
             autocorrect: false,
             enableSuggestions: false,
-            decoration: memberInput('운영자 비밀번호'),
+            decoration: memberInput(context, '운영자 비밀번호'),
             enabled: !vm.busy,
           ),
           const SizedBox(height: 20),
@@ -57,11 +58,11 @@ class _OperatorLoginScreenState extends State<OperatorLoginScreen> {
                     if (_password.text.isEmpty) return;
                     await vm.loginOperator(_password.text);
                   },
-            child: Text(vm.busy ? '인증 중…' : '운영자 로그인'),
+            child: AppText(vm.busy ? '인증 중…' : '운영자 로그인'),
           ),
           MemberError(vm),
           const SizedBox(height: 12),
-          const Text(
+          const AppText(
             useServer
                 ? '로그인 정보는 프로젝트의 server/.operator-login.txt에서 확인할 수 있습니다. 운영자 로그인은 앱 재시작 시 다시 필요합니다.'
                 // 로컬 시연 모드: 서버가 없으므로 시연용 비밀번호를 안내한다. (--dart-define=OPERATOR_PASSWORD로 변경 가능)

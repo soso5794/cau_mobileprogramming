@@ -1,3 +1,4 @@
+import 'package:exercise_assist/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import '../models/sport_icons.dart';
 import 'ranking_data.dart';
@@ -49,7 +50,7 @@ class RankBadge extends StatelessWidget {
         fit: BoxFit.scaleDown,
         child: Padding(
           padding: const EdgeInsets.all(4),
-          child: Text(
+          child: AppText(
             '$rank',
             style: TextStyle(
               fontWeight: FontWeight.w600,
@@ -122,7 +123,7 @@ class PersonalRankingSummary extends StatelessWidget {
               runSpacing: 4,
               children: [
                 Text(
-                  sport == RankingSport.running ? '내 순위' : '내 팀 순위',
+                  context.tr(sport == RankingSport.running ? '내 순위' : '내 팀 순위'),
                   key: const Key('ranking-mine-title'),
                   style: const TextStyle(
                     fontSize: 11,
@@ -130,12 +131,12 @@ class PersonalRankingSummary extends StatelessWidget {
                   ),
                 ),
                 if (source != null)
-                  Text(source, style: const TextStyle(fontSize: 11)),
+                  AppText(source, style: const TextStyle(fontSize: 11)),
               ],
             ),
             const SizedBox(height: 4),
             if (entries.isEmpty)
-              Text(
+              AppText(
                 sport == RankingSport.running
                     ? '이 거리에서 내 계정에 연결된 완주 기록이 없어요.'
                     : '내 계정에 연결된 팀 성적이 없어요.',
@@ -148,9 +149,10 @@ class PersonalRankingSummary extends StatelessWidget {
             for (var i = 0; i < pending.length; i++) ...[
               if (mine.isNotEmpty || i > 0) const SizedBox(height: 6),
               Tooltip(
-                message:
-                    '${pending[i].name} · ${pending[i].detailLabel} · ${pending[i].isDemo ? '예시' : '기기 기록'}',
-                child: Text(
+                message: context.tr(
+                  '${pending[i].name} · ${pending[i].detailLabel} · ${pending[i].isDemo ? '예시' : '기기 기록'}',
+                ),
+                child: AppText(
                   '${pending[i].name} · 집계 대기\n${sport == RankingSport.basketball ? '최소 5경기부터 순위에 포함돼요.' : '첫 경기 성적이 등록되면 표시돼요.'}',
                   style: const TextStyle(fontSize: 13),
                 ),
@@ -183,17 +185,19 @@ class _PersonalRankingLine extends StatelessWidget {
     final score = TextSpan(
       style: nameStyle,
       children: [
-        TextSpan(text: entry.valueLabel),
+        TextSpan(text: context.tr(entry.valueLabel)),
         TextSpan(
-          text:
-              ' · $detail${showSource ? ' · ${entry.isDemo ? '예시' : '기기 기록'}' : ''}',
+          text: context.tr(
+            ' · $detail${showSource ? ' · ${entry.isDemo ? '예시' : '기기 기록'}' : ''}',
+          ),
           style: const TextStyle(fontSize: 12, fontWeight: FontWeight.normal),
         ),
       ],
     );
     return Tooltip(
-      message:
-          '$name · ${entry.valueLabel} · ${entry.detailLabel}$pace · ${entry.isDemo ? '예시' : '기기 기록'}',
+      message: context.tr(
+        '$name · ${entry.valueLabel} · ${entry.detailLabel}$pace · ${entry.isDemo ? '예시' : '기기 기록'}',
+      ),
       child: LayoutBuilder(
         builder: (context, constraints) {
           double textWidth(InlineSpan text) {
@@ -208,12 +212,12 @@ class _PersonalRankingLine extends StatelessWidget {
           }
 
           final label = Text(
-            name,
+            context.tr(name),
             key: Key('ranking-mine-${entry.id}'),
             style: nameStyle,
           );
           final value = Text.rich(score);
-          if (textWidth(TextSpan(text: name, style: nameStyle)) +
+          if (textWidth(TextSpan(text: context.tr(name), style: nameStyle)) +
                   textWidth(score) +
                   16 >
               constraints.maxWidth) {
@@ -248,14 +252,24 @@ class SportRankingRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
       margin: const EdgeInsets.only(bottom: 8),
       decoration: BoxDecoration(
-        color: medal == null ? (mine ? scheme.primaryContainer : scheme.surface) : null,
-        gradient: medal == null ? null : LinearGradient(
-          begin: Alignment.centerLeft, end: Alignment.centerRight,
-          colors: [Color.lerp(medal.$2, scheme.surface, 0.35)!, scheme.surface],
-        ),
+        color: medal == null
+            ? (mine ? scheme.primaryContainer : scheme.surface)
+            : null,
+        gradient: medal == null
+            ? null
+            : LinearGradient(
+                begin: Alignment.centerLeft,
+                end: Alignment.centerRight,
+                colors: [
+                  Color.lerp(medal.$2, scheme.surface, 0.35)!,
+                  scheme.surface,
+                ],
+              ),
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: mine ? scheme.primary : (medal?.$1.withValues(alpha: 0.55) ?? scheme.outlineVariant),
+          color: mine
+              ? scheme.primary
+              : (medal?.$1.withValues(alpha: 0.55) ?? scheme.outlineVariant),
           width: mine ? 1.6 : 1,
         ),
       ),
@@ -264,17 +278,23 @@ class SportRankingRow extends StatelessWidget {
           final content = Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
+              AppText(
                 '${row.rankLabel} · ${row.entry.name}',
                 style: const TextStyle(fontWeight: FontWeight.w600),
               ),
               const SizedBox(height: 4),
-              Text(
+              AppText(
                 '${row.entry.sport == RankingSport.running ? row.entry.averagePaceLabel : row.entry.detailLabel} · ${row.entry.isDemo ? '예시' : '기기 기록'}',
                 style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
               ),
-              if (mine) Text(row.entry.sport == RankingSport.running ? '내 기록' : '내 팀',
-                style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant)),
+              if (mine)
+                AppText(
+                  row.entry.sport == RankingSport.running ? '내 기록' : '내 팀',
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
             ],
           );
           final value = Wrap(
@@ -290,12 +310,15 @@ class SportRankingRow extends StatelessWidget {
                         key: Key('ranking-trophy-${row.entry.id}'),
                         color: medal.$1,
                         size: 22,
-                        semanticLabel: '${row.rank}위 트로피',
+                        semanticLabel: context.trOrNull('${row.rank}위 트로피'),
                       ),
               ),
-              Text(
+              AppText(
                 row.entry.valueLabel,
-                style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16),
+                style: const TextStyle(
+                  fontWeight: FontWeight.w600,
+                  fontSize: 16,
+                ),
               ),
             ],
           );
@@ -303,7 +326,17 @@ class SportRankingRow extends StatelessWidget {
               MediaQuery.textScalerOf(context).scale(14) > 21) {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              children: [Row(children: [RankBadge(rank: row.rank, size: 32), const SizedBox(width: 8), Expanded(child: content)]), const SizedBox(height: 6), value],
+              children: [
+                Row(
+                  children: [
+                    RankBadge(rank: row.rank, size: 32),
+                    const SizedBox(width: 8),
+                    Expanded(child: content),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                value,
+              ],
             );
           }
           return Row(

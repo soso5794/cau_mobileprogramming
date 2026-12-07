@@ -77,7 +77,7 @@ void main() {
       ));
       expect(detailPhotos.any((p) => p.variant == SportPhotoVariant.recruitment), isTrue);
       expect(find.text('농구화 · 물 · 개인 수건'), findsOneWidget);
-      await tester.pageBack();
+      await pageBack(tester);
       await tester.pumpAndSettle();
       expect(router.routeInformationProvider.value.uri.path, '/community');
     },
@@ -103,7 +103,7 @@ void main() {
       await tester.pumpAndSettle();
       await keyTap(tester, 'recruitment-basketball-3v3');
       expect(find.byType(RecruitmentDetailScreen), findsOneWidget);
-      await tester.pageBack();
+      await pageBack(tester);
       await tester.pumpAndSettle();
       expect(router.routeInformationProvider.value.uri.path, '/sports');
       expect(find.byType(HomeDashboardScreen), findsOneWidget);

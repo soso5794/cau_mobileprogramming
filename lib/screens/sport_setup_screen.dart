@@ -1,3 +1,4 @@
+import 'package:exercise_assist/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -78,7 +79,7 @@ class _SportSetupScreenState extends State<SportSetupScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
+            AppText(
               widget.isNew
                   ? '새로 추가하는 운동이에요. 아래 정보를 입력하고 저장하면 내 운동에 추가돼요.'
                   : '저장하기 전까지 기존 프로필은 바뀌지 않아요.',
@@ -92,7 +93,7 @@ class _SportSetupScreenState extends State<SportSetupScreen> {
               }),
             ),
             if (_error != null)
-              Text(
+              AppText(
                 _error!,
                 style: TextStyle(color: Theme.of(context).colorScheme.error),
               ),
@@ -100,7 +101,7 @@ class _SportSetupScreenState extends State<SportSetupScreen> {
             FilledButton(
               key: const Key('sport-save'),
               onPressed: vm.busy ? null : save,
-              child: Text(widget.isNew ? '운동 추가하고 저장' : '운동 프로필 저장'),
+              child: AppText(widget.isNew ? '운동 추가하고 저장' : '운동 프로필 저장'),
             ),
           ],
         ),

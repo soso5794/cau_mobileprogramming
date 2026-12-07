@@ -1,3 +1,4 @@
+import 'package:exercise_assist/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../ai/ai_gateway.dart';
@@ -52,7 +53,9 @@ class _AiChatScreenState extends State<AiChatScreen> {
     final text = retry ? _messages.last.text : _controller.text.trim();
     if (text.isEmpty) return;
     if (text.length > 2000) {
-      setState(() => _error = 'Please keep your question under 2,000 characters.');
+      setState(
+        () => _error = 'Please keep your question under 2,000 characters.',
+      );
       return;
     }
     final owner = context.read<AppState>().loginId;
@@ -104,136 +107,164 @@ class _AiChatScreenState extends State<AiChatScreen> {
   Widget build(BuildContext context) {
     final app = context.watch<AppState>();
     final localAi = app.usesLocalAi;
-    return Column(
-    children: [
-      // Remembered AI settings (model · tone · length · language). Tap to change.
-      ListenableBuilder(
-        listenable: app.aiSettings,
-        builder: (context, _) => _SettingsBanner(
-          summary: app.aiSettings.settings.summary,
-          onTap: () => Navigator.of(context).push(
-            MaterialPageRoute<void>(builder: (_) => const AiSettingsScreen()),
-          ),
-        ),
-      ),
-      Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        child: Row(
-          children: [
-            Expanded(
-              child: Text(
-                localAi
-                    ? 'Offline coach (rule-based answers). Real AI needs an APK built with an OpenRouter key.'
-                    : app.usesOpenRouter
-                    ? 'Free OpenRouter AI. Your question and recent chat are sent; your profile and calendar are not.${_lastModel == null ? '' : _lastModel == 'offline tip' ? '\nLast answer: offline tip (online AI unavailable)' : '\nLast answer by $_lastModel'}'
-                    : 'Your question and recent chat are sent to the AI server. Your profile and calendar are not.',
-                style: const TextStyle(fontSize: 12),
+    return LayoutBuilder(
+      builder: (context, constraints) => Column(
+        children: [
+          ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: constraints.maxHeight * 0.35,
+            ),
+            child: SingleChildScrollView(
+              child: Column(
+                children: [
+                  // Remembered AI settings (model · tone · length · language). Tap to change.
+                  ListenableBuilder(
+                    listenable: app.aiSettings,
+                    builder: (context, _) => _SettingsBanner(
+                      summary: app.aiSettings.settings.summary,
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const AiSettingsScreen(),
+                        ),
+                      ),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 6,
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: AppText(
+                            localAi
+                                ? 'Offline coach (rule-based answers). Real AI needs an APK built with an OpenRouter key.'
+                                : app.usesOpenRouter
+                                ? 'Free OpenRouter AI. Your question and recent chat are sent; your profile and calendar are not.${_lastModel == null
+                                      ? ''
+                                      : _lastModel == 'offline tip'
+                                      ? '\nLast answer: offline tip (online AI unavailable)'
+                                      : '\nLast answer by $_lastModel'}'
+                                : 'Your question and recent chat are sent to the AI server. Your profile and calendar are not.',
+                            style: const TextStyle(fontSize: 12),
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: context.tr('New chat'),
+                          onPressed: _waiting
+                              ? null
+                              : () => setState(() {
+                                  _messages.removeRange(1, _messages.length);
+                                  _error = null;
+                                  _generation++;
+                                }),
+                          icon: const Icon(Icons.refresh),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
             ),
-            IconButton(
-              tooltip: 'New chat',
-              onPressed: _waiting
-                  ? null
-                  : () => setState(() {
-                      _messages.removeRange(1, _messages.length);
-                      _error = null;
-                      _generation++;
-                    }),
-              icon: const Icon(Icons.refresh),
+          ),
+          Expanded(
+            child: ListView.builder(
+              controller: _scroll,
+              padding: const EdgeInsets.all(12),
+              itemCount:
+                  _messages.length +
+                  (_waiting ? 1 : 0) +
+                  (_error != null ? 1 : 0),
+              itemBuilder: (c, i) {
+                if (i < _messages.length) return _Bubble(message: _messages[i]);
+                if (_waiting) {
+                  return const Padding(
+                    padding: EdgeInsets.all(12),
+                    child: AppText('The AI Coach is typing…'),
+                  );
+                }
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    AppText(
+                      _error!,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.error,
+                      ),
+                    ),
+                    if (_messages.last.fromUser)
+                      TextButton.icon(
+                        key: const Key('ai-retry'),
+                        onPressed: () => send(retry: true),
+                        icon: const Icon(Icons.replay),
+                        label: const AppText('Try again'),
+                      ),
+                  ],
+                );
+              },
             ),
-          ],
-        ),
-      ),
-      Expanded(
-        child: ListView.builder(
-          controller: _scroll,
-          padding: const EdgeInsets.all(12),
-          itemCount:
-              _messages.length + (_waiting ? 1 : 0) + (_error != null ? 1 : 0),
-          itemBuilder: (c, i) {
-            if (i < _messages.length) return _Bubble(message: _messages[i]);
-            if (_waiting) {
-              return const Padding(
-                padding: EdgeInsets.all(12),
-                child: Text('The AI Coach is typing…'),
-              );
-            }
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          ),
+          SizedBox(
+            height:
+                56 +
+                (MediaQuery.textScalerOf(context).scale(14) - 14).clamp(0, 100),
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 12),
               children: [
-                Text(
-                  _error!,
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
-                ),
-                if (_messages.last.fromUser)
-                  TextButton.icon(
-                    key: const Key('ai-retry'),
-                    onPressed: () => send(retry: true),
-                    icon: const Icon(Icons.replay),
-                    label: const Text('Try again'),
+                for (final q in suggestions)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: ActionChip(
+                      label: AppText(q),
+                      onPressed: _waiting
+                          ? null
+                          : () {
+                              _controller.text = q;
+                              send();
+                            },
+                    ),
                   ),
               ],
-            );
-          },
-        ),
-      ),
-      SizedBox(
-        height: 48,
-        child: ListView(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          children: [
-            for (final q in suggestions)
-              Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: ActionChip(
-                  label: Text(q),
-                  onPressed: _waiting
-                      ? null
-                      : () {
-                          _controller.text = q;
-                          send();
-                        },
-                ),
-              ),
-          ],
-        ),
-      ),
-      SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 6, 12, 10),
-          child: Row(
-            children: [
-              Expanded(
-                child: TextField(
-                  key: const Key('ai-input'),
-                  controller: _controller,
-                  maxLength: 2000,
-                  minLines: 1,
-                  maxLines: 3,
-                  textInputAction: TextInputAction.send,
-                  decoration: appInputDecoration(
-                    context,
-                    hint: 'Ask about your workout',
-                    icon: Icons.chat_bubble_outline_rounded,
-                  ).copyWith(counterText: ''),
-                  onSubmitted: (_) => send(),
-                ),
-              ),
-              const SizedBox(width: 8),
-              IconButton.filled(
-                key: const Key('ai-send'),
-                tooltip: 'Send question',
-                onPressed: _waiting ? null : () => send(),
-                icon: const Icon(Icons.arrow_upward_rounded),
-              ),
-            ],
+            ),
           ),
-        ),
+          SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 6, 12, 10),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      key: const Key('ai-input'),
+                      controller: _controller,
+                      maxLength: 2000,
+                      minLines: 1,
+                      maxLines: 3,
+                      textInputAction: TextInputAction.send,
+                      decoration: appInputDecoration(
+                        context,
+                        hint: 'Ask about your workout',
+                        icon: Icons.chat_bubble_outline_rounded,
+                      ).copyWith(counterText: ''),
+                      onSubmitted: (_) => send(),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  IconButton.filled(
+                    key: const Key('ai-send'),
+                    tooltip: context.tr('Send question'),
+                    onPressed: _waiting ? null : () => send(),
+                    icon: const Icon(Icons.arrow_upward_rounded),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
-    ],
-  );
+    );
   }
 }
 
@@ -280,8 +311,9 @@ class _Bubble extends StatelessWidget {
                   ),
                 ],
         ),
-        child: Text(
+        child: AppText(
           message.text,
+          translate: !isUser,
           style: TextStyle(color: isUser ? Colors.white : null, height: 1.4),
         ),
       ),
@@ -344,7 +376,7 @@ class _SettingsBanner extends StatelessWidget {
                 Icon(Icons.tune_rounded, size: 18, color: scheme.primary),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: Text(
+                  child: AppText(
                     summary,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
@@ -355,7 +387,7 @@ class _SettingsBanner extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 6),
-                Text(
+                AppText(
                   'Edit',
                   style: TextStyle(
                     color: scheme.primary,

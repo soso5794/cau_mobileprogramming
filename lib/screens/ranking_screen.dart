@@ -1,3 +1,4 @@
+import 'package:exercise_assist/l10n/app_localizations.dart';
 import '../league/league_screens.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
@@ -376,12 +377,12 @@ class _RankingPanel extends StatelessWidget {
   void _showRules(BuildContext context) => showDialog<void>(
     context: context,
     builder: (context) => AlertDialog(
-      title: Text('${_sport.label} 집계 기준'),
-      content: SingleChildScrollView(child: Text(rankingRules(_sport))),
+      title: AppText('${_sport.label} 집계 기준'),
+      content: SingleChildScrollView(child: AppText(rankingRules(_sport))),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('확인'),
+          child: const AppText('확인'),
         ),
       ],
     ),
@@ -434,9 +435,11 @@ class _RankingPanel extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               if (_loading)
-                const Padding(
+                Padding(
                   padding: EdgeInsets.symmetric(vertical: 12),
-                  child: LinearProgressIndicator(semanticsLabel: '랭킹을 불러오는 중'),
+                  child: LinearProgressIndicator(
+                    semanticsLabel: context.trOrNull('랭킹을 불러오는 중'),
+                  ),
                 ),
               if (_error != null)
                 Padding(
@@ -446,7 +449,7 @@ class _RankingPanel extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          _error!,
+                          context.tr(_error!),
                           key: const Key('ranking-load-error'),
                           style: TextStyle(color: scheme.error),
                         ),
@@ -454,7 +457,7 @@ class _RankingPanel extends StatelessWidget {
                           onPressed: _loading || app.members.busy
                               ? null
                               : _refresh,
-                          child: const Text('다시 시도'),
+                          child: const AppText('다시 시도'),
                         ),
                       ],
                     ),
@@ -478,7 +481,7 @@ class _RankingPanel extends StatelessWidget {
                           alignment: WrapAlignment.spaceBetween,
                           crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
-                            Text(
+                            AppText(
                               switch (_sport) {
                                 RankingSport.basketball => '승률 기준 · 최소 5경기',
                                 RankingSport.soccer =>
@@ -498,17 +501,19 @@ class _RankingPanel extends StatelessWidget {
                               ),
                               onPressed: () => _showRules(context),
                               icon: const Icon(Icons.info_outline, size: 18),
-                              label: const Text('집계 기준'),
+                              label: const AppText('집계 기준'),
                             ),
                           ],
                         ),
                       ),
                     ),
                     if (rows.isEmpty)
-                      const Padding(
+                      Padding(
                         padding: EdgeInsets.symmetric(vertical: 24),
                         child: Text(
-                          '아직 등록된 랭킹이 없어요.\n집계 기준을 충족한 기록이 등록되면 표시돼요.',
+                          context.tr(
+                            '아직 등록된 랭킹이 없어요.\n집계 기준을 충족한 기록이 등록되면 표시돼요.',
+                          ),
                           key: Key('ranking-empty'),
                           textAlign: TextAlign.center,
                         ),
@@ -522,7 +527,7 @@ class _RankingPanel extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Text(
+                      AppText(
                         running
                             ? '러너 · 평균 페이스 · 최고 기록'
                             : _sport == RankingSport.basketball
@@ -547,13 +552,13 @@ class _RankingPanel extends StatelessWidget {
                 ),
               ],
               const SizedBox(height: 16),
-              Text(
+              AppText(
                 '개인 러닝 기록과 기존 개인 성적, 운영자가 공인한 랭킹전의 확정 경기 결과만 공식 랭킹에 반영됩니다. 일반 대회와 공인 전 랭킹전은 제외됩니다.',
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
               ),
               const SizedBox(height: 6),
-              Text(
+              AppText(
                 '홈의 주간 TOP 3는 운동 횟수 기준의 별도 활동 랭킹입니다.',
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),

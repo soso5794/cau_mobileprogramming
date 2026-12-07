@@ -170,10 +170,13 @@ class AiSettingsController extends ChangeNotifier {
   final AiSettingsStorage _storage;
   AiSettings _settings = const AiSettings();
   bool _loaded = false, _disposed = false;
+  Future<void>? _loadFuture;
   AiSettings get settings => _settings;
   bool get loaded => _loaded;
 
-  Future<void> load() async {
+  Future<void> load() => _loadFuture ??= _load();
+
+  Future<void> _load() async {
     try {
       final raw = await _storage.read();
       if (raw != null && raw.isNotEmpty) {

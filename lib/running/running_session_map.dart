@@ -1,3 +1,4 @@
+import 'package:exercise_assist/l10n/app_localizations.dart';
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
@@ -221,7 +222,7 @@ class _RunningSessionMapState extends State<RunningSessionMap>
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Text(
+                    const AppText(
                       '지도 배경을 불러오지 못했어요. GPS 측정과 경로 기록은 계속 사용할 수 있어요.',
                     ),
                     TextButton(
@@ -229,7 +230,7 @@ class _RunningSessionMapState extends State<RunningSessionMap>
                         _failed = false;
                         _attempt++;
                       }),
-                      child: const Text('지도 재시도'),
+                      child: const AppText('지도 재시도'),
                     ),
                   ],
                 ),
@@ -245,9 +246,11 @@ class _RunningSessionMapState extends State<RunningSessionMap>
               toggled: !widget.northUp,
               child: IconButton.filledTonal(
                 key: const Key('running-compass'),
-                tooltip: widget.northUp
-                    ? '정북 고정 · 진행 방향으로 전환'
-                    : '진행 방향 모드 · 정북 고정으로 전환',
+                tooltip: context.tr(
+                  widget.northUp
+                      ? '정북 고정 · 진행 방향으로 전환'
+                      : '진행 방향 모드 · 정북 고정으로 전환',
+                ),
                 onPressed: widget.onToggleOrientation,
                 icon: Transform.rotate(
                   angle:
@@ -271,7 +274,7 @@ class _RunningSessionMapState extends State<RunningSessionMap>
           bottom: 42,
           child: IconButton.filledTonal(
             key: const Key('running-recenter'),
-            tooltip: '내 위치로 이동',
+            tooltip: context.tr('내 위치로 이동'),
             onPressed: widget.locating
                 ? null
                 : () {

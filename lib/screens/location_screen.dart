@@ -1,3 +1,4 @@
+import 'package:exercise_assist/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -38,7 +39,7 @@ class _LocationScreenState extends State<LocationScreen> {
       _controller.clear();
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(app.members.error ?? '장소를 1~120자로 입력해주세요.')),
+        SnackBar(content: AppText(app.members.error ?? '장소를 1~120자로 입력해주세요.')),
       );
     }
   }
@@ -59,26 +60,30 @@ class _LocationScreenState extends State<LocationScreen> {
           children: [
             Icon(sportIcon(sport), color: color),
             const SizedBox(width: 8),
-            Text(
-              '$sport 위치',
-              style: const TextStyle(fontWeight: FontWeight.w600),
+            Expanded(
+              child: AppText(
+                '$sport 위치',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontWeight: FontWeight.w600),
+              ),
             ),
           ],
         ),
       ),
-      body: Padding(
+      body: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (vm.error != null)
-              Text(vm.error!, style: TextStyle(color: scheme.error)),
-            Text(
+              AppText(vm.error!, style: TextStyle(color: scheme.error)),
+            AppText(
               '자주 가는 $sport 위치를\n입력해주세요.',
               style: text.headlineSmall?.copyWith(fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: 6),
-            Text(
+            AppText(
               '위치를 누르면 해당 위치의 운동 분석으로 이동합니다.',
               style: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
             ),
@@ -117,7 +122,7 @@ class _LocationScreenState extends State<LocationScreen> {
             const SizedBox(height: 20),
 
             // 저장된 위치 목록 (1. 영등포 2. 흑석동 3. 당산 ...)
-            Expanded(
+            SizedBox(
               child: locations.isEmpty
                   ? Center(
                       child: Column(
@@ -129,7 +134,7 @@ class _LocationScreenState extends State<LocationScreen> {
                             color: scheme.outlineVariant,
                           ),
                           const SizedBox(height: 8),
-                          Text(
+                          AppText(
                             '아직 저장된 위치가 없어요.',
                             style: TextStyle(color: scheme.onSurfaceVariant),
                           ),
@@ -137,6 +142,8 @@ class _LocationScreenState extends State<LocationScreen> {
                       ),
                     )
                   : ListView.separated(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
                       itemCount: locations.length,
                       separatorBuilder: (_, __) => const SizedBox(height: 10),
                       itemBuilder: (context, i) {
@@ -157,20 +164,20 @@ class _LocationScreenState extends State<LocationScreen> {
                               leading: CircleAvatar(
                                 backgroundColor: color.withAlpha(40),
                                 foregroundColor: color,
-                                child: Text(
+                                child: AppText(
                                   '${i + 1}',
                                   style: const TextStyle(
                                     fontWeight: FontWeight.w600,
                                   ),
                                 ),
                               ),
-                              title: Text(
+                              title: AppText(
                                 loc,
                                 style: const TextStyle(
                                   fontWeight: FontWeight.w500,
                                 ),
                               ),
-                              subtitle: const Text('눌러서 운동 분석 보기'),
+                              subtitle: const AppText('눌러서 운동 분석 보기'),
                               trailing: IconButton(
                                 icon: Icon(
                                   Icons.delete_outline,

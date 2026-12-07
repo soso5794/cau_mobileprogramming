@@ -1,3 +1,4 @@
+import 'package:exercise_assist/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 
 import '../models/sport_icons.dart';
@@ -137,7 +138,7 @@ class PhotoHeroBanner extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(
+                  AppText(
                     overline,
                     style: const TextStyle(
                       color: Colors.white70,
@@ -146,7 +147,7 @@ class PhotoHeroBanner extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 8),
-                  Text(
+                  AppText(
                     title,
                     style: const TextStyle(
                       color: white,
@@ -157,7 +158,7 @@ class PhotoHeroBanner extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 8),
-                  Text(
+                  AppText(
                     subtitle,
                     style: const TextStyle(color: Colors.white70, fontSize: 14),
                   ),
@@ -191,7 +192,7 @@ class PhotoPillButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final shape = const StadiumBorder();
     const padding = EdgeInsets.symmetric(horizontal: 18, vertical: 12);
-    final text = Text(
+    final text = AppText(
       label,
       style: const TextStyle(fontWeight: FontWeight.w600),
     );
@@ -247,7 +248,7 @@ class SportPhotoTile extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     return Semantics(
       button: true,
-      label: '${sportDisplayName(sport)} · $caption',
+      label: context.tr('${sportDisplayName(sport)} · $caption'),
       child: AspectRatio(
         aspectRatio: aspectRatio,
         child: Material(
@@ -280,7 +281,7 @@ class SportPhotoTile extends StatelessWidget {
                           horizontal: 8,
                           vertical: 3,
                         ),
-                        child: Text(
+                        child: AppText(
                           '관심',
                           style: TextStyle(
                             color: Colors.white,
@@ -303,7 +304,7 @@ class SportPhotoTile extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
+                        AppText(
                           sportDisplayName(sport),
                           style: const TextStyle(
                             color: Colors.white,
@@ -311,7 +312,7 @@ class SportPhotoTile extends StatelessWidget {
                             fontWeight: FontWeight.w600,
                           ),
                         ),
-                        Text(
+                        AppText(
                           caption,
                           style: const TextStyle(
                             color: Colors.white70,
@@ -380,7 +381,11 @@ class PhotoListCard extends StatelessWidget {
                 width: 108,
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(minHeight: 118),
-                  child: SportPhoto(sport: sport, iconSize: 32, variant: variant),
+                  child: SportPhoto(
+                    sport: sport,
+                    iconSize: 32,
+                    variant: variant,
+                  ),
                 ),
               ),
               Expanded(
@@ -393,7 +398,7 @@ class PhotoListCard extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Expanded(
-                            child: Text(
+                            child: AppText(
                               overline.toUpperCase(),
                               style: TextStyle(
                                 fontSize: 11,
@@ -404,7 +409,7 @@ class PhotoListCard extends StatelessWidget {
                             ),
                           ),
                           if (trailing != null)
-                            Text(
+                            AppText(
                               trailing!,
                               style: const TextStyle(
                                 fontSize: 13,
@@ -414,7 +419,7 @@ class PhotoListCard extends StatelessWidget {
                         ],
                       ),
                       const SizedBox(height: 4),
-                      Text(
+                      AppText(
                         title,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
@@ -439,7 +444,7 @@ class PhotoListCard extends StatelessWidget {
                           Icon(Icons.place_outlined, size: 14, color: muted),
                           const SizedBox(width: 4),
                           Expanded(
-                            child: Text(
+                            child: AppText(
                               footer,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -482,7 +487,7 @@ class _InfoChip extends StatelessWidget {
             Icon(icon, size: 13, color: scheme.onSurfaceVariant),
             const SizedBox(width: 4),
             Flexible(
-              child: Text(
+              child: AppText(
                 text,
                 style: const TextStyle(
                   fontSize: 12,
@@ -522,7 +527,7 @@ class PhotoSectionHeading extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
+                AppText(
                   overline,
                   style: TextStyle(
                     fontSize: 10,
@@ -532,11 +537,9 @@ class PhotoSectionHeading extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 2),
-                Text(
+                AppText(
                   title,
-                  style: Theme.of(
-                    context,
-                  ).textTheme.titleLarge?.copyWith(
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
                     fontWeight: FontWeight.w600,
                     letterSpacing: -0.45,
                   ),
@@ -549,7 +552,7 @@ class PhotoSectionHeading extends StatelessWidget {
               onPressed: onAction,
               iconAlignment: IconAlignment.end,
               icon: const Icon(Icons.arrow_forward_rounded, size: 16),
-              label: Text(action!),
+              label: AppText(action!),
             ),
         ],
       ),
@@ -583,7 +586,7 @@ class InkBand extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
+          AppText(
             overline,
             style: const TextStyle(
               color: Colors.white60,
@@ -593,7 +596,7 @@ class InkBand extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 6),
-          Text(
+          AppText(
             title,
             style: const TextStyle(
               color: Colors.white,

@@ -1,3 +1,4 @@
+import 'package:exercise_assist/l10n/app_localizations.dart';
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
@@ -26,31 +27,31 @@ class _HomeShellState extends State<HomeShell> {
   StatefulNavigationShell get navigationShell => widget.navigationShell;
 
   static const _titles = ['운동 Assist', '커뮤니티', '지도', '랭킹·팀', '내정보'];
-  static const _destinations = [
+  static List<NavigationDestination> _destinations(BuildContext context) => [
     NavigationDestination(
       icon: Icon(Icons.home_outlined),
       selectedIcon: Icon(Icons.home_rounded),
-      label: '홈',
+      label: context.tr('홈'),
     ),
     NavigationDestination(
       icon: Icon(Icons.groups_outlined),
       selectedIcon: Icon(Icons.groups_rounded),
-      label: '커뮤니티',
+      label: context.tr('커뮤니티'),
     ),
     NavigationDestination(
       icon: Icon(Icons.map_outlined),
       selectedIcon: Icon(Icons.map_rounded),
-      label: '지도',
+      label: context.tr('지도'),
     ),
     NavigationDestination(
       icon: Icon(Icons.emoji_events_outlined),
       selectedIcon: Icon(Icons.emoji_events_rounded),
-      label: '랭킹·팀',
+      label: context.tr('랭킹·팀'),
     ),
     NavigationDestination(
       icon: Icon(Icons.person_outline_rounded),
       selectedIcon: Icon(Icons.person_rounded),
-      label: '내정보',
+      label: context.tr('내정보'),
     ),
   ];
 
@@ -96,7 +97,7 @@ class _HomeShellState extends State<HomeShell> {
             _scrollRequests[i]++;
           });
         },
-        destinations: _destinations,
+        destinations: _destinations(context),
       ),
     );
   }
@@ -381,7 +382,7 @@ class HomeAppBar extends StatelessWidget implements PreferredSizeWidget {
     return AppBar(
       title:
           title ??
-          Text(
+          AppText(
             _HomeShellState._titles[index],
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -405,7 +406,7 @@ class HomeAppBar extends StatelessWidget implements PreferredSizeWidget {
           const NotificationBell(),
         if (index != 3 && app.members.sharedMode)
           IconButton(
-            tooltip: '공용 데이터 새로고침',
+            tooltip: context.tr('공용 데이터 새로고침'),
             onPressed: app.members.busy
                 ? null
                 : () async {
@@ -413,7 +414,7 @@ class HomeAppBar extends StatelessWidget implements PreferredSizeWidget {
                     if (!ok && context.mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
-                          content: Text(app.members.error ?? '새로고침에 실패했어요.'),
+                          content: AppText(app.members.error ?? '새로고침에 실패했어요.'),
                         ),
                       );
                     }
@@ -424,34 +425,34 @@ class HomeAppBar extends StatelessWidget implements PreferredSizeWidget {
           IconButton(
             constraints: const BoxConstraints(minWidth: 40, minHeight: 48),
             padding: EdgeInsets.zero,
-            tooltip: '실시간 운동 날씨',
+            tooltip: context.tr('실시간 운동 날씨'),
             onPressed: () => context.go(AppRoutes.weatherPage),
             icon: const Icon(Icons.cloud_outlined),
           ),
         if (app.members.profile?.isDemo == true)
           const Padding(
             padding: EdgeInsets.symmetric(horizontal: 6),
-            child: Text('DEMO', style: TextStyle(fontSize: 11)),
+            child: AppText('DEMO', style: TextStyle(fontSize: 11)),
           ),
         if (index == 0)
           IconButton(
             key: const Key('home-qr-attendance'),
             constraints: const BoxConstraints(minWidth: 40, minHeight: 48),
             padding: EdgeInsets.zero,
-            tooltip: 'QR 운동 인증',
+            tooltip: context.tr('QR 운동 인증'),
             onPressed: () => context.push(AppRoutes.qrAttendance),
             icon: const Icon(Icons.qr_code_scanner_rounded),
           ),
         if (index == 4)
           IconButton(
-            tooltip: '설정',
+            tooltip: context.tr('설정'),
             onPressed: () => context.push(AppRoutes.settings),
             icon: const Icon(Icons.settings_outlined),
           ),
         if (index == 3 && showRankingRefresh)
           IconButton(
             key: const Key('ranking-refresh'),
-            tooltip: '랭킹 새로고침',
+            tooltip: context.tr('랭킹 새로고침'),
             onPressed: onRankingRefresh,
             icon: const Icon(Icons.refresh_rounded),
           ),

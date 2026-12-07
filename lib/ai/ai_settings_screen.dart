@@ -1,3 +1,4 @@
+import 'package:exercise_assist/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -32,7 +33,7 @@ class _AiSettingsScreenState extends State<AiSettingsScreen> {
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
-          content: Text(
+          content: AppText(
             ok
                 ? 'AI settings saved. All AI screens now use them.'
                 : 'Could not save on this device. Your previous settings are kept.',
@@ -46,17 +47,17 @@ class _AiSettingsScreenState extends State<AiSettingsScreen> {
     final leave = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Discard changes?'),
-        content: const Text('Your AI settings changes have not been saved.'),
+        title: const AppText('Discard changes?'),
+        content: const AppText('Your AI settings changes have not been saved.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Keep editing'),
+            child: const AppText('Keep editing'),
           ),
           FilledButton(
             key: const Key('ai-settings-discard'),
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Discard'),
+            child: const AppText('Discard'),
           ),
         ],
       ),
@@ -80,14 +81,14 @@ class _AiSettingsScreenState extends State<AiSettingsScreen> {
       },
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('AI settings'),
+          title: const AppText('AI settings'),
           actions: [
             TextButton(
               key: const Key('ai-settings-reset'),
               onPressed: _saving
                   ? null
                   : () => setState(() => _draft = const AiSettings()),
-              child: const Text('Reset'),
+              child: const AppText('Reset'),
             ),
           ],
         ),
@@ -104,7 +105,7 @@ class _AiSettingsScreenState extends State<AiSettingsScreen> {
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
                   : const Icon(Icons.check_rounded),
-              label: Text(_changed ? 'Save settings' : 'Saved'),
+              label: AppText(_changed ? 'Save settings' : 'Saved'),
             ),
           ),
         ),
@@ -151,7 +152,7 @@ class _AiSettingsScreenState extends State<AiSettingsScreen> {
                   for (final length in AiAnswerLength.values)
                     ChoiceChip(
                       key: Key('ai-length-${length.name}'),
-                      label: Text(length.label),
+                      label: AppText(length.label),
                       selected: _draft.length == length,
                       onSelected: (_) => setState(
                         () => _draft = _draft.copyWith(length: length),
@@ -161,7 +162,7 @@ class _AiSettingsScreenState extends State<AiSettingsScreen> {
               ),
               Padding(
                 padding: const EdgeInsets.only(top: 6),
-                child: Text(
+                child: AppText(
                   _draft.length.description,
                   style: TextStyle(color: scheme.onSurfaceVariant),
                 ),
@@ -175,7 +176,7 @@ class _AiSettingsScreenState extends State<AiSettingsScreen> {
                   for (final language in AiReplyLanguage.values)
                     ChoiceChip(
                       key: Key('ai-language-${language.name}'),
-                      label: Text(language.label),
+                      label: AppText(language.label),
                       selected: _draft.language == language,
                       onSelected: (_) => setState(
                         () => _draft = _draft.copyWith(language: language),
@@ -187,8 +188,8 @@ class _AiSettingsScreenState extends State<AiSettingsScreen> {
               SwitchListTile(
                 key: const Key('ai-personalize'),
                 contentPadding: EdgeInsets.zero,
-                title: const Text('Personalize with my sports'),
-                subtitle: const Text(
+                title: const AppText('Personalize with my sports'),
+                subtitle: const AppText(
                   'Share only your favourite sports with the AI. Email, calendar and location are never sent.',
                 ),
                 value: _draft.personalize,
@@ -197,7 +198,7 @@ class _AiSettingsScreenState extends State<AiSettingsScreen> {
               ),
               const SizedBox(height: 10),
               Text(
-                'Current: ${_controller.settings.summary}',
+                context.tr('Current: ${_controller.settings.summary}'),
                 key: const Key('ai-settings-current'),
                 style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12),
               ),
@@ -249,12 +250,15 @@ class _StatusCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
+                  AppText(
                     title,
                     style: const TextStyle(fontWeight: FontWeight.w800),
                   ),
                   const SizedBox(height: 4),
-                  Text(body, style: TextStyle(color: scheme.onSurfaceVariant)),
+                  AppText(
+                    body,
+                    style: TextStyle(color: scheme.onSurfaceVariant),
+                  ),
                 ],
               ),
             ),
@@ -275,13 +279,13 @@ class _Heading extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
+        AppText(
           title,
           style: Theme.of(
             context,
           ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
         ),
-        Text(
+        AppText(
           subtitle,
           style: TextStyle(
             color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -330,11 +334,11 @@ class _OptionTile extends StatelessWidget {
                 : Icons.radio_button_off_rounded,
             color: selected ? scheme.primary : scheme.onSurfaceVariant,
           ),
-          title: Text(
+          title: AppText(
             title,
             style: const TextStyle(fontWeight: FontWeight.w700),
           ),
-          subtitle: Text(subtitle),
+          subtitle: AppText(subtitle),
         ),
       ),
     );

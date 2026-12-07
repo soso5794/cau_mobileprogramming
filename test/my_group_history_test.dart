@@ -61,7 +61,7 @@ void main() {
     await keyTap(tester, 'my-workout-history');
     expect(find.text('QR 인증 완료 운동'), findsOneWidget);
     expect(find.text('지난 모집 신청 내역'), findsOneWidget);
-    await tester.pageBack();
+    await pageBack(tester);
     await tester.pumpAndSettle();
     await keyTap(tester, 'community-category-mates');
     expect(fab, findsNothing);

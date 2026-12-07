@@ -1,3 +1,4 @@
+import 'package:exercise_assist/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -59,7 +60,7 @@ class _PlanScreenState extends State<PlanScreen> {
   static Widget _mark(int? score) {
     if (score == null) {
       return const Center(
-        child: Text('—', style: TextStyle(color: Colors.grey)),
+        child: AppText('—', style: TextStyle(color: Colors.grey)),
       );
     }
     final color = ScoreColors.of(score);
@@ -73,7 +74,7 @@ class _PlanScreenState extends State<PlanScreen> {
           color: color.withAlpha(45),
           shape: BoxShape.circle,
         ),
-        child: Text(
+        child: AppText(
           symbol,
           style: TextStyle(
             color: color,
@@ -131,7 +132,7 @@ class _PlanScreenState extends State<PlanScreen> {
                       text: '실제 예보 기반 요일별 운동 적합도',
                     ),
                     const SizedBox(height: 4),
-                    Text(
+                    AppText(
                       '종목별 선택 장소의 Open-Meteo 7일 예보 · 매일 ${app.weatherEvaluationHour.toString().padLeft(2, '0')}:00 KST 기준 · 분석 화면과 같은 장소/점수 계산',
                       style: TextStyle(
                         fontSize: 11,
@@ -139,7 +140,7 @@ class _PlanScreenState extends State<PlanScreen> {
                       ),
                     ),
                     if (_latestForecastFetchedAt != null)
-                      Text(
+                      AppText(
                         '예보 조회 시각: ${koreanWeatherTime(_latestForecastFetchedAt!)} KST',
                         style: TextStyle(
                           fontSize: 10,
@@ -153,21 +154,23 @@ class _PlanScreenState extends State<PlanScreen> {
                         child: Center(child: CircularProgressIndicator()),
                       )
                     else if (app.selectedSports.isEmpty)
-                      const Text('먼저 운동 종목을 등록해주세요.')
+                      const AppText('먼저 운동 종목을 등록해주세요.')
                     else if (rows.isNotEmpty &&
                         rows.values.every((v) => v == null))
                       Column(
                         children: [
-                          const Text('날씨 예보를 불러오지 못했어요. 임의 점수는 표시하지 않습니다.'),
+                          const AppText('날씨 예보를 불러오지 못했어요. 임의 점수는 표시하지 않습니다.'),
                           Wrap(
                             spacing: 8,
                             children: [
-                              for (final sport in sportsInDisplayOrder(app.selectedSports))
+                              for (final sport in sportsInDisplayOrder(
+                                app.selectedSports,
+                              ))
                                 OutlinedButton(
                                   onPressed: () => context.push(
                                     AppRoutes.locationsPath(sport),
                                   ),
-                                  child: Text('$sport 장소 확인'),
+                                  child: AppText('$sport 장소 확인'),
                                 ),
                             ],
                           ),
@@ -179,10 +182,10 @@ class _PlanScreenState extends State<PlanScreen> {
                         child: DataTable(
                           columnSpacing: 14,
                           columns: [
-                            const DataColumn(label: Text('종목 · 선택 장소')),
+                            const DataColumn(label: AppText('종목 · 선택 장소')),
                             for (var day = 0; day < 7; day++)
                               DataColumn(
-                                label: Text(
+                                label: AppText(
                                   _dayLabel(now.add(Duration(days: day))),
                                 ),
                               ),
@@ -202,10 +205,10 @@ class _PlanScreenState extends State<PlanScreen> {
                                           children: [
                                             Icon(sportIcon(sport), size: 16),
                                             const SizedBox(width: 5),
-                                            Text(sport),
+                                            AppText(sport),
                                           ],
                                         ),
-                                        Text(
+                                        AppText(
                                           app.plannerLocationOf(sport) ??
                                               '장소 미설정',
                                           style: TextStyle(
@@ -234,10 +237,10 @@ class _PlanScreenState extends State<PlanScreen> {
                       const Wrap(
                         spacing: 12,
                         children: [
-                          Text('O 좋음'),
-                          Text('△ 보통'),
-                          Text('X 주의'),
-                          Text('— 조회 불가'),
+                          AppText('O 좋음'),
+                          AppText('△ 보통'),
+                          AppText('X 주의'),
+                          AppText('— 조회 불가'),
                         ],
                       ),
                       const SizedBox(height: 14),
@@ -299,7 +302,7 @@ class _RecommendCell extends StatelessWidget {
       ),
       child: Column(
         children: [
-          Text(
+          AppText(
             day,
             textAlign: TextAlign.center,
             style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 11),
@@ -317,7 +320,7 @@ class _RecommendCell extends StatelessWidget {
           const SizedBox(height: 4),
           FittedBox(
             fit: BoxFit.scaleDown,
-            child: Text(
+            child: AppText(
               unavailable ? '조회 불가' : sport!,
               style: TextStyle(
                 fontSize: 11,

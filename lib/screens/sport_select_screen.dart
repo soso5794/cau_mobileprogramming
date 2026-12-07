@@ -1,3 +1,4 @@
+import 'package:exercise_assist/l10n/app_localizations.dart';
 import '../theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -75,10 +76,10 @@ class _DiscoveryState extends State<_Discovery> {
           shrinkWrap: true,
           padding: const EdgeInsets.all(16),
           children: [
-            Text(key, style: Theme.of(context).textTheme.titleLarge),
+            AppText(key, style: Theme.of(context).textTheme.titleLarge),
             for (final value in ['', ...values])
               ListTile(
-                title: Text(value.isEmpty ? '전체' : value),
+                title: AppText(value.isEmpty ? '전체' : value),
                 trailing: (_values[key] ?? '') == value
                     ? const Icon(Icons.check)
                     : null,
@@ -103,27 +104,30 @@ class _DiscoveryState extends State<_Discovery> {
     final value = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(key),
+        title: AppText(key),
         content: TextFormField(
+          errorBuilder: (context, error) => AppText(error),
           initialValue: draft,
           onChanged: (v) => draft = v,
           decoration: InputDecoration(
-            hintText: suggested?.isNotEmpty == true ? suggested : '검색어 입력',
+            hintText: context.trOrNull(
+              suggested?.isNotEmpty == true ? suggested : '검색어 입력',
+            ),
           ),
           maxLength: 120,
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, ''),
-            child: const Text('전체'),
+            child: const AppText('전체'),
           ),
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('취소'),
+            child: const AppText('취소'),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, draft.trim()),
-            child: const Text('적용'),
+            child: const AppText('적용'),
           ),
         ],
       ),
@@ -139,7 +143,7 @@ class _DiscoveryState extends State<_Discovery> {
   }
 
   Widget _chip(String key, VoidCallback onTap) => InputChip(
-    label: Text(_values.containsKey(key) ? '$key: ${_values[key]}' : key),
+    label: AppText(_values.containsKey(key) ? '$key: ${_values[key]}' : key),
     selected: _values.containsKey(key),
     onPressed: onTap,
     onDeleted: _values.containsKey(key)
@@ -159,11 +163,11 @@ class _DiscoveryState extends State<_Discovery> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const ListTile(title: Text('모집 종목 선택')),
+                const ListTile(title: AppText('모집 종목 선택')),
                 for (final s in RecruitmentMatcher.sports)
                   ListTile(
                     leading: Icon(sportIcon(s), color: sportColor(s)),
-                    title: Text(s),
+                    title: AppText(s),
                     onTap: () => Navigator.pop(context, s),
                   ),
               ],
@@ -218,8 +222,12 @@ class _DiscoveryState extends State<_Discovery> {
                   ),
                 ),
               ),
-              title: Text(p.title),
-              subtitle: Text(
+              title: Text(
+                p.isDemo || p.id.startsWith('sample-member-')
+                    ? context.tr(p.title)
+                    : p.title,
+              ),
+              subtitle: AppText(
                 '$status · ${p.peopleLabel}\n${p.time}\n${p.place}',
               ),
               trailing: const Icon(Icons.chevron_right),
@@ -237,20 +245,20 @@ class _DiscoveryState extends State<_Discovery> {
                   key: Key('my-merge-${p.id}'),
                   onPressed: () => openMergeRecommendations(context, p.id),
                   icon: const Icon(Icons.auto_awesome),
-                  label: const Text('모집글 병합'),
+                  label: const AppText('모집글 병합'),
                 ),
               if (!canMerge &&
                   input.allowMerge &&
                   input.location == null &&
                   input.start.isAfter(now))
-                const Text('병합 추천에는 지도 위치가 필요해요.'),
+                const AppText('병합 추천에는 지도 위치가 필요해요.'),
             ],
             if (requests.isNotEmpty)
               OutlinedButton.icon(
                 key: Key('my-merge-inbox-${p.id}'),
                 onPressed: () => openMergeInbox(context, postId: p.id),
                 icon: const Icon(Icons.inbox_outlined),
-                label: Text(pending > 0 ? '병합 요청 $pending개' : '병합 내역'),
+                label: AppText(pending > 0 ? '병합 요청 $pending개' : '병합 내역'),
               ),
           ],
         ),
@@ -261,7 +269,7 @@ class _DiscoveryState extends State<_Discovery> {
   List<Widget> _myGroups(AppState app, DateTime now) {
     final vm = app.members;
     final id = vm.profile?.id;
-    if (id == null) return [const Text('로그인 후 내 모임을 확인할 수 있어요.')];
+    if (id == null) return [const AppText('로그인 후 내 모임을 확인할 수 있어요.')];
     final own = MyGroupHistory.upcoming(
       vm.operations.posts,
       id,
@@ -282,38 +290,38 @@ class _DiscoveryState extends State<_Discovery> {
           !visibleIds.contains('merged-${r.id}'),
     );
     return [
-      Text(
+      AppText(
         '내가 만든 모집글',
         style: Theme.of(
           context,
         ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
       ),
-      if (own.isEmpty) const ListTile(title: Text('예정된 내 모집글이 없어요.')),
+      if (own.isEmpty) const ListTile(title: AppText('예정된 내 모집글이 없어요.')),
       for (final p in own) _myCard(p, own: true, now: now),
       const Divider(height: 24),
-      Text(
+      AppText(
         '내가 참여한 모집글',
         style: Theme.of(
           context,
         ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
       ),
-      const Text('참가 신청한 예정·진행 중 모임', style: TextStyle(fontSize: 12)),
+      const AppText('참가 신청한 예정·진행 중 모임', style: TextStyle(fontSize: 12)),
       const SizedBox(height: 8),
-      if (joined.isEmpty) const ListTile(title: Text('참가 신청한 예정 모임이 없어요.')),
+      if (joined.isEmpty) const ListTile(title: AppText('참가 신청한 예정 모임이 없어요.')),
       for (final p in joined) _myCard(p, own: false, now: now),
       if (unmatched)
         TextButton.icon(
           onPressed: () => openMergeInbox(context),
           icon: const Icon(Icons.inbox_outlined),
-          label: const Text('종료된 모임의 병합 요청 및 내역'),
+          label: const AppText('종료된 모임의 병합 요청 및 내역'),
         ),
       const Divider(height: 24),
       ListTile(
         key: const Key('my-workout-history'),
         contentPadding: EdgeInsets.zero,
         leading: const Icon(Icons.history),
-        title: const Text('이전 운동 내역'),
-        subtitle: const Text('최근 30일'),
+        title: const AppText('이전 운동 내역'),
+        subtitle: const AppText('최근 30일'),
         trailing: const Icon(Icons.chevron_right),
         onTap: () => Navigator.of(context).push(
           MaterialPageRoute<void>(
@@ -332,7 +340,7 @@ class _DiscoveryState extends State<_Discovery> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
+              AppText(
                 title,
                 style: Theme.of(context).textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.w500,
@@ -341,7 +349,7 @@ class _DiscoveryState extends State<_Discovery> {
                 ),
               ),
               const SizedBox(height: 2),
-              Text(
+              AppText(
                 subtitle,
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -382,7 +390,7 @@ class _DiscoveryState extends State<_Discovery> {
               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
             ),
             icon: const Icon(Icons.calendar_month_rounded, size: 15),
-            label: const Text('날짜 선택', style: TextStyle(fontSize: 12)),
+            label: const AppText('날짜 선택', style: TextStyle(fontSize: 12)),
           ),
         ),
         const SizedBox(height: 4),
@@ -409,9 +417,11 @@ class _DiscoveryState extends State<_Discovery> {
               return Semantics(
                 button: true,
                 selected: selected,
-                label: isAll
-                    ? '전체 날짜'
-                    : '${day!.month}월 ${day.day}일 ${AppState.weekdays[day.weekday - 1]}요일',
+                label: context.tr(
+                  isAll
+                      ? '전체 날짜'
+                      : '${day!.month}월 ${day.day}일 ${AppState.weekdays[day.weekday - 1]}요일',
+                ),
                 child: InkWell(
                   key: isAll
                       ? const Key('match-all-dates')
@@ -452,7 +462,7 @@ class _DiscoveryState extends State<_Discovery> {
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Text(
+                          AppText(
                             isAll ? '전체' : '${day!.month}.${day.day}',
                             maxLines: 1,
                             style: TextStyle(
@@ -462,7 +472,7 @@ class _DiscoveryState extends State<_Discovery> {
                             ),
                           ),
                           const SizedBox(height: 2),
-                          Text(
+                          AppText(
                             isAll ? '날짜' : AppState.weekdays[day!.weekday - 1],
                             style: TextStyle(
                               color: dayColor,
@@ -531,7 +541,7 @@ class _DiscoveryState extends State<_Discovery> {
                           children: [
                             // 큰 글씨에서 배지와 함께 줄이 넘치지 않게 말줄임
                             Flexible(
-                              child: Text(
+                              child: AppText(
                                 '상세 조건',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
@@ -550,7 +560,7 @@ class _DiscoveryState extends State<_Discovery> {
                                   color: scheme.primary,
                                   borderRadius: BorderRadius.circular(20),
                                 ),
-                                child: Text(
+                                child: AppText(
                                   '$count',
                                   style: TextStyle(
                                     color: scheme.onPrimary,
@@ -563,7 +573,7 @@ class _DiscoveryState extends State<_Discovery> {
                           ],
                         ),
                         const SizedBox(height: 2),
-                        Text(
+                        AppText(
                           count > 0
                               ? '조건 $count개 적용 중'
                               : '지역 · 장소 · 시간 · 운동 강도 등',
@@ -581,7 +591,7 @@ class _DiscoveryState extends State<_Discovery> {
                         _date = null;
                         _values.clear();
                       }),
-                      child: const Text('초기화'),
+                      child: const AppText('초기화'),
                     ),
                   Icon(
                     _showFilters
@@ -608,7 +618,7 @@ class _DiscoveryState extends State<_Discovery> {
               ],
             ),
             const SizedBox(height: 7),
-            Text(
+            AppText(
               '작성자 조건은 공개 운동 프로필을 기준으로 적용돼요. 종목별 조건은 종목을 선택하면 추가로 표시됩니다.',
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
                 color: scheme.onSurfaceVariant,
@@ -688,7 +698,7 @@ class _DiscoveryState extends State<_Discovery> {
                   shape: const CircleBorder(),
                   backgroundColor: scheme.primary,
                   foregroundColor: scheme.onPrimary,
-                  tooltip: '모집글 작성',
+                  tooltip: context.tr('모집글 작성'),
                   onPressed: _create,
                   child: const Icon(Icons.add_rounded, size: 27),
                 ),
@@ -732,7 +742,7 @@ class _DiscoveryState extends State<_Discovery> {
                       onPressed: _sport == null
                           ? null
                           : () => _chooseSport(null),
-                      child: const Text(
+                      child: const AppText(
                         '전체 종목',
                         style: TextStyle(fontSize: 12),
                       ),
@@ -764,7 +774,7 @@ class _DiscoveryState extends State<_Discovery> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
+                            AppText(
                               filter.active ? '조건에 맞는 모임' : '추천 모임',
                               style: Theme.of(context).textTheme.titleLarge
                                   ?.copyWith(
@@ -773,7 +783,7 @@ class _DiscoveryState extends State<_Discovery> {
                                   ),
                             ),
                             const SizedBox(height: 3),
-                            Text(
+                            AppText(
                               filter.active
                                   ? '선택한 조건을 기준으로 모았어요.'
                                   : '내 운동 프로필과 가까운 모임을 추천해요.',
@@ -792,7 +802,7 @@ class _DiscoveryState extends State<_Discovery> {
                           color: scheme.primaryContainer,
                           borderRadius: BorderRadius.circular(20),
                         ),
-                        child: Text(
+                        child: AppText(
                           '${results.length}개',
                           style: TextStyle(
                             color: scheme.onPrimaryContainer,
@@ -822,13 +832,13 @@ class _DiscoveryState extends State<_Discovery> {
                             color: scheme.onSurfaceVariant,
                           ),
                           const SizedBox(height: 9),
-                          Text(
+                          AppText(
                             '조건에 맞는 모집글이 없어요.',
                             style: Theme.of(context).textTheme.titleSmall
                                 ?.copyWith(fontWeight: FontWeight.w600),
                           ),
                           const SizedBox(height: 4),
-                          Text(
+                          AppText(
                             '종목이나 날짜, 상세 조건을 바꿔 다시 찾아보세요.',
                             textAlign: TextAlign.center,
                             style: Theme.of(context).textTheme.bodySmall
@@ -841,7 +851,7 @@ class _DiscoveryState extends State<_Discovery> {
                     if (result.reasons.isNotEmpty)
                       Padding(
                         padding: const EdgeInsets.fromLTRB(8, 8, 8, 4),
-                        child: Text(
+                        child: AppText(
                           result.reasons.take(3).join(' · '),
                           style: TextStyle(
                             color: scheme.primary,

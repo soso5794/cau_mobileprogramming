@@ -1,3 +1,4 @@
+import 'package:exercise_assist/l10n/app_localizations.dart';
 import '../models/sport_icons.dart';
 import 'package:flutter/material.dart';
 
@@ -52,11 +53,11 @@ class CalendarWeatherDisclosure extends StatelessWidget {
         childrenPadding: const EdgeInsets.fromLTRB(14, 0, 14, 0),
         leading: Icon(condition?.icon ?? Icons.cloud_outlined, size: 28),
         title: Text(
-          '날씨 · $summary',
+          context.tr('날씨 · $summary'),
           key: const Key('calendar-weather-toggle-label'),
           style: Theme.of(context).textTheme.titleMedium,
         ),
-        subtitle: Text(
+        subtitle: AppText(
           '${controller.place?.name ?? '지역 미선택'} · ${date.month}/${date.day} $time KST',
         ),
         expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
@@ -85,9 +86,11 @@ class CalendarWeatherPanel extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          controller.locating
-              ? '현재 위치를 확인하는 중…'
-              : '날씨 기준 지역 · ${controller.place?.name ?? '현재 위치 미확인'}',
+          context.tr(
+            controller.locating
+                ? '현재 위치를 확인하는 중…'
+                : '날씨 기준 지역 · ${controller.place?.name ?? '현재 위치 미확인'}',
+          ),
           key: const Key('calendar-weather-place'),
           style: Theme.of(context).textTheme.titleMedium,
         ),
@@ -106,7 +109,7 @@ class CalendarWeatherPanel extends StatelessWidget {
                   ? null
                   : controller.useCurrentLocation,
               icon: const Icon(Icons.my_location, size: 18),
-              label: const Text('현재 위치 사용'),
+              label: const AppText('현재 위치 사용'),
             ),
             TextButton.icon(
               key: const Key('calendar-weather-refresh'),
@@ -114,7 +117,7 @@ class CalendarWeatherPanel extends StatelessWidget {
                   ? null
                   : controller.refresh,
               icon: const Icon(Icons.refresh, size: 18),
-              label: const Text('새로고침'),
+              label: const AppText('새로고침'),
             ),
           ],
         ),
@@ -125,12 +128,21 @@ class CalendarWeatherPanel extends StatelessWidget {
             for (final sport in ExerciseConditions.sports)
               ChoiceChip(
                 key: ValueKey('calendar-weather-sport-$sport'),
-                label: Text(sport == '런닝' ? '러닝' : sport),
+                label: AppText(sport == '런닝' ? '러닝' : sport),
                 selected: sport == controller.sport,
-                    selectedColor: sportSelectionColor(sport),
-                    labelStyle: sport == controller.sport && sportSelectionColor(sport) != null
-                        ? TextStyle(color: sportSelectionForeground(sportSelectionColor(sport)!)) : null,
-                    checkmarkColor: sportSelectionColor(sport) == null ? null : sportSelectionForeground(sportSelectionColor(sport)!),
+                selectedColor: sportSelectionColor(sport),
+                labelStyle:
+                    sport == controller.sport &&
+                        sportSelectionColor(sport) != null
+                    ? TextStyle(
+                        color: sportSelectionForeground(
+                          sportSelectionColor(sport)!,
+                        ),
+                      )
+                    : null,
+                checkmarkColor: sportSelectionColor(sport) == null
+                    ? null
+                    : sportSelectionForeground(sportSelectionColor(sport)!),
                 onSelected: (_) => controller.selectSport(sport),
               ),
           ],
@@ -145,7 +157,7 @@ class CalendarWeatherPanel extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(
+                AppText(
                   '${date.month}월 ${date.day}일 운동 날씨',
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
@@ -163,35 +175,35 @@ class CalendarWeatherPanel extends StatelessWidget {
   List<Widget> _content(BuildContext context) {
     if (controller.isTooOld(date)) {
       return [
-        const Text('최근 92일까지만 조회할 수 있어요'),
-        const Text('저장한 운동 일정은 캘린더에서 확인할 수 있어요.'),
+        const AppText('최근 92일까지만 조회할 수 있어요'),
+        const AppText('저장한 운동 일정은 캘린더에서 확인할 수 있어요.'),
       ];
     }
     if (controller.loading) {
       return [
         const LinearProgressIndicator(),
         const SizedBox(height: 8),
-        Text(controller.locating ? '현재 위치를 확인하는 중…' : '선택한 지역의 날씨를 불러오는 중…'),
-        const Text('날씨를 불러오는 중에도 일정은 확인·추가할 수 있어요.'),
+        AppText(controller.locating ? '현재 위치를 확인하는 중…' : '선택한 지역의 날씨를 불러오는 중…'),
+        const AppText('날씨를 불러오는 중에도 일정은 확인·추가할 수 있어요.'),
       ];
     }
     if (controller.error != null) {
       return [
-        Text(controller.error!),
+        AppText(controller.error!),
         const SizedBox(height: 8),
-        const Text('운동 일정은 계속 사용할 수 있어요. 위 검색창에서 지역을 검색해도 돼요.'),
+        const AppText('운동 일정은 계속 사용할 수 있어요. 위 검색창에서 지역을 검색해도 돼요.'),
         Align(
           alignment: Alignment.centerLeft,
           child: FilledButton(
             key: const Key('calendar-weather-retry'),
             onPressed: controller.refresh,
-            child: const Text('다시 시도'),
+            child: const AppText('다시 시도'),
           ),
         ),
       ];
     }
     if (controller.forecast == null) {
-      return [const Text('현재 위치를 확인하거나 지역을 검색하면 달력에 날씨가 표시돼요.')];
+      return [const AppText('현재 위치를 확인하거나 지역을 검색하면 달력에 날씨가 표시돼요.')];
     }
     final data = controller.forecast!;
     final sample = controller.sample(date);
@@ -208,14 +220,16 @@ class CalendarWeatherPanel extends StatelessWidget {
         );
     final scheme = Theme.of(context).colorScheme;
     return [
-      Text('기준 지역 · ${controller.place!.name}'),
-      Text(
+      AppText('기준 지역 · ${controller.place!.name}'),
+      AppText(
         '선택 지역의 ${past ? '과거 자료' : '예보'}이며 일정 장소와 다를 수 있어요.',
         style: Theme.of(context).textTheme.bodySmall,
       ),
       const SizedBox(height: 12),
       Text(
-        '${date.month}/${date.day} ${controller.hour.toString().padLeft(2, '0')}:00 ${past ? '과거 날씨 · 보관된 예보 자료' : '예보'} · KST',
+        context.tr(
+          '${date.month}/${date.day} ${controller.hour.toString().padLeft(2, '0')}:00 ${past ? '과거 날씨 · 보관된 예보 자료' : '예보'} · KST',
+        ),
         key: const Key('calendar-weather-time'),
       ),
       if (sample != null) ...[
@@ -226,10 +240,14 @@ class CalendarWeatherPanel extends StatelessWidget {
             Icon(
               weatherCondition(sample.code).icon,
               size: 32,
-              semanticLabel: weatherCondition(sample.code).label,
+              semanticLabel: context.trOrNull(
+                weatherCondition(sample.code).label,
+              ),
             ),
             Text(
-              '${sample.temperature.toStringAsFixed(1)}°C · ${weatherCondition(sample.code).label}',
+              context.tr(
+                '${sample.temperature.toStringAsFixed(1)}°C · ${weatherCondition(sample.code).label}',
+              ),
               key: const Key('calendar-weather-temperature'),
               style: Theme.of(
                 context,
@@ -245,7 +263,9 @@ class CalendarWeatherPanel extends StatelessWidget {
               sample,
             );
             return Text(
-              '${controller.sport == '런닝' ? '러닝' : controller.sport} 운동 환경 ${evaluation.score}점 · ${ScoreColors.label(evaluation.score)}',
+              context.tr(
+                '${controller.sport == '런닝' ? '러닝' : controller.sport} 운동 환경 ${evaluation.score}점 · ${ScoreColors.label(evaluation.score)}',
+              ),
               key: const Key('calendar-weather-score'),
               style: Theme.of(context).textTheme.titleMedium?.copyWith(
                 color: scheme.onPrimaryContainer,
@@ -253,20 +273,20 @@ class CalendarWeatherPanel extends StatelessWidget {
             );
           },
         ),
-        Text(
+        AppText(
           '강수확률 ${sample.rainProbability?.round() ?? '-'}% · 바람 ${sample.wind.toStringAsFixed(1)}m/s',
         ),
         if ((sample.rainProbability ?? 0) >= 50)
           const Padding(
             padding: EdgeInsets.only(top: 8),
-            child: Text('비 예보가 있어요. 다른 시간도 비교해보세요.'),
+            child: AppText('비 예보가 있어요. 다른 시간도 비교해보세요.'),
           ),
       ] else ...[
         Text(
-          futureOutOfRange ? '아직 예보가 없어요' : '이 시간의 날씨 자료가 없어요',
+          context.tr(futureOutOfRange ? '아직 예보가 없어요' : '이 시간의 날씨 자료가 없어요'),
           key: const Key('calendar-weather-unavailable'),
         ),
-        Text(
+        AppText(
           futureOutOfRange
               ? '예보는 최대 7일 범위에서 제공해요. 일정은 미리 추가할 수 있어요.'
               : hours.isNotEmpty
@@ -276,8 +296,8 @@ class CalendarWeatherPanel extends StatelessWidget {
       ],
       if (hours.isNotEmpty) ...[
         const SizedBox(height: 16),
-        Text('시간별 날씨', style: Theme.of(context).textTheme.titleSmall),
-        const Text('좌우로 넘겨 시간을 선택하세요.'),
+        AppText('시간별 날씨', style: Theme.of(context).textTheme.titleSmall),
+        const AppText('좌우로 넘겨 시간을 선택하세요.'),
         const SizedBox(height: 8),
         _HourlyWeatherStrip(
           date: date,
@@ -286,16 +306,16 @@ class CalendarWeatherPanel extends StatelessWidget {
           onSelected: controller.selectHour,
         ),
         const SizedBox(height: 4),
-        const Text('날짜 칸은 항상 18시 날씨이며 시간 선택은 상세 날씨만 바꿔요.'),
+        const AppText('날짜 칸은 항상 18시 날씨이며 시간 선택은 상세 날씨만 바꿔요.'),
       ],
       if (sample != null)
         ExpansionTile(
           key: const PageStorageKey('calendar-weather-details'),
           tilePadding: EdgeInsets.zero,
           childrenPadding: EdgeInsets.zero,
-          title: const Text('운동지수 근거와 상세 정보'),
+          title: const AppText('운동지수 근거와 상세 정보'),
           children: [
-            Text(
+            AppText(
               '습도 ${sample.humidity.round()}% · 시간당 강수 ${sample.precipitation.toStringAsFixed(1)}mm',
             ),
             const SizedBox(height: 8),
@@ -307,7 +327,7 @@ class CalendarWeatherPanel extends StatelessWidget {
                 alignment: Alignment.centerLeft,
                 child: Padding(
                   padding: const EdgeInsets.only(bottom: 6),
-                  child: Text(reason),
+                  child: AppText(reason),
                 ),
               ),
           ],
@@ -315,20 +335,20 @@ class CalendarWeatherPanel extends StatelessWidget {
       if (DateUtils.isSameDay(date, controller.today)) ...[
         const Divider(),
         Text(
-          '오늘의 현재 날씨 · ${koreanWeatherTime(data.current.time)} KST',
+          context.tr('오늘의 현재 날씨 · ${koreanWeatherTime(data.current.time)} KST'),
           key: const Key('calendar-weather-current'),
         ),
-        Text(
+        AppText(
           '${data.current.temperature.toStringAsFixed(1)}°C · ${weatherCondition(data.current.code).label}',
         ),
       ],
       const SizedBox(height: 8),
-      Text(
+      AppText(
         '조회 ${koreanWeatherTime(data.fetchedAt)} KST',
         style: Theme.of(context).textTheme.bodySmall,
       ),
       const SizedBox(height: 4),
-      Text(
+      AppText(
         '출처: Open-Meteo · CC BY 4.0 · https://open-meteo.com/\n지역 좌표: 기상청 (2026.10). 현재 위치 사용 시 기기 좌표가 Open-Meteo로 전송돼요.\n현재 날씨도 모델 추정값이며 운동지수는 참고용 규칙이에요. 미세먼지·코트 점유·바닥 상태는 반영하지 않아요.',
         style: Theme.of(context).textTheme.bodySmall,
       ),
@@ -443,9 +463,10 @@ class _HourlyWeatherStripState extends State<_HourlyWeatherStrip> {
                       key: _cards.putIfAbsent(hour, () => GlobalKey()),
                       button: true,
                       selected: selected,
-                      label:
-                          '$time, ${condition.label}, $temperature, '
-                          '${rain == null ? '강수확률 정보 없음' : '강수확률 $rain%'}',
+                      label: context.tr(
+                        '$time, ${condition.label}, $temperature, '
+                        '${rain == null ? '강수확률 정보 없음' : '강수확률 $rain%'}',
+                      ),
                       excludeSemantics: true,
                       onTap: () => widget.onSelected(hour),
                       child: Material(
@@ -474,7 +495,7 @@ class _HourlyWeatherStripState extends State<_HourlyWeatherStrip> {
                                 Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    Text(time, style: textTheme.labelLarge),
+                                    AppText(time, style: textTheme.labelLarge),
                                     const SizedBox(width: 4),
                                     SizedBox(
                                       width: 16,
@@ -492,8 +513,11 @@ class _HourlyWeatherStripState extends State<_HourlyWeatherStrip> {
                                 const SizedBox(height: 8),
                                 Icon(condition.icon, size: 28),
                                 const SizedBox(height: 8),
-                                Text(temperature, style: textTheme.titleMedium),
-                                Text(rainLabel, style: textTheme.bodySmall),
+                                AppText(
+                                  temperature,
+                                  style: textTheme.titleMedium,
+                                ),
+                                AppText(rainLabel, style: textTheme.bodySmall),
                               ],
                             ),
                           ),

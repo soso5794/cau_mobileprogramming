@@ -210,7 +210,7 @@ void main() {
     expect(find.text('받은 신청 (0)'), findsOneWidget);
     expect(find.text('내 신청 (0)'), findsOneWidget);
     expect(tester.takeException(), isNull);
-    await tester.pageBack();
+    await pageBack(tester);
     await tester.pumpAndSettle();
 
     expect(find.text('대회 목록'), findsNothing);

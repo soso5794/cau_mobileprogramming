@@ -1,3 +1,4 @@
+import 'package:exercise_assist/l10n/app_localizations.dart';
 import '../models/sport_icons.dart';
 import '../league/league_screens.dart';
 import 'package:flutter/material.dart';
@@ -26,8 +27,8 @@ class _AdminScreenState extends State<AdminScreen> {
       await showDialog<bool>(
         context: context,
         builder: (c) => AlertDialog(
-          title: Text(title),
-          content: Text(
+          title: AppText(title),
+          content: AppText(
             context.read<AppState>().members.sharedMode
                 ? '공용 서버에서 삭제되어 모든 회원에게 반영됩니다.'
                 : '이 기기의 저장된 데이터에서 삭제됩니다.',
@@ -35,11 +36,11 @@ class _AdminScreenState extends State<AdminScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(c, false),
-              child: const Text('취소'),
+              child: const AppText('취소'),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(c, true),
-              child: const Text('삭제'),
+              child: const AppText('삭제'),
             ),
           ],
         ),
@@ -65,7 +66,7 @@ class _AdminScreenState extends State<AdminScreen> {
   Widget build(BuildContext context) {
     final vm = context.watch<AppState>().members;
     if (!vm.isOperator) {
-      return const Scaffold(body: Center(child: Text('운영자 로그인이 필요합니다.')));
+      return const Scaffold(body: Center(child: AppText('운영자 로그인이 필요합니다.')));
     }
     final people = vm.managedMembers
         .where(
@@ -83,7 +84,7 @@ class _AdminScreenState extends State<AdminScreen> {
           FilledButton.icon(
             onPressed: () => openLeague(context),
             icon: const Icon(Icons.emoji_events_outlined),
-            label: const Text('대회 결과 확정 · 랭킹전 공인 심사'),
+            label: const AppText('대회 결과 확정 · 랭킹전 공인 심사'),
           ),
           MemberHeading(
             '운영자 대시보드',
@@ -95,13 +96,13 @@ class _AdminScreenState extends State<AdminScreen> {
             OutlinedButton.icon(
               onPressed: vm.busy ? null : vm.refresh,
               icon: const Icon(Icons.refresh),
-              label: const Text('공용 데이터 새로고침'),
+              label: const AppText('공용 데이터 새로고침'),
             ),
-          Text(
+          AppText(
             '회원 ${vm.managedMembers.length}명 · 일정 ${vm.managedMembers.fold<int>(0, (n, p) => n + p.events.length)}개 · 모집글 ${vm.operations.posts.length}개',
           ),
           const SizedBox(height: 12),
-          const Text(
+          const AppText(
             '회원·모집 관리는 현재 로그인 모드를 따릅니다. 대회·경기 결과와 종목별 랭킹은 이 기기에 저장됩니다. 모집 등록은 장소 예약을 생성하지 않습니다.',
           ),
           const SizedBox(height: 16),
@@ -112,7 +113,7 @@ class _AdminScreenState extends State<AdminScreen> {
               for (var i = 0; i < 5; i++)
                 ChoiceChip(
                   key: Key('admin-section-$i'),
-                  label: Text(['회원정보', '일정', '랭킹', '모집글', '변경 이력'][i]),
+                  label: AppText(['회원정보', '일정', '랭킹', '모집글', '변경 이력'][i]),
                   selected: section == i,
                   onSelected: vm.busy
                       ? null
@@ -125,11 +126,11 @@ class _AdminScreenState extends State<AdminScreen> {
           if (section < 2) ...[
             TextField(
               key: const Key('admin-search'),
-              decoration: memberInput('닉네임·이메일 검색'),
+              decoration: memberInput(context, '닉네임·이메일 검색'),
               onChanged: (v) => setState(() => query = v),
             ),
             const SizedBox(height: 16),
-            if (people.isEmpty) const Text('일치하는 회원이 없어요.'),
+            if (people.isEmpty) const AppText('일치하는 회원이 없어요.'),
             for (final p in people)
               section == 0 ? _memberCard(p) : _eventsCard(p),
           ],
@@ -144,10 +145,10 @@ class _AdminScreenState extends State<AdminScreen> {
                         builder: (_) => const SportRankingManager(),
                       ),
                 icon: const Icon(Icons.emoji_events_outlined),
-                label: const Text('기존 기기 성적 관리'),
+                label: const AppText('기존 기기 성적 관리'),
               ),
             const SizedBox(height: 16),
-            const Text(
+            const AppText(
               '기존 주간 활동 랭킹',
               style: TextStyle(fontWeight: FontWeight.w600),
             ),
@@ -156,13 +157,13 @@ class _AdminScreenState extends State<AdminScreen> {
               key: const Key('admin-add-ranking'),
               onPressed: vm.busy ? null : () => rankEditor(),
               icon: const Icon(Icons.add),
-              label: const Text('랭킹 항목 추가'),
+              label: const AppText('랭킹 항목 추가'),
             ),
             const SizedBox(height: 12),
-            const Text(
+            const AppText(
               '운동 횟수 내림차순으로 홈 주간 TOP 3에 반영돼요. 종목별 성적은 위 메뉴에서 관리합니다. 동률은 항목 ID 순으로 정렬합니다.',
             ),
-            if (vm.operations.rankings.isEmpty) const Text('등록된 랭킹이 없어요.'),
+            if (vm.operations.rankings.isEmpty) const AppText('등록된 랭킹이 없어요.'),
             for (final entry in vm.operations.sortedRankings)
               Card(
                 child: Padding(
@@ -170,7 +171,7 @@ class _AdminScreenState extends State<AdminScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Text(
+                      AppText(
                         '${entry.name} · ${entry.count}회${entry.isDemo ? ' · 예시' : ' · 운영자 입력'}',
                       ),
                       Wrap(
@@ -178,7 +179,7 @@ class _AdminScreenState extends State<AdminScreen> {
                           TextButton(
                             key: Key('admin-rank-${entry.id}'),
                             onPressed: vm.busy ? null : () => rankEditor(entry),
-                            child: const Text('수정'),
+                            child: const AppText('수정'),
                           ),
                           TextButton(
                             onPressed: vm.busy
@@ -188,7 +189,7 @@ class _AdminScreenState extends State<AdminScreen> {
                                       await vm.deleteRanking(entry.id);
                                     }
                                   },
-                            child: const Text('삭제'),
+                            child: const AppText('삭제'),
                           ),
                         ],
                       ),
@@ -202,12 +203,12 @@ class _AdminScreenState extends State<AdminScreen> {
               key: const Key('admin-add-post'),
               onPressed: vm.busy ? null : () => postEditor(),
               icon: const Icon(Icons.add),
-              label: const Text('모집글 등록'),
+              label: const AppText('모집글 등록'),
             ),
             if (vm.operations.posts.isEmpty)
               const Padding(
                 padding: EdgeInsets.all(16),
-                child: Text('등록된 모집글이 없어요.'),
+                child: AppText('등록된 모집글이 없어요.'),
               ),
             for (final post in vm.operations.posts)
               Card(
@@ -216,8 +217,8 @@ class _AdminScreenState extends State<AdminScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Text('${post.sport} · ${post.title}'),
-                      Text('${post.time} · ${post.place}'),
+                      AppText('${post.sport} · ${post.title}'),
+                      AppText('${post.time} · ${post.place}'),
                       Wrap(
                         children: [
                           TextButton(
@@ -225,7 +226,7 @@ class _AdminScreenState extends State<AdminScreen> {
                             onPressed: vm.busy || post.isMemberPost
                                 ? null
                                 : () => postEditor(post),
-                            child: const Text('수정'),
+                            child: const AppText('수정'),
                           ),
                           TextButton(
                             onPressed: vm.busy
@@ -235,7 +236,7 @@ class _AdminScreenState extends State<AdminScreen> {
                                       await vm.deleteRecruitment(post.id);
                                     }
                                   },
-                            child: const Text('삭제'),
+                            child: const AppText('삭제'),
                           ),
                         ],
                       ),
@@ -245,7 +246,7 @@ class _AdminScreenState extends State<AdminScreen> {
               ),
           ],
           if (section == 4) ...[
-            Text(
+            AppText(
               vm.sharedMode
                   ? '최근 100건 · 공용 서버 변경 이력'
                   : '최근 100건 · 이 기기에 저장된 변경 이력',
@@ -253,12 +254,12 @@ class _AdminScreenState extends State<AdminScreen> {
             if (vm.operations.logs.isEmpty)
               const Padding(
                 padding: EdgeInsets.all(16),
-                child: Text('아직 관리 작업이 없어요.'),
+                child: AppText('아직 관리 작업이 없어요.'),
               ),
             for (final log in vm.operations.logs)
               ListTile(
-                title: Text(log.action),
-                subtitle: Text(
+                title: AppText(log.action),
+                subtitle: AppText(
                   '${log.target}\n${log.at.toLocal().toString().split('.').first}',
                 ),
               ),
@@ -277,13 +278,17 @@ class _AdminScreenState extends State<AdminScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              p.nickname,
+              p.isDemo ? context.tr(p.nickname) : p.nickname,
               style: const TextStyle(fontWeight: FontWeight.w600),
             ),
             Text(p.email),
-            Text(p.isDemo ? 'DEMO 회원' : '일반/운영 회원'),
-            Text(p.sports.isEmpty ? '관심 종목 미설정' : sportsInDisplayOrder(p.sports).join(' · ')),
-            if ((p.common['bio'] ?? '').isNotEmpty) Text(p.common['bio']!),
+            AppText(p.isDemo ? 'DEMO 회원' : '일반/운영 회원'),
+            AppText(
+              p.sports.isEmpty
+                  ? '관심 종목 미설정'
+                  : sportsInDisplayOrder(p.sports).join(' · '),
+            ),
+            if ((p.common['bio'] ?? '').isNotEmpty) AppText(p.common['bio']!),
             TextButton(
               key: Key('admin-profile-${p.id}'),
               onPressed: vm.busy
@@ -291,7 +296,7 @@ class _AdminScreenState extends State<AdminScreen> {
                   : () => context.push(
                       '/admin/member/${Uri.encodeComponent(p.id)}',
                     ),
-              child: const Text('프로필·설문 수정'),
+              child: const AppText('프로필·설문 수정'),
             ),
           ],
         ),
@@ -308,7 +313,7 @@ class _AdminScreenState extends State<AdminScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
+            AppText(
               '${p.nickname} · ${events.length}개 일정',
               style: const TextStyle(fontWeight: FontWeight.w600),
             ),
@@ -316,22 +321,22 @@ class _AdminScreenState extends State<AdminScreen> {
               key: Key('admin-event-add-${p.id}'),
               onPressed: vm.busy ? null : () => eventEditor(p.id),
               icon: const Icon(Icons.add),
-              label: const Text('일정 추가'),
+              label: const AppText('일정 추가'),
             ),
             for (final e in events) ...[
               const Divider(),
-              Text(e.title),
-              Text(
+              AppText(e.title),
+              AppText(
                 '${e.start.toString().substring(0, 16)} · ${e.sport} · ${e.minutes}분',
               ),
               if (e.isRecruitment)
-                const Text('모집 연동 일정 · 변경과 취소는 모집글에서 처리해주세요.')
+                const AppText('모집 연동 일정 · 변경과 취소는 모집글에서 처리해주세요.')
               else
                 Wrap(
                   spacing: 6,
                   children: [
                     FilterChip(
-                      label: Text(e.completed ? '완료' : '예정'),
+                      label: AppText(e.completed ? '완료' : '예정'),
                       selected: e.completed,
                       onSelected: vm.busy
                           ? null
@@ -340,7 +345,7 @@ class _AdminScreenState extends State<AdminScreen> {
                     ),
                     TextButton(
                       onPressed: vm.busy ? null : () => eventEditor(p.id, e),
-                      child: const Text('수정'),
+                      child: const AppText('수정'),
                     ),
                     TextButton(
                       onPressed: vm.busy
@@ -350,7 +355,7 @@ class _AdminScreenState extends State<AdminScreen> {
                                 await vm.deleteManagedEvent(p.id, e.id);
                               }
                             },
-                      child: const Text('삭제'),
+                      child: const AppText('삭제'),
                     ),
                   ],
                 ),

@@ -1,3 +1,4 @@
+import 'package:exercise_assist/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -11,11 +12,14 @@ class FeaturePage extends StatelessWidget {
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
       leading: IconButton(
-        tooltip: '뒤로',
+        tooltip: context.tr('뒤로'),
         icon: const Icon(Icons.chevron_left_rounded, size: 30),
         onPressed: () => context.canPop() ? context.pop() : context.go('/me'),
       ),
-      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
+      title: AppText(
+        title,
+        style: const TextStyle(fontWeight: FontWeight.w600),
+      ),
     ),
     body: Center(
       child: ConstrainedBox(

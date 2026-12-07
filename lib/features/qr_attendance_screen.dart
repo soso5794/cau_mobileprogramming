@@ -1,3 +1,4 @@
+import 'package:exercise_assist/l10n/app_localizations.dart';
 import 'dart:async';
 import 'dart:math';
 
@@ -24,7 +25,7 @@ class QrAttendanceScreen extends StatelessWidget {
           final controller = DefaultTabController.of(context);
           return Scaffold(
             appBar: AppBar(
-              title: const Text('QR 운동 인증'),
+              title: const AppText('QR 운동 인증'),
               bottom: PreferredSize(
                 preferredSize: const Size.fromHeight(72),
                 child: Padding(
@@ -75,16 +76,33 @@ class _IssueQrTabState extends State<_IssueQrTab> {
   bool _creating = false;
 
   void _openTicket(String id) {
-    Navigator.of(context).push(MaterialPageRoute<void>(builder: (context) {
-      final members = context.watch<AppState>().members;
-      final session = members.operations.workoutSessions.where((q) => q.id == id && q.hostId == members.profile?.id).firstOrNull;
-      return Scaffold(
-        appBar: AppBar(title: const Text('운동 인증 티켓')),
-        body: SafeArea(child: session == null
-          ? const Center(child: Text('이 티켓을 확인할 수 없어요.'))
-          : Align(alignment: Alignment.topCenter, child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 500), child: ListView(padding: const EdgeInsets.all(20), children: [WorkoutQrTicket(session: session)])))),
-      );
-    }));
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (context) {
+          final members = context.watch<AppState>().members;
+          final session = members.operations.workoutSessions
+              .where((q) => q.id == id && q.hostId == members.profile?.id)
+              .firstOrNull;
+          return Scaffold(
+            appBar: AppBar(title: const AppText('운동 인증 티켓')),
+            body: SafeArea(
+              child: session == null
+                  ? const Center(child: AppText('이 티켓을 확인할 수 없어요.'))
+                  : Align(
+                      alignment: Alignment.topCenter,
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 500),
+                        child: ListView(
+                          padding: const EdgeInsets.all(20),
+                          children: [WorkoutQrTicket(session: session)],
+                        ),
+                      ),
+                    ),
+            ),
+          );
+        },
+      ),
+    );
   }
 
   @override
@@ -97,20 +115,22 @@ class _IssueQrTabState extends State<_IssueQrTab> {
             .where((session) => session.hostId == profile.id)
             .toList()
           ..sort((a, b) => b.issuedAt.compareTo(a.issuedAt));
-    final session = previous.where((q) => q.id == _issued?.id).firstOrNull ?? (previous.isEmpty ? null : previous.first);
+    final session =
+        previous.where((q) => q.id == _issued?.id).firstOrNull ??
+        (previous.isEmpty ? null : previous.first);
     final scheme = Theme.of(context).colorScheme;
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(18, 18, 18, 28),
       children: [
-        Text(
+        AppText(
           'QR을 발급하는 것만으로는 경험치가 지급되지 않아요.',
           style: Theme.of(
             context,
           ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
         ),
         const SizedBox(height: 6),
-        Text(
+        AppText(
           '참가자가 QR을 스캔하고 참가 인증을 완료하면 참가자와 주최자에게 각각 경험치가 지급돼요. 중복 인증은 인정되지 않아요.',
           style: TextStyle(color: scheme.onSurfaceVariant),
         ),
@@ -151,7 +171,9 @@ class _IssueQrTabState extends State<_IssueQrTab> {
                   if (success) {
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(
-                        content: Text('QR 발급 완료 · 참가자가 스캔해 인증하면 주최자도 XP를 받아요.'),
+                        content: AppText(
+                          'QR 발급 완료 · 참가자가 스캔해 인증하면 주최자도 XP를 받아요.',
+                        ),
                       ),
                     );
                     if (_issued != null) _openTicket(_issued!.id);
@@ -161,7 +183,7 @@ class _IssueQrTabState extends State<_IssueQrTab> {
                         'QR을 발급하지 못했어요.';
                     ScaffoldMessenger.of(
                       context,
-                    ).showSnackBar(SnackBar(content: Text(error)));
+                    ).showSnackBar(SnackBar(content: AppText(error)));
                   }
                 },
           icon: _creating
@@ -171,21 +193,35 @@ class _IssueQrTabState extends State<_IssueQrTab> {
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
               : const Icon(Icons.add_circle_outline_rounded),
-          label: Text(_creating ? 'QR 발급 중...' : '완료한 운동의 QR 발급'),
+          label: AppText(_creating ? 'QR 발급 중...' : '완료한 운동의 QR 발급'),
         ),
         const SizedBox(height: 16),
         if (previous.isNotEmpty) ...[
-          Text('발급한 운동 티켓', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
+          AppText(
+            '발급한 운동 티켓',
+            style: Theme.of(
+              context,
+            ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+          ),
           for (final q in previous)
             Card(
               child: ListTile(
                 key: ValueKey('qr-ticket-${q.id}'),
                 leading: const Icon(Icons.confirmation_number_outlined),
-                title: Text('${q.sport} · ${q.teamName}'),
-                subtitle: Text('${q.matchAt.month}.${q.matchAt.day} · ${q.place}'),
-                trailing: Icon(q.id == session?.id ? Icons.check_circle : Icons.chevron_right),
+                title: AppText('${q.sport} · ${q.teamName}'),
+                subtitle: AppText(
+                  '${q.matchAt.month}.${q.matchAt.day} · ${q.place}',
+                ),
+                trailing: Icon(
+                  q.id == session?.id
+                      ? Icons.check_circle
+                      : Icons.chevron_right,
+                ),
                 selected: q.id == session?.id,
-                onTap: () { setState(() => _issued = q); _openTicket(q.id); },
+                onTap: () {
+                  setState(() => _issued = q);
+                  _openTicket(q.id);
+                },
               ),
             ),
           const SizedBox(height: 12),
@@ -202,9 +238,9 @@ class _IssueQrTabState extends State<_IssueQrTab> {
                     color: scheme.outline,
                   ),
                   const SizedBox(height: 10),
-                  const Text('아직 발급한 운동 인증 QR이 없어요.'),
+                  const AppText('아직 발급한 운동 인증 QR이 없어요.'),
                   const SizedBox(height: 4),
-                  Text(
+                  AppText(
                     '경기 결과를 입력하면 QR이 생성돼요.',
                     style: TextStyle(color: scheme.onSurfaceVariant),
                   ),
@@ -218,7 +254,11 @@ class _IssueQrTabState extends State<_IssueQrTab> {
               padding: const EdgeInsets.all(18),
               child: Column(
                 children: [
-                  OutlinedButton.icon(onPressed: () => _openTicket(session.id), icon: const Icon(Icons.qr_code_2), label: const Text('선택한 운동 티켓 열기')),
+                  OutlinedButton.icon(
+                    onPressed: () => _openTicket(session.id),
+                    icon: const Icon(Icons.qr_code_2),
+                    label: const AppText('선택한 운동 티켓 열기'),
+                  ),
                   if (app.members.sharedMode &&
                       profile.isDemo &&
                       session.hostId == profile.id &&
@@ -233,7 +273,7 @@ class _IssueQrTabState extends State<_IssueQrTab> {
                         ),
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      child: const Text(
+                      child: const AppText(
                         'DEMO 시연용 기능입니다. 실제 참가자가 스캔한 기록이 아닌 가상 참가 인증으로 주최자의 XP·티어 반영 흐름을 확인합니다.',
                         style: TextStyle(fontSize: 12),
                       ),
@@ -261,7 +301,7 @@ class _IssueQrTabState extends State<_IssueQrTab> {
                               });
                               ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(
-                                  content: Text(
+                                  content: AppText(
                                     success
                                         ? 'DEMO 가상 참가 인증 완료 · 경험치가 1회 반영됐어요.'
                                         : members.error ?? '시뮬레이션에 실패했어요.',
@@ -276,7 +316,7 @@ class _IssueQrTabState extends State<_IssueQrTab> {
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
                           : const Icon(Icons.science_outlined),
-                      label: Text(
+                      label: AppText(
                         _creating ? '시뮬레이션 중...' : 'DEMO 가상 참가 인증 시뮬레이션',
                       ),
                     ),
@@ -374,7 +414,7 @@ class _CreateQrSessionDialogState extends State<_CreateQrSessionDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('운동 결과 입력'),
+      title: const AppText('운동 결과 입력'),
       content: SizedBox(
         width: 420,
         child: SingleChildScrollView(
@@ -385,34 +425,39 @@ class _CreateQrSessionDialogState extends State<_CreateQrSessionDialog> {
               children: [
                 DropdownButtonFormField<String>(
                   initialValue: _sport,
-                  decoration: const InputDecoration(labelText: '운동 종목'),
+                  decoration: InputDecoration(labelText: context.tr('운동 종목')),
                   items: const [
-                    DropdownMenuItem(value: '농구', child: Text('농구')),
-                    DropdownMenuItem(value: '축구', child: Text('축구')),
-                    DropdownMenuItem(value: '런닝', child: Text('런닝')),
+                    DropdownMenuItem(value: '농구', child: AppText('농구')),
+                    DropdownMenuItem(value: '축구', child: AppText('축구')),
+                    DropdownMenuItem(value: '런닝', child: AppText('런닝')),
                   ],
                   onChanged: (value) => setState(() => _sport = value ?? '농구'),
                 ),
                 const SizedBox(height: 10),
                 TextFormField(
+                  errorBuilder: (context, error) => AppText(error),
                   controller: _team,
-                  decoration: const InputDecoration(
-                    labelText: '내 팀 / 러닝 크루 이름',
+                  decoration: InputDecoration(
+                    labelText: context.tr('내 팀 / 러닝 크루 이름'),
                   ),
                   maxLength: 30,
                   validator: (value) =>
                       (value?.trim().length ?? 0) < 2 ? '2자 이상 입력해주세요.' : null,
                 ),
                 TextFormField(
+                  errorBuilder: (context, error) => AppText(error),
                   controller: _opponent,
-                  decoration: const InputDecoration(labelText: '상대 팀 / 활동 이름'),
+                  decoration: InputDecoration(
+                    labelText: context.tr('상대 팀 / 활동 이름'),
+                  ),
                   maxLength: 30,
                   validator: (value) =>
                       (value?.trim().length ?? 0) < 2 ? '2자 이상 입력해주세요.' : null,
                 ),
                 TextFormField(
+                  errorBuilder: (context, error) => AppText(error),
                   controller: _place,
-                  decoration: const InputDecoration(labelText: '운동 장소'),
+                  decoration: InputDecoration(labelText: context.tr('운동 장소')),
                   maxLength: 100,
                   validator: (value) =>
                       (value?.trim().isEmpty ?? true) ? '운동 장소를 입력해주세요.' : null,
@@ -422,23 +467,27 @@ class _CreateQrSessionDialogState extends State<_CreateQrSessionDialog> {
                     children: [
                       Expanded(
                         child: TextFormField(
+                          errorBuilder: (context, error) => AppText(error),
                           controller: _teamScore,
                           keyboardType: TextInputType.number,
-                          decoration: const InputDecoration(
-                            labelText: '내 팀 점수',
+                          decoration: InputDecoration(
+                            labelText: context.tr('내 팀 점수'),
                           ),
                           validator: (value) => _validScore(value),
                         ),
                       ),
                       const Padding(
                         padding: EdgeInsets.symmetric(horizontal: 10),
-                        child: Text(':'),
+                        child: AppText(':'),
                       ),
                       Expanded(
                         child: TextFormField(
+                          errorBuilder: (context, error) => AppText(error),
                           controller: _opponentScore,
                           keyboardType: TextInputType.number,
-                          decoration: const InputDecoration(labelText: '상대 점수'),
+                          decoration: InputDecoration(
+                            labelText: context.tr('상대 점수'),
+                          ),
                           validator: (value) => _validScore(value),
                         ),
                       ),
@@ -449,7 +498,7 @@ class _CreateQrSessionDialogState extends State<_CreateQrSessionDialog> {
                       padding: EdgeInsets.only(top: 4),
                       child: Align(
                         alignment: Alignment.centerLeft,
-                        child: Text(
+                        child: AppText(
                           '경기 결과에 따라 티어 경험치 보너스가 달라져요.',
                           style: TextStyle(fontSize: 11, color: Colors.grey),
                         ),
@@ -458,12 +507,12 @@ class _CreateQrSessionDialogState extends State<_CreateQrSessionDialog> {
                 ] else ...[
                   DropdownButtonFormField<RunningDistance>(
                     initialValue: _distance,
-                    decoration: const InputDecoration(labelText: '러닝 거리'),
+                    decoration: InputDecoration(labelText: context.tr('러닝 거리')),
                     items: [
                       for (final distance in RunningDistance.values)
                         DropdownMenuItem(
                           value: distance,
-                          child: Text(distance.label),
+                          child: AppText(distance.label),
                         ),
                     ],
                     onChanged: (value) => setState(
@@ -471,10 +520,11 @@ class _CreateQrSessionDialogState extends State<_CreateQrSessionDialog> {
                     ),
                   ),
                   TextFormField(
+                    errorBuilder: (context, error) => AppText(error),
                     controller: _runningTime,
-                    decoration: const InputDecoration(
-                      labelText: '완주 시간',
-                      hintText: 'HH:MM:SS',
+                    decoration: InputDecoration(
+                      labelText: context.tr('완주 시간'),
+                      hintText: context.tr('HH:MM:SS'),
                     ),
                     validator: (value) => _durationSeconds(value ?? '') == null
                         ? '00:30:00 형식으로 입력해주세요.'
@@ -486,7 +536,7 @@ class _CreateQrSessionDialogState extends State<_CreateQrSessionDialog> {
                     padding: const EdgeInsets.only(top: 8),
                     child: Align(
                       alignment: Alignment.centerLeft,
-                      child: Text(
+                      child: AppText(
                         _error!,
                         style: TextStyle(
                           color: Theme.of(context).colorScheme.error,
@@ -502,9 +552,9 @@ class _CreateQrSessionDialogState extends State<_CreateQrSessionDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('취소'),
+          child: const AppText('취소'),
         ),
-        FilledButton(onPressed: _submit, child: const Text('QR 발급')),
+        FilledButton(onPressed: _submit, child: const AppText('QR 발급')),
       ],
     );
   }
@@ -541,33 +591,33 @@ class _ScanQrTabState extends State<_ScanQrTab> {
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (dialogContext) => AlertDialog(
-          title: const Text('운동 인증 확인'),
+          title: const AppText('운동 인증 확인'),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
+              AppText(
                 '${session.sport} · ${session.teamName} vs ${session.opponentName}',
                 style: const TextStyle(fontWeight: FontWeight.w600),
               ),
               const SizedBox(height: 8),
-              Text('결과: ${session.resultLabel}'),
-              Text('장소: ${session.place}'),
-              Text(
+              AppText('결과: ${session.resultLabel}'),
+              AppText('장소: ${session.place}'),
+              AppText(
                 '일시: ${session.matchAt.year}.${session.matchAt.month}.${session.matchAt.day}',
               ),
               const SizedBox(height: 10),
-              const Text('참가 사실과 경기 결과가 맞는지 확인한 뒤 인증해주세요.'),
+              const AppText('참가 사실과 경기 결과가 맞는지 확인한 뒤 인증해주세요.'),
             ],
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogContext, false),
-              child: const Text('취소'),
+              child: const AppText('취소'),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(dialogContext, true),
-              child: const Text('참가 인증'),
+              child: const AppText('참가 인증'),
             ),
           ],
         ),
@@ -633,7 +683,7 @@ class _ScanQrTabState extends State<_ScanQrTab> {
                 errorBuilder: (context, error) => Center(
                   child: Padding(
                     padding: const EdgeInsets.all(24),
-                    child: Text(
+                    child: AppText(
                       '카메라를 사용할 수 없어요. 앱의 카메라 권한을 허용한 뒤 다시 시도해주세요.\n$error',
                       textAlign: TextAlign.center,
                     ),
@@ -675,10 +725,10 @@ class _ScanQrTabState extends State<_ScanQrTab> {
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 18),
           child: Column(
             children: [
-              const Text('운동 주최자가 발급한 QR 코드를 사각형 안에 맞춰주세요.'),
+              const AppText('운동 주최자가 발급한 QR 코드를 사각형 안에 맞춰주세요.'),
               if (_status != null) ...[
                 const SizedBox(height: 8),
-                Text(
+                AppText(
                   _status!,
                   textAlign: TextAlign.center,
                   style: TextStyle(
@@ -696,7 +746,7 @@ class _ScanQrTabState extends State<_ScanQrTab> {
                           _lastHandledValue = null;
                         }),
                   icon: const Icon(Icons.refresh_rounded, size: 18),
-                  label: const Text('다시 스캔'),
+                  label: const AppText('다시 스캔'),
                 ),
               ],
             ],
@@ -727,7 +777,7 @@ class _QrHistoryTab extends StatelessWidget {
       return const Center(
         child: Padding(
           padding: EdgeInsets.all(28),
-          child: Text('아직 QR로 인증한 운동이 없어요.'),
+          child: AppText('아직 QR로 인증한 운동이 없어요.'),
         ),
       );
     }
@@ -747,15 +797,15 @@ class _QrHistoryTab extends StatelessWidget {
                     : Icons.sports_basketball_rounded,
               ),
             ),
-            title: Text(
+            title: AppText(
               '${session.sport} · ${session.teamName}',
               style: const TextStyle(fontWeight: FontWeight.w600),
             ),
-            subtitle: Text(
+            subtitle: AppText(
               '${session.place}\n${session.resultLabel} · ${session.attendeeIds.length}명 출석 확인 · ${host && !session.attendeeIds.contains(session.hostId) ? '참가자 인증 대기' : 'XP 지급 조건 확인됨'}',
             ),
             isThreeLine: true,
-            trailing: Chip(label: Text(host ? '주최' : '참가')),
+            trailing: Chip(label: AppText(host ? '주최' : '참가')),
           ),
         );
       },
@@ -775,7 +825,7 @@ class _PrototypeNotice extends StatelessWidget {
         color: scheme.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(14),
       ),
-      child: const Text(
+      child: const AppText(
         'QR 발급만으로 출석이나 XP가 지급되지 않아요. 다른 회원이 QR을 스캔하고 참가 인증을 완료하면 참가자와 주최자의 개인 티어 경험치가 각각 1회 지급돼요. DEMO는 기기에만 저장되며 실제 경기 결과를 증명하거나 공개 랭킹을 변경하지 않아요.',
         style: TextStyle(fontSize: 12),
       ),

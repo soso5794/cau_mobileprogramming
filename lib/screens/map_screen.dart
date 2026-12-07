@@ -1,3 +1,4 @@
+import 'package:exercise_assist/l10n/app_localizations.dart';
 import '../map/map_attribution.dart';
 import 'dart:async';
 import 'dart:ui' show ImageFilter;
@@ -152,7 +153,7 @@ class _MapScreenState extends State<MapScreen> {
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
-          content: Text('${location.name} · 빨간 핀을 누르면 날씨와 운동 지수를 볼 수 있어요.'),
+          content: AppText('${location.name} · 빨간 핀을 누르면 날씨와 운동 지수를 볼 수 있어요.'),
           duration: const Duration(seconds: 3),
         ),
       );
@@ -196,7 +197,7 @@ class _MapScreenState extends State<MapScreen> {
       _map.move(_latLng(me.latitude, me.longitude), zoom);
     } on LocationFailure catch (e) {
       if (mounted && _tabActive) {
-        messenger.showSnackBar(SnackBar(content: Text(e.message)));
+        messenger.showSnackBar(SnackBar(content: AppText(e.message)));
       }
     } finally {
       if (mounted) setState(() => _locating = false);
@@ -243,7 +244,7 @@ class _MapScreenState extends State<MapScreen> {
             shrinkWrap: true,
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
             children: [
-              const Text(
+              const AppText(
                 '내 운동 장소',
                 style: TextStyle(fontSize: 19, fontWeight: FontWeight.w600),
               ),
@@ -251,7 +252,7 @@ class _MapScreenState extends State<MapScreen> {
               if (entries.isEmpty)
                 const Padding(
                   padding: EdgeInsets.symmetric(vertical: 16),
-                  child: Text(
+                  child: AppText(
                     '아직 저장한 장소가 없어요. 지도에서 마커를 눌러 저장하거나, '
                     '주간 계획이나 운동 분석에서 자주 가는 위치를 등록하면 여기에 표시돼요.',
                   ),
@@ -260,11 +261,11 @@ class _MapScreenState extends State<MapScreen> {
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   leading: Icon(sportIcon(e.sport), color: sportColor(e.sport)),
-                  title: Text(
+                  title: AppText(
                     e.name,
                     style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
-                  subtitle: Text(
+                  subtitle: AppText(
                     SportPlaces.byName(e.name) != null ||
                             app.savedPlace(e.name) != null ||
                             _searchedByName.containsKey(e.name)
@@ -298,7 +299,7 @@ class _MapScreenState extends State<MapScreen> {
                   context.go(AppRoutes.planPage);
                 },
                 icon: const Icon(Icons.edit_location_alt_outlined),
-                label: const Text('주간 계획에서 위치 등록'),
+                label: const AppText('주간 계획에서 위치 등록'),
               ),
             ],
           ),
@@ -326,7 +327,7 @@ class _MapScreenState extends State<MapScreen> {
             shrinkWrap: true,
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
             children: [
-              Text(
+              AppText(
                 pin.place,
                 style: const TextStyle(
                   fontSize: 19,
@@ -334,7 +335,7 @@ class _MapScreenState extends State<MapScreen> {
                 ),
               ),
               const SizedBox(height: 2),
-              Text(
+              AppText(
                 '모집 중인 글 ${pin.posts.length}개',
                 style: TextStyle(
                   color: Theme.of(sheetContext).colorScheme.onSurfaceVariant,
@@ -351,12 +352,14 @@ class _MapScreenState extends State<MapScreen> {
                       color: sportColor(post.sport),
                     ),
                     title: Text(
-                      post.title,
+                      post.isDemo || post.id.startsWith('sample-member-')
+                          ? context.tr(post.title)
+                          : post.title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(fontWeight: FontWeight.w600),
                     ),
-                    subtitle: Text(
+                    subtitle: AppText(
                       '${post.time}\n${post.people} · ${post.sourceLabel}',
                     ),
                     isThreeLine: true,
@@ -390,7 +393,7 @@ class _MapScreenState extends State<MapScreen> {
                         );
                       },
                       icon: const Icon(Icons.wb_sunny_outlined),
-                      label: const Text('이곳 날씨'),
+                      label: const AppText('이곳 날씨'),
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -403,7 +406,7 @@ class _MapScreenState extends State<MapScreen> {
                         );
                       },
                       icon: const Icon(Icons.edit_outlined),
-                      label: const Text('모집글 쓰기'),
+                      label: const AppText('모집글 쓰기'),
                     ),
                   ),
                 ],
@@ -675,8 +678,8 @@ class _MapScreenState extends State<MapScreen> {
                               _results = [];
                               _searchMessage = null;
                             }),
-                            decoration: const InputDecoration(
-                              hintText: '장소, 주소 검색',
+                            decoration: InputDecoration(
+                              hintText: context.tr('장소, 주소 검색'),
                               filled: false,
                               border: InputBorder.none,
                               enabledBorder: InputBorder.none,
@@ -690,7 +693,7 @@ class _MapScreenState extends State<MapScreen> {
                         ),
                         if (_query.text.isNotEmpty || _picked != null)
                           IconButton(
-                            tooltip: '검색 지우기',
+                            tooltip: context.tr('검색 지우기'),
                             onPressed: _clearSearch,
                             icon: Icon(
                               Icons.cancel,
@@ -700,7 +703,7 @@ class _MapScreenState extends State<MapScreen> {
                           ),
                         IconButton(
                           key: const ValueKey('map-search-button'),
-                          tooltip: '검색',
+                          tooltip: context.tr('검색'),
                           onPressed: _searching ? null : _runSearch,
                           icon: _searching
                               ? const SizedBox(
@@ -796,7 +799,7 @@ class _MapScreenState extends State<MapScreen> {
                       borderRadius: BorderRadius.circular(10),
                       child: Padding(
                         padding: const EdgeInsets.all(10),
-                        child: Text(
+                        child: AppText(
                           _searchMessage!,
                           style: TextStyle(fontSize: 12, color: scheme.error),
                         ),
@@ -821,14 +824,14 @@ class _MapScreenState extends State<MapScreen> {
                           children: [
                             ListTile(
                               dense: true,
-                              title: Text(
+                              title: AppText(
                                 '검색 결과 ${_results.length}곳',
                                 style: const TextStyle(
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),
                               trailing: IconButton(
-                                tooltip: '결과 닫기',
+                                tooltip: context.tr('결과 닫기'),
                                 icon: const Icon(Icons.close),
                                 onPressed: () => setState(() => _results = []),
                               ),
@@ -840,14 +843,14 @@ class _MapScreenState extends State<MapScreen> {
                                   Icons.place_outlined,
                                   color: scheme.primary,
                                 ),
-                                title: Text(
+                                title: AppText(
                                   r.name,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                 ),
                                 subtitle: r.address.isEmpty
                                     ? null
-                                    : Text(
+                                    : AppText(
                                         r.address,
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
@@ -891,7 +894,7 @@ class _MapScreenState extends State<MapScreen> {
                       borderRadius: BorderRadius.circular(100),
                       child: IconButton(
                         key: const ValueKey('map-locate-button'),
-                        tooltip: '내 위치',
+                        tooltip: context.tr('내 위치'),
                         onPressed: _locating ? null : _locate,
                         icon: _locating
                             ? const SizedBox(
@@ -1082,7 +1085,7 @@ class _MapHintState extends State<_MapHint> {
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
           child: Text(
-            visible.message,
+            context.tr(visible.message),
             key: const ValueKey('map-hint'),
             style: TextStyle(
               fontSize: 12,
@@ -1152,7 +1155,7 @@ class _PostCard extends StatelessWidget {
                     ),
                     const SizedBox(width: 4),
                     Expanded(
-                      child: Text(
+                      child: AppText(
                         post.time,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -1167,7 +1170,9 @@ class _PostCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  post.title,
+                  post.isDemo || post.id.startsWith('sample-member-')
+                      ? context.tr(post.title)
+                      : post.title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
@@ -1179,7 +1184,7 @@ class _PostCard extends StatelessWidget {
                 Row(
                   children: [
                     Expanded(
-                      child: Text(
+                      child: AppText(
                         post.place,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -1189,7 +1194,7 @@ class _PostCard extends StatelessWidget {
                         ),
                       ),
                     ),
-                    Text(
+                    AppText(
                       post.peopleLabel,
                       style: const TextStyle(
                         fontSize: 12,
@@ -1253,7 +1258,7 @@ class _MapChip extends StatelessWidget {
                   ),
                   const SizedBox(width: 4),
                 ],
-                Text(
+                AppText(
                   label,
                   style: TextStyle(
                     fontSize: 13,
@@ -1364,7 +1369,7 @@ class _HaloText extends StatelessWidget {
     );
     return Stack(
       children: [
-        Text(
+        AppText(
           text,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
@@ -1375,7 +1380,7 @@ class _HaloText extends StatelessWidget {
               ..color = Colors.white,
           ),
         ),
-        Text(
+        AppText(
           text,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
@@ -1459,7 +1464,7 @@ class _PlaceCard extends StatelessWidget {
                 Row(
                   children: [
                     Expanded(
-                      child: Text(
+                      child: AppText(
                         place.name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -1478,7 +1483,7 @@ class _PlaceCard extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 2),
-                Text(
+                AppText(
                   distance == null
                       ? '${place.area} · ${place.kind}'
                       : '${formatDistance(distance!)} · ${place.kind}',
@@ -1550,7 +1555,7 @@ class _PostPinMarker extends StatelessWidget {
                 children: [
                   Icon(sportIcon(pin.mainSport), size: 14, color: onColor),
                   const SizedBox(width: 4),
-                  Text(
+                  AppText(
                     '모집 ${pin.posts.length}',
                     maxLines: 1,
                     style: TextStyle(

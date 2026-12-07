@@ -1,3 +1,4 @@
+import 'package:exercise_assist/l10n/app_localizations.dart';
 import 'dart:convert';
 
 import '../league/league_screens.dart';
@@ -74,14 +75,14 @@ class _MateMatchingScreenState extends State<MateMatchingScreen> {
             28 + MediaQuery.paddingOf(context).bottom,
           ),
           children: [
-            Text(
+            AppText(
               '나와 잘 맞는 운동 메이트',
               style: Theme.of(
                 context,
               ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: 6),
-            Text(
+            AppText(
               '모집글이 아닌 실제 회원 프로필을 비교해 나와 잘 맞는 운동 상대를 추천해요.',
               style: TextStyle(color: scheme.onSurfaceVariant),
             ),
@@ -94,18 +95,18 @@ class _MateMatchingScreenState extends State<MateMatchingScreen> {
                     children: [
                       const Icon(Icons.sports_outlined, size: 40),
                       const SizedBox(height: 8),
-                      const Text('먼저 관심 운동을 등록해주세요.'),
+                      const AppText('먼저 관심 운동을 등록해주세요.'),
                       const SizedBox(height: 10),
                       FilledButton(
                         onPressed: () => context.push(AppRoutes.editProfile),
-                        child: const Text('운동 프로필 설정'),
+                        child: const AppText('운동 프로필 설정'),
                       ),
                     ],
                   ),
                 ),
               )
             else ...[
-              Text(
+              AppText(
                 '내 관심 종목',
                 style: Theme.of(
                   context,
@@ -138,7 +139,7 @@ class _MateMatchingScreenState extends State<MateMatchingScreen> {
                     color: scheme.tertiaryContainer.withAlpha(90),
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: const Text(
+                  child: const AppText(
                     '현재 로컬 모드에서는 기본 매칭 점수만 계산해요. 실제 AI 후보 분석은 공용 서버 모드에서 사용할 수 있어요.',
                     style: TextStyle(fontSize: 12),
                   ),
@@ -159,7 +160,7 @@ class _MateMatchingScreenState extends State<MateMatchingScreen> {
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
                     : const Icon(Icons.auto_awesome),
-                label: Text(
+                label: AppText(
                   _aiAnalyzing
                       ? 'AI가 메이트를 분석하고 있어요...'
                       : (app.usesLocalAi
@@ -170,7 +171,7 @@ class _MateMatchingScreenState extends State<MateMatchingScreen> {
               if (_aiError != null)
                 Padding(
                   padding: const EdgeInsets.only(top: 8),
-                  child: Text(
+                  child: AppText(
                     _aiError!,
                     style: TextStyle(color: scheme.error, fontSize: 12),
                   ),
@@ -183,12 +184,15 @@ class _MateMatchingScreenState extends State<MateMatchingScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
+                        const AppText(
                           'AI 매칭 분석',
                           style: TextStyle(fontWeight: FontWeight.w600),
                         ),
                         const SizedBox(height: 5),
-                        Text(_aiSummary!, style: const TextStyle(height: 1.4)),
+                        AppText(
+                          _aiSummary!,
+                          style: const TextStyle(height: 1.4),
+                        ),
                       ],
                     ),
                   ),
@@ -197,14 +201,14 @@ class _MateMatchingScreenState extends State<MateMatchingScreen> {
               Row(
                 children: [
                   Expanded(
-                    child: Text(
+                    child: AppText(
                       '추천 결과',
                       style: Theme.of(context).textTheme.titleLarge?.copyWith(
                         fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
-                  Text(
+                  AppText(
                     '${suggestions.length}명',
                     style: TextStyle(
                       color: scheme.primary,
@@ -218,7 +222,7 @@ class _MateMatchingScreenState extends State<MateMatchingScreen> {
                 const Card(
                   child: Padding(
                     padding: EdgeInsets.all(20),
-                    child: Text(
+                    child: AppText(
                       '조건에 맞는 다른 회원이 아직 없어요. 관심 종목이나 운동 프로필을 확인해 주세요.',
                     ),
                   ),
@@ -237,7 +241,7 @@ class _MateMatchingScreenState extends State<MateMatchingScreen> {
                 color: scheme.surfaceContainerHighest.withAlpha(100),
                 borderRadius: BorderRadius.circular(14),
               ),
-              child: const Text(
+              child: const AppText(
                 '추천 대상은 모집글이 아닌 다른 회원의 공개 운동 프로필입니다. 기본 적합도 점수는 앱이 계산하고, AI 분석은 상위 회원의 특징과 공통점, 함께할 운동을 설명합니다. 이메일·계정 ID는 AI에 전송하지 않아요.',
                 style: TextStyle(fontSize: 12),
               ),
@@ -259,7 +263,7 @@ class _MateMatchingScreenState extends State<MateMatchingScreen> {
     );
     if (widget.embedded) return content;
     return Scaffold(
-      appBar: AppBar(title: const Text('운동 메이트')),
+      appBar: AppBar(title: const AppText('운동 메이트')),
       body: content,
     );
   }
@@ -349,7 +353,7 @@ $payload''';
 
     try {
       final answer = await app.aiGateway.answer([
-        AiTurn(prompt, fromUser: true),
+        AiTurn(context.tr(prompt), fromUser: true),
       ], purpose: AiRequestPurpose.mateMatch);
       if (!mounted || generation != _analysisGeneration) return;
       setState(() {
@@ -394,11 +398,13 @@ $payload''';
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          member.nickname,
+                          member.isDemo
+                              ? context.tr(member.nickname)
+                              : member.nickname,
                           style: Theme.of(context).textTheme.titleLarge
                               ?.copyWith(fontWeight: FontWeight.w600),
                         ),
-                        Text(
+                        AppText(
                           '${member.common['region'] ?? '지역 미설정'} · $sport 메이트 · ${WorkoutTier.forXp(member.tierExperiencePoints).displayName}',
                           style: TextStyle(color: scheme.onSurfaceVariant),
                         ),
@@ -408,18 +414,18 @@ $payload''';
                 ],
               ),
               const SizedBox(height: 14),
-              Text(
+              AppText(
                 sport == '런닝'
                     ? '러닝 페이스 ${answers['pace'] ?? '미설정'} · 목표 거리 ${answers['distance'] ?? '미설정'}'
                     : '실력 ${answers['skill'] ?? '미설정'} · 포지션 ${answers['positions'] ?? '무관'}',
               ),
               const SizedBox(height: 6),
-              Text('선호 시간 ${member.common['times'] ?? '미설정'}'),
-              Text(
+              AppText('선호 시간 ${member.common['times'] ?? '미설정'}'),
+              AppText(
                 '활동 티어 ${WorkoutTier.forXp(member.tierExperiencePoints).displayName} · ${member.tierExperiencePoints} XP',
               ),
               const SizedBox(height: 10),
-              Text(
+              AppText(
                 member.common['bio']?.trim().isNotEmpty == true
                     ? member.common['bio']!
                     : '등록된 자기소개가 없어요.',
@@ -436,7 +442,7 @@ $payload''';
                   );
                 },
                 icon: const Icon(Icons.event_available),
-                label: const Text('운동 약속 제안 · 이 기기'),
+                label: const AppText('운동 약속 제안 · 이 기기'),
               ),
               FilledButton.icon(
                 onPressed: () async {
@@ -446,12 +452,12 @@ $payload''';
                   if (sheetContext.mounted) {
                     Navigator.pop(sheetContext);
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('메이트 초대 문구를 복사했어요.')),
+                      const SnackBar(content: AppText('메이트 초대 문구를 복사했어요.')),
                     );
                   }
                 },
                 icon: const Icon(Icons.copy_rounded),
-                label: const Text('초대 문구 복사'),
+                label: const AppText('초대 문구 복사'),
               ),
             ],
           ),
@@ -501,7 +507,7 @@ class _MyMatchCriteria extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
+          AppText(
             '내 매칭 기준',
             style: Theme.of(
               context,
@@ -514,7 +520,7 @@ class _MyMatchCriteria extends StatelessWidget {
             children: [
               for (final item in criteria)
                 Chip(
-                  label: Text(item),
+                  label: AppText(item),
                   visualDensity: VisualDensity.compact,
                   materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   backgroundColor: scheme.surface.withAlpha(220),
@@ -609,14 +615,14 @@ class _SuggestionCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
+                      AppText(
                         title,
                         style: const TextStyle(
                           fontWeight: FontWeight.w600,
                           fontSize: 16,
                         ),
                       ),
-                      Text(
+                      AppText(
                         subtitle,
                         style: TextStyle(
                           color: scheme.onSurfaceVariant,
@@ -637,7 +643,7 @@ class _SuggestionCard extends StatelessWidget {
                     color: scheme.primaryContainer,
                     borderRadius: BorderRadius.circular(20),
                   ),
-                  child: Text(
+                  child: AppText(
                     '${suggestion.score}점',
                     style: TextStyle(
                       color: scheme.onPrimaryContainer,
@@ -662,7 +668,10 @@ class _SuggestionCard extends StatelessWidget {
                       color: scheme.surfaceContainerHighest,
                       borderRadius: BorderRadius.circular(20),
                     ),
-                    child: Text(reason, style: const TextStyle(fontSize: 11)),
+                    child: AppText(
+                      reason,
+                      style: const TextStyle(fontSize: 11),
+                    ),
                   ),
               ],
             ),
@@ -670,12 +679,12 @@ class _SuggestionCard extends StatelessWidget {
             OutlinedButton.icon(
               onPressed: onOpenMember,
               icon: const Icon(Icons.person_search_outlined),
-              label: const Text('프로필 및 초대 문구 보기'),
+              label: const AppText('프로필 및 초대 문구 보기'),
             ),
             if (member.isDemo)
               const Padding(
                 padding: EdgeInsets.only(top: 5),
-                child: Text(
+                child: AppText(
                   '시연용 프로필',
                   style: TextStyle(fontSize: 11, color: Colors.grey),
                 ),

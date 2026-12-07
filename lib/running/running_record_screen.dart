@@ -1,3 +1,4 @@
+import 'package:exercise_assist/l10n/app_localizations.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -34,9 +35,9 @@ class RunningRecordScreen extends StatelessWidget {
       animation: controller,
       builder: (context, _) => Scaffold(
         appBar: AppBar(
-          title: const Text('러닝 기록'),
+          title: const AppText('러닝 기록'),
           leading: IconButton(
-            tooltip: '내정보',
+            tooltip: context.tr('내정보'),
             icon: const Icon(Icons.arrow_back),
             onPressed: () => context.go(AppRoutes.me),
           ),
@@ -52,7 +53,7 @@ class RunningRecordScreen extends StatelessWidget {
                   key: const Key('start-running-from-records'),
                   onPressed: () => context.push(AppRoutes.runningSession),
                   icon: const Icon(Icons.directions_run),
-                  label: const Text('직접 러닝 측정'),
+                  label: const AppText('직접 러닝 측정'),
                 ),
                 const SizedBox(height: 12),
                 FilledButton.icon(
@@ -61,18 +62,18 @@ class RunningRecordScreen extends StatelessWidget {
                       ? null
                       : () => _import(context, controller),
                   icon: const Icon(Icons.download),
-                  label: const Text('기록 가져오기'),
+                  label: const AppText('기록 가져오기'),
                 ),
                 if (kIsWeb || defaultTargetPlatform != TargetPlatform.android)
                   const Padding(
                     padding: EdgeInsets.symmetric(vertical: 12),
-                    child: Text('기록 가져오기는 Android 앱에서 사용할 수 있어요.'),
+                    child: AppText('기록 가져오기는 Android 앱에서 사용할 수 있어요.'),
                   ),
                 if (controller.busy) const LinearProgressIndicator(),
                 if (controller.records.any((r) => r.isExample))
                   const Padding(
                     padding: EdgeInsets.symmetric(vertical: 12),
-                    child: Text('테스트용 예시 기록 3개가 포함되어 있어요.'),
+                    child: AppText('테스트용 예시 기록 3개가 포함되어 있어요.'),
                   ),
                 _Failure(
                   controller: controller,
@@ -83,7 +84,7 @@ class RunningRecordScreen extends StatelessWidget {
                 if (!controller.busy && controller.records.isEmpty)
                   const Padding(
                     padding: EdgeInsets.symmetric(vertical: 36),
-                    child: Text(
+                    child: AppText(
                       '저장된 러닝 기록이 없어요. 직접 측정하거나 GPS 경로가 있는 기록을 가져와보세요.',
                       textAlign: TextAlign.center,
                     ),
@@ -124,25 +125,25 @@ class _ImportScreenState extends State<_ImportScreen> {
       builder: (context, _) {
         if (c.scope != scope) {
           return const Scaffold(
-            body: Center(child: Text('계정이 바뀌었어요. 기록 화면을 다시 열어주세요.')),
+            body: Center(child: AppText('계정이 바뀌었어요. 기록 화면을 다시 열어주세요.')),
           );
         }
         return Scaffold(
-          appBar: AppBar(title: const Text('기록 가져오기')),
+          appBar: AppBar(title: const AppText('기록 가져오기')),
           body: ListView(
             padding: const EdgeInsets.all(20),
             children: [
-              const Text(
+              const AppText(
                 '최근 30일의 러닝 기록',
                 style: TextStyle(fontWeight: FontWeight.w600, fontSize: 20),
               ),
               const SizedBox(height: 8),
-              const Text('기록을 선택하면 GPS 경로 접근을 요청해요. 경로가 없는 기록은 저장하지 않아요.'),
+              const AppText('기록을 선택하면 GPS 경로 접근을 요청해요. 경로가 없는 기록은 저장하지 않아요.'),
               if (c.busy) const LinearProgressIndicator(),
               if (message != null)
                 Padding(
                   padding: const EdgeInsets.all(12),
-                  child: Text(message!),
+                  child: AppText(message!),
                 ),
               _Failure(
                 controller: c,
@@ -153,7 +154,7 @@ class _ImportScreenState extends State<_ImportScreen> {
               if (c.candidates.isEmpty) ...[
                 const Padding(
                   padding: EdgeInsets.symmetric(vertical: 32),
-                  child: Text(
+                  child: AppText(
                     '가져올 수 있는 GPS 러닝 기록이 없어요. 운동 앱의 Health Connect 동기화 설정을 확인해주세요.',
                   ),
                 ),
@@ -163,7 +164,7 @@ class _ImportScreenState extends State<_ImportScreen> {
                       : () async {
                           await c.findCandidates();
                         },
-                  child: const Text('다시 조회'),
+                  child: const AppText('다시 조회'),
                 ),
               ],
               for (final r in c.candidates)
@@ -212,9 +213,9 @@ class _RunningRecordDetailScreenState extends State<RunningRecordDetailScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: const Text('러닝 상세'),
+      title: const AppText('러닝 상세'),
       leading: IconButton(
-        tooltip: '러닝 기록',
+        tooltip: context.tr('러닝 기록'),
         icon: const Icon(Icons.arrow_back),
         onPressed: () => context.go(AppRoutes.runningRecords),
       ),
@@ -233,11 +234,11 @@ class _RunningRecordDetailScreenState extends State<RunningRecordDetailScreen> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(controller?.error ?? '기록을 찾을 수 없어요. 목록을 다시 확인해주세요.'),
+                  AppText(controller?.error ?? '기록을 찾을 수 없어요. 목록을 다시 확인해주세요.'),
                   TextButton(
                     onPressed: () =>
                         setState(() => record = controller!.detail(widget.id)),
-                    child: const Text('다시 시도'),
+                    child: const AppText('다시 시도'),
                   ),
                 ],
               ),
@@ -247,13 +248,13 @@ class _RunningRecordDetailScreenState extends State<RunningRecordDetailScreen> {
         return ListView(
           padding: const EdgeInsets.all(20),
           children: [
-            Text(r.title, style: Theme.of(context).textTheme.titleLarge),
-            if (r.isExample) const Text('테스트용 예시 기록 · 경로와 수치는 가상 데이터예요.'),
-            Text(r.dateLabel),
+            AppText(r.title, style: Theme.of(context).textTheme.titleLarge),
+            if (r.isExample) const AppText('테스트용 예시 기록 · 경로와 수치는 가상 데이터예요.'),
+            AppText(r.dateLabel),
             const SizedBox(height: 16),
             _Metrics(record: r),
             const SizedBox(height: 8),
-            Text(
+            AppText(
               r.isMeasured
                   ? '휴대폰 GPS로 직접 측정한 기록이에요. 운동 시간과 평균 페이스는 일시정지를 제외한 시간 기준이에요.'
                   : '총 시간은 시작부터 종료까지의 경과 시간이며, 평균 페이스는 총 시간 기준이에요.',
@@ -281,9 +282,11 @@ class _Metrics extends StatelessWidget {
     spacing: 24,
     runSpacing: 10,
     children: [
-      Text('거리 ${record.distanceLabel}'),
-      Text('${record.isMeasured ? '운동 시간' : '총 시간'} ${record.durationLabel}'),
-      Text('평균 페이스 ${record.paceLabel}'),
+      AppText('거리 ${record.distanceLabel}'),
+      AppText(
+        '${record.isMeasured ? '운동 시간' : '총 시간'} ${record.durationLabel}',
+      ),
+      AppText('평균 페이스 ${record.paceLabel}'),
     ],
   );
 }
@@ -297,13 +300,17 @@ class _RecordTile extends StatelessWidget {
     child: ListTile(
       contentPadding: const EdgeInsets.all(14),
       onTap: onTap,
-      title: Text(record.title, maxLines: 3, overflow: TextOverflow.ellipsis),
+      title: AppText(
+        record.title,
+        maxLines: 3,
+        overflow: TextOverflow.ellipsis,
+      ),
       subtitle: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (record.isExample) const Text('예시 기록'),
-          if (record.isMeasured) const Text('휴대폰 GPS 직접 측정'),
-          Text(record.dateLabel),
+          if (record.isExample) const AppText('예시 기록'),
+          if (record.isMeasured) const AppText('휴대폰 GPS 직접 측정'),
+          AppText(record.dateLabel),
           const SizedBox(height: 8),
           _Metrics(record: record),
         ],
@@ -326,20 +333,20 @@ class _Failure extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(controller.error!),
+                AppText(controller.error!),
                 Wrap(
                   spacing: 8,
                   children: [
                     TextButton(
                       onPressed: controller.busy ? null : retry,
-                      child: const Text('다시 시도'),
+                      child: const AppText('다시 시도'),
                     ),
                     if (controller.canOpenSettings)
                       TextButton(
                         onPressed: controller.busy
                             ? null
                             : controller.openSettings,
-                        child: const Text('설정 열기'),
+                        child: const AppText('설정 열기'),
                       ),
                   ],
                 ),
@@ -435,13 +442,15 @@ class _RouteMapState extends State<RunningRouteMap> {
                 padding: const EdgeInsets.all(8),
                 child: Column(
                   children: [
-                    const Text('지도 배경을 불러오지 못했어요. 저장된 경로와 운동 수치는 계속 볼 수 있어요.'),
+                    const AppText(
+                      '지도 배경을 불러오지 못했어요. 저장된 경로와 운동 수치는 계속 볼 수 있어요.',
+                    ),
                     TextButton(
                       onPressed: () => setState(() {
                         failed = false;
                         attempt++;
                       }),
-                      child: const Text('지도 재시도'),
+                      child: const AppText('지도 재시도'),
                     ),
                   ],
                 ),

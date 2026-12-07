@@ -1,3 +1,4 @@
+import 'package:exercise_assist/l10n/app_localizations.dart';
 import '../league/league_screens.dart';
 import '../members/email_verification_widgets.dart';
 import 'package:flutter/material.dart';
@@ -103,8 +104,8 @@ class _ProfileTabsState extends State<_ProfileTabs>
       builder: (context, constraints) {
         // Keep full labels and all account actions usable on narrow/large-text views.
         final labelWidth = TextPainter(
-          text: const TextSpan(
-            text: '내정보캘린더',
+          text: TextSpan(
+            text: context.tr('내정보캘린더'),
             style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
           ),
           textDirection: Directionality.of(context),
@@ -148,12 +149,12 @@ class _ProfileTabsState extends State<_ProfileTabs>
           tabs: [
             Tab(
               key: const Key('profile-tab-info'),
-              text: '내정보',
+              text: context.tr('내정보'),
               height: tabHeight,
             ),
             Tab(
               key: const Key('profile-tab-calendar'),
-              text: '캘린더',
+              text: context.tr('캘린더'),
               height: tabHeight,
             ),
           ],
@@ -263,20 +264,20 @@ class _ProfileTabsState extends State<_ProfileTabs>
           children: [
             const Padding(
               padding: EdgeInsets.fromLTRB(20, 0, 20, 4),
-              child: Text(
+              child: AppText(
                 '추가할 운동을 선택하세요',
                 style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
               ),
             ),
             const Padding(
               padding: EdgeInsets.fromLTRB(20, 0, 20, 8),
-              child: Text('선택하면 그 운동의 실력·횟수 같은 추가 정보를 입력해요.'),
+              child: AppText('선택하면 그 운동의 실력·횟수 같은 추가 정보를 입력해요.'),
             ),
             for (final s in remaining)
               ListTile(
                 key: Key('add-sport-$s'),
                 leading: Icon(sportIcon(s), color: sportColor(s)),
-                title: Text(s),
+                title: AppText(s),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => Navigator.pop(c, s),
               ),
@@ -338,11 +339,13 @@ class _ProfileTabsState extends State<_ProfileTabs>
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Text(
-                        vm.emailVerified ? '이메일 인증 완료' : '이메일 인증이 필요해요',
+                        context.tr(
+                          vm.emailVerified ? '이메일 인증 완료' : '이메일 인증이 필요해요',
+                        ),
                         key: const Key('email-verification-status'),
                       ),
                       if (!vm.emailVerified) ...[
-                        const Text(
+                        const AppText(
                           '기존 계정과 운동 기록은 유지됩니다. 이메일 인증으로 주소 소유를 확인해주세요.',
                         ),
                         OutlinedButton(
@@ -355,7 +358,7 @@ class _ProfileTabsState extends State<_ProfileTabs>
                                   description: '가입한 이메일로 받은 인증번호를 입력해주세요.',
                                   onSubmit: vm.confirmEmailVerification,
                                 ),
-                          child: const Text('내 이메일 인증하기'),
+                          child: const AppText('내 이메일 인증하기'),
                         ),
                       ],
                     ],
@@ -376,7 +379,7 @@ class _ProfileTabsState extends State<_ProfileTabs>
             TextButton.icon(
               onPressed: () => openLeague(context, kind: 'activity'),
               icon: const Icon(Icons.history),
-              label: const Text('전체 운동 이력'),
+              label: const AppText('전체 운동 이력'),
             ),
             MemberError(vm),
             const SizedBox(height: 24),
@@ -428,7 +431,7 @@ class _ProfileTabsState extends State<_ProfileTabs>
                       await vm.logout();
                     },
               icon: const Icon(Icons.logout),
-              label: const Text('로그아웃'),
+              label: const AppText('로그아웃'),
             ),
           ],
         ),
@@ -463,7 +466,7 @@ class _ProfileTabsState extends State<_ProfileTabs>
                     padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
                     child: Align(
                       alignment: Alignment.bottomLeft,
-                      child: Text(
+                      child: AppText(
                         'MY PROFILE · ${sportDisplayName(coverSport)}',
                         style: const TextStyle(
                           color: Colors.white,
@@ -505,7 +508,7 @@ class _ProfileTabsState extends State<_ProfileTabs>
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      p.nickname,
+                      p.isDemo ? context.tr(p.nickname) : p.nickname,
                       style: Theme.of(context).textTheme.headlineSmall
                           ?.copyWith(
                             fontWeight: FontWeight.w600,
@@ -513,7 +516,7 @@ class _ProfileTabsState extends State<_ProfileTabs>
                           ),
                     ),
                     const SizedBox(height: 2),
-                    Text(
+                    AppText(
                       isOperator
                           ? '운영자 · 관리 권한'
                           : p.isDemo
@@ -529,7 +532,7 @@ class _ProfileTabsState extends State<_ProfileTabs>
                         for (final s in sportsInDisplayOrder(p.sports))
                           _SportPill(sport: s),
                         if (p.sports.isEmpty)
-                          const Text(
+                          const AppText(
                             '운동을 선택해주세요',
                             style: TextStyle(fontSize: 13),
                           ),
@@ -541,13 +544,13 @@ class _ProfileTabsState extends State<_ProfileTabs>
             ],
           ),
           const SizedBox(height: 14),
-          Text(bio != null && bio.isNotEmpty ? bio : '자기소개를 작성하고 나를 알려주세요.'),
+          AppText(bio != null && bio.isNotEmpty ? bio : '자기소개를 작성하고 나를 알려주세요.'),
           const SizedBox(height: 14),
           OutlinedButton.icon(
             key: const Key('edit-profile'),
             onPressed: () => context.push(AppRoutes.editProfile),
             icon: const Icon(Icons.edit_outlined, size: 18),
-            label: Text(
+            label: AppText(
               p.onboarding == 'complete' ? '프로필 편집' : '운동 프로필 이어서 설정',
             ),
           ),
@@ -591,7 +594,7 @@ class _ProfileTabsState extends State<_ProfileTabs>
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
+                  AppText(
                     label,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -602,7 +605,7 @@ class _ProfileTabsState extends State<_ProfileTabs>
                     ),
                   ),
                   const SizedBox(height: 2),
-                  Text(
+                  AppText(
                     '$value회',
                     style: Theme.of(context).textTheme.titleLarge?.copyWith(
                       color: scheme.onSurface,
@@ -677,14 +680,14 @@ class _ProfileTabsState extends State<_ProfileTabs>
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
+                      const AppText(
                         '나의 운동 티어',
                         style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
-                      Text(
+                      AppText(
                         tier.displayName,
                         style: Theme.of(context).textTheme.headlineSmall
                             ?.copyWith(
@@ -692,7 +695,7 @@ class _ProfileTabsState extends State<_ProfileTabs>
                               fontWeight: FontWeight.w600,
                             ),
                       ),
-                      Text(
+                      AppText(
                         profile.isDemo
                             ? '시연용 누적 경험치 · $xp XP'
                             : '$xp XP · QR 인증 ${profile.verifiedSessionIds.length}회',
@@ -712,14 +715,14 @@ class _ProfileTabsState extends State<_ProfileTabs>
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Flexible(
-                  child: Text(
+                  child: AppText(
                     next == null ? '최고 티어 달성!' : '다음 티어 · ${next.displayName}',
                     style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
                 ),
                 const SizedBox(width: 12),
                 Flexible(
-                  child: Text(
+                  child: AppText(
                     next == null ? 'MAX' : '${WorkoutTier.xpToNext(xp)} XP 남음',
                     textAlign: TextAlign.end,
                     style: TextStyle(
@@ -741,7 +744,7 @@ class _ProfileTabsState extends State<_ProfileTabs>
               ),
             ),
             const SizedBox(height: 7),
-            Text(
+            AppText(
               next == null
                   ? '모든 단계를 돌파했어요.'
                   : '${tier.minimumXp} XP에서 ${next.minimumXp} XP까지 성장 중이에요.',
@@ -752,7 +755,7 @@ class _ProfileTabsState extends State<_ProfileTabs>
               child: TextButton.icon(
                 onPressed: () => _showTierGuide(context, xp),
                 icon: const Icon(Icons.workspace_premium_outlined, size: 18),
-                label: const Text('전체 티어 보기'),
+                label: const AppText('전체 티어 보기'),
               ),
             ),
           ],
@@ -773,14 +776,14 @@ class _ProfileTabsState extends State<_ProfileTabs>
           child: ListView(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
             children: [
-              Text(
+              AppText(
                 '티어 등급표',
                 style: Theme.of(sheetContext).textTheme.headlineSmall?.copyWith(
                   fontWeight: FontWeight.w600,
                 ),
               ),
               const SizedBox(height: 4),
-              const Text(
+              const AppText(
                 '브론즈부터 챌린저까지 5개 티어, 각 티어는 V~I 5단계예요. 다른 회원의 참가 인증이 완료된 경우에만 경험치를 얻어요.',
               ),
               const SizedBox(height: 14),
@@ -805,18 +808,18 @@ class _ProfileTabsState extends State<_ProfileTabs>
                             size: 28,
                           ),
                         ),
-                        title: Text(
+                        title: AppText(
                           tier.displayName,
                           style: TextStyle(
                             fontWeight: FontWeight.w600,
                             color: tier.color,
                           ),
                         ),
-                        subtitle: Text(
+                        subtitle: AppText(
                           '${tier.minimumXp} XP부터 · ${tier.description}',
                         ),
                         trailing: isCurrent
-                            ? const Chip(label: Text('현재'))
+                            ? const Chip(label: AppText('현재'))
                             : null,
                       ),
                     );
@@ -842,13 +845,13 @@ class _ProfileTabsState extends State<_ProfileTabs>
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text('아직 선택한 운동이 없어요. 프로필을 설정해보세요.'),
+            const AppText('아직 선택한 운동이 없어요. 프로필을 설정해보세요.'),
             const SizedBox(height: 8),
             FilledButton.icon(
               key: const Key('add-sport'),
               onPressed: () => _addSport(p),
               icon: const Icon(Icons.add),
-              label: const Text('운동 추가하기'),
+              label: const AppText('운동 추가하기'),
             ),
           ],
         ),
@@ -887,7 +890,7 @@ class _ProfileTabsState extends State<_ProfileTabs>
               Padding(
                 padding: const EdgeInsets.only(left: 8),
                 child: Tooltip(
-                  message: '운동 추가',
+                  message: context.tr('운동 추가'),
                   child: InkWell(
                     key: const Key('add-sport'),
                     borderRadius: BorderRadius.circular(14),
@@ -922,7 +925,7 @@ class _ProfileTabsState extends State<_ProfileTabs>
                   Icon(sportIcon(sport), color: color, size: 30),
                   const SizedBox(width: 10),
                   Expanded(
-                    child: Text(
+                    child: AppText(
                       '${_answer(p, sport, 'frequency', '횟수 미설정')} · '
                       '1회 ${_answer(p, sport, 'duration', '시간 미설정')}',
                       style: const TextStyle(
@@ -933,9 +936,9 @@ class _ProfileTabsState extends State<_ProfileTabs>
                   ),
                   IconButton(
                     key: Key('favorite-$sport'),
-                    tooltip: p.favorites.contains(sport)
-                        ? '즐겨찾기 해제'
-                        : '즐겨찾기 추가',
+                    tooltip: context.tr(
+                      p.favorites.contains(sport) ? '즐겨찾기 해제' : '즐겨찾기 추가',
+                    ),
                     onPressed: vm.busy ? null : () => vm.toggleFavorite(sport),
                     icon: Icon(
                       p.favorites.contains(sport)
@@ -947,7 +950,7 @@ class _ProfileTabsState extends State<_ProfileTabs>
                 ],
               ),
               const SizedBox(height: 4),
-              Text(detail, style: const TextStyle(fontSize: 13)),
+              AppText(detail, style: const TextStyle(fontSize: 13)),
               const SizedBox(height: 12),
               _InfoRow(
                 icon: Icons.bar_chart_rounded,
@@ -963,7 +966,7 @@ class _ProfileTabsState extends State<_ProfileTabs>
                 child: TextButton(
                   onPressed: () =>
                       context.push('/sports/${AppRoutes.sportId(sport)}/setup'),
-                  child: const Text('종목 프로필 수정'),
+                  child: const AppText('종목 프로필 수정'),
                 ),
               ),
             ],
@@ -1014,7 +1017,7 @@ class _ProfileTabsState extends State<_ProfileTabs>
           Row(
             children: [
               Expanded(
-                child: Text(
+                child: AppText(
                   goal == 0
                       ? '이번 주 일정이 아직 없어요'
                       : '${done.length} / $goal회 완료 · 총 $minutes분',
@@ -1035,7 +1038,7 @@ class _ProfileTabsState extends State<_ProfileTabs>
             ),
           ),
           const SizedBox(height: 4),
-          Text(
+          AppText(
             goal == 0 ? '캘린더에 운동 일정을 추가해보세요.' : '목표는 종목 프로필의 주간 운동 횟수 기준이에요.',
             style: const TextStyle(fontSize: 12),
           ),
@@ -1045,7 +1048,7 @@ class _ProfileTabsState extends State<_ProfileTabs>
               children: [
                 Icon(Icons.event_available_outlined, size: 20),
                 SizedBox(width: 8),
-                Expanded(child: Text('예정된 운동이 없어요. 캘린더 탭에서 추가해보세요.')),
+                Expanded(child: AppText('예정된 운동이 없어요. 캘린더 탭에서 추가해보세요.')),
               ],
             )
           else
@@ -1068,7 +1071,7 @@ class _ProfileTabsState extends State<_ProfileTabs>
             color: scheme.primary,
             borderRadius: BorderRadius.circular(10),
           ),
-          child: Text(
+          child: AppText(
             dday,
             style: TextStyle(
               color: scheme.onPrimary,
@@ -1081,14 +1084,14 @@ class _ProfileTabsState extends State<_ProfileTabs>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('다음 일정', style: TextStyle(fontSize: 12)),
-              Text(
+              const AppText('다음 일정', style: TextStyle(fontSize: 12)),
+              AppText(
                 e.title,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(fontWeight: FontWeight.w600),
               ),
-              Text(
+              AppText(
                 '${e.start.month}월 ${e.start.day}일 (${_weekdays[e.start.weekday - 1]}) '
                 '${_clock(e.start)} · ${e.minutes}분 · ${e.sport}'
                 '${e.place.isEmpty ? '' : ' · ${e.place}'}',
@@ -1109,7 +1112,7 @@ class _Heading extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: 10),
-    child: Text(
+    child: AppText(
       text,
       style: Theme.of(
         context,
@@ -1133,7 +1136,7 @@ class _SportPill extends StatelessWidget {
       children: [
         Icon(sportIcon(sport), size: 16, color: sportColor(sport)),
         const SizedBox(width: 4),
-        Text(sport, style: const TextStyle(fontSize: 13)),
+        Flexible(child: AppText(sport, style: const TextStyle(fontSize: 13))),
       ],
     ),
   );
@@ -1148,7 +1151,7 @@ class _InfoRow extends StatelessWidget {
     children: [
       Icon(icon, size: 18, color: Theme.of(context).colorScheme.primary),
       const SizedBox(width: 8),
-      Expanded(child: Text(text, style: const TextStyle(fontSize: 13))),
+      Expanded(child: AppText(text, style: const TextStyle(fontSize: 13))),
     ],
   );
 }
@@ -1191,13 +1194,13 @@ class _MenuGroup extends StatelessWidget {
                       child: Icon(items[i].icon, color: scheme.primary),
                     )
                   : Icon(items[i].icon, color: scheme.primary),
-              title: Text(
+              title: AppText(
                 items[i].title,
                 style: highlightIcons
                     ? const TextStyle(fontWeight: FontWeight.w600)
                     : null,
               ),
-              subtitle: Text(items[i].subtitle),
+              subtitle: AppText(items[i].subtitle),
               trailing: const Icon(Icons.chevron_right),
               onTap: items[i].onTap,
             ),

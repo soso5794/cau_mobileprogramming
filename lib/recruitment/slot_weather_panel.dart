@@ -1,3 +1,4 @@
+import 'package:exercise_assist/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -65,7 +66,7 @@ class _SlotWeatherPanelState extends State<SlotWeatherPanel> {
         key: const Key('recruitment-check-weather'),
         onPressed: _load,
         icon: const Icon(Icons.wb_sunny_outlined),
-        label: const Text('이 장소·시간 날씨 확인'),
+        label: const AppText('이 장소·시간 날씨 확인'),
       );
     }
     return FutureBuilder<WeatherForecast>(
@@ -76,7 +77,7 @@ class _SlotWeatherPanelState extends State<SlotWeatherPanel> {
             const Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('예보를 불러오는 중…'),
+                AppText('예보를 불러오는 중…'),
                 SizedBox(height: 8),
                 LinearProgressIndicator(),
               ],
@@ -89,12 +90,12 @@ class _SlotWeatherPanelState extends State<SlotWeatherPanel> {
             Row(
               children: [
                 Expanded(
-                  child: Text(
+                  child: AppText(
                     e is WeatherFailure ? e.message : '날씨를 불러오지 못했어요.',
                     style: TextStyle(color: scheme.error),
                   ),
                 ),
-                TextButton(onPressed: _load, child: const Text('다시 시도')),
+                TextButton(onPressed: _load, child: const AppText('다시 시도')),
               ],
             ),
           );
@@ -102,7 +103,7 @@ class _SlotWeatherPanelState extends State<SlotWeatherPanel> {
         final slot = slotWeather(snap.data!, widget.sport, widget.start);
         if (slot.outOfRange) {
           return box(
-            const Text('예보는 지금부터 7일 이내 시간만 볼 수 있어요. 날짜가 가까워지면 다시 확인해주세요.'),
+            const AppText('예보는 지금부터 7일 이내 시간만 볼 수 있어요. 날짜가 가까워지면 다시 확인해주세요.'),
           );
         }
         final s = slot.sample!;
@@ -111,18 +112,18 @@ class _SlotWeatherPanelState extends State<SlotWeatherPanel> {
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
+              AppText(
                 '${_hhmm(widget.start)} 예보 · ${s.temperature.toStringAsFixed(0)}° · '
                 '강수 ${(s.rainProbability ?? 0).round()}% · 바람 ${s.wind.toStringAsFixed(1)}m/s',
                 style: const TextStyle(fontWeight: FontWeight.w600),
               ),
               if (slot.score != null) ...[
                 const SizedBox(height: 4),
-                Text('${widget.sport} 운동 지수 ${slot.score}점'),
+                AppText('${widget.sport} 운동 지수 ${slot.score}점'),
               ],
               if (warn) ...[
                 const SizedBox(height: 6),
-                Text(
+                AppText(
                   slot.rainy
                       ? '비 예보가 있어요. 시간이나 장소를 바꿔보세요.'
                       : '운동하기 좋지 않은 날씨예요.',
@@ -139,14 +140,14 @@ class _SlotWeatherPanelState extends State<SlotWeatherPanel> {
                   onPressed: () =>
                       widget.onUseTime!(slot.better!.time.toLocal()),
                   icon: const Icon(Icons.schedule),
-                  label: Text(
+                  label: AppText(
                     '추천 시간 ${_hhmm(slot.better!.time)}로 바꾸기'
                     '${slot.betterScore == null ? '' : ' (${slot.betterScore}점)'}',
                   ),
                 ),
               ],
               const SizedBox(height: 6),
-              Text(
+              AppText(
                 '예보는 바뀔 수 있어요. 확정된 모임 시간을 자동으로 바꾸지는 않아요.',
                 style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
               ),

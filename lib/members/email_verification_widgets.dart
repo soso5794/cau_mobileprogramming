@@ -1,3 +1,4 @@
+import 'package:exercise_assist/l10n/app_localizations.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -142,7 +143,7 @@ class _EmailCodeFieldState extends State<EmailCodeField> {
           key: const Key('email-send-code'),
           onPressed: busy || _sending || retry > 0 ? null : _send,
           icon: const Icon(Icons.mark_email_read_outlined),
-          label: Text(
+          label: AppText(
             _sending
                 ? '메일 보내는 중…'
                 : retry > 0
@@ -153,15 +154,16 @@ class _EmailCodeFieldState extends State<EmailCodeField> {
           ),
         ),
         if (_error != null)
-          Text(
+          AppText(
             _error!,
             style: TextStyle(color: Theme.of(context).colorScheme.error),
           ),
         if (_challenge != null) ...[
           const SizedBox(height: 8),
-          Text('$_email 주소로 인증번호를 보냈어요. 스팸함도 확인해주세요.'),
+          AppText('$_email 주소로 인증번호를 보냈어요. 스팸함도 확인해주세요.'),
           const SizedBox(height: 8),
           TextFormField(
+            errorBuilder: (context, error) => AppText(error),
             key: const Key('email-verification-code'),
             controller: _code,
             enabled: !busy,
@@ -171,9 +173,9 @@ class _EmailCodeFieldState extends State<EmailCodeField> {
               FilteringTextInputFormatter.digitsOnly,
               LengthLimitingTextInputFormatter(6),
             ],
-            decoration: memberInput('인증번호 6자리', hint: '메일에 적힌 번호'),
+            decoration: memberInput(context, '인증번호 6자리', hint: '메일에 적힌 번호'),
           ),
-          Text(
+          AppText(
             '남은 시간 ${remaining ~/ 60}:${(remaining % 60).toString().padLeft(2, '0')} · 재전송하면 이전 번호는 사용할 수 없어요.',
           ),
         ],
@@ -228,7 +230,7 @@ class _EmailVerificationDialogState extends State<_EmailVerificationDialog> {
     return PopScope(
       canPop: !vm.busy,
       child: AlertDialog(
-        title: Text(widget.title),
+        title: AppText(widget.title),
         content: SizedBox(
           width: 420,
           child: SingleChildScrollView(
@@ -236,9 +238,9 @@ class _EmailVerificationDialogState extends State<_EmailVerificationDialog> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(widget.description),
+                AppText(widget.description),
                 const SizedBox(height: 12),
-                Text(widget.email),
+                AppText(widget.email),
                 EmailCodeField(
                   email: _email,
                   onChanged: (proof) => setState(() => _proof = proof),
@@ -251,7 +253,7 @@ class _EmailVerificationDialogState extends State<_EmailVerificationDialog> {
         actions: [
           TextButton(
             onPressed: vm.busy ? null : () => Navigator.pop(context),
-            child: const Text('취소'),
+            child: const AppText('취소'),
           ),
           FilledButton(
             onPressed: vm.busy || _proof == null
@@ -260,7 +262,7 @@ class _EmailVerificationDialogState extends State<_EmailVerificationDialog> {
                     final ok = await widget.onSubmit(_proof!);
                     if (ok && context.mounted) Navigator.pop(context);
                   },
-            child: Text(vm.busy ? '확인 중…' : '인증하고 계속'),
+            child: AppText(vm.busy ? '확인 중…' : '인증하고 계속'),
           ),
         ],
       ),

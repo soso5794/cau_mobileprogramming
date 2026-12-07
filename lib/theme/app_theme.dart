@@ -1,3 +1,4 @@
+import 'package:exercise_assist/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 
 /// 앱 전체 디자인을 한 곳에서 정의하는 파일. (10강: Themes)
@@ -65,13 +66,11 @@ class AppTheme {
 
   /// 글자 스타일: 제목은 SemiBold, 보조 라벨은 Medium, 본문은 Regular.
   static TextTheme _text(ColorScheme scheme) {
-    final base =
-        Typography.material2021().black
-            .apply(
-              fontFamily: fontFamily,
-              bodyColor: scheme.onSurface,
-              displayColor: scheme.onSurface,
-            );
+    final base = Typography.material2021().black.apply(
+      fontFamily: fontFamily,
+      bodyColor: scheme.onSurface,
+      displayColor: scheme.onSurface,
+    );
     TextStyle? heading(TextStyle? s, FontWeight w, [double spacing = -0.3]) =>
         s?.copyWith(fontWeight: w, letterSpacing: spacing, height: 1.25);
     return base.copyWith(
@@ -163,17 +162,26 @@ class AppTheme {
           if (states.contains(WidgetState.disabled)) return null;
           return states.contains(WidgetState.selected) ? selectionLime : null;
         }),
-        checkColor: WidgetStateProperty.resolveWith((states) =>
-            states.contains(WidgetState.disabled) ? null : seed),
+        checkColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.disabled) ? null : seed,
+        ),
       ),
       segmentedButtonTheme: SegmentedButtonThemeData(
         style: ButtonStyle(
-          backgroundColor: WidgetStateProperty.resolveWith((states) =>
-              states.contains(WidgetState.selected) && !states.contains(WidgetState.disabled)
-                  ? selectionLime : null),
-          foregroundColor: WidgetStateProperty.resolveWith((states) =>
-              states.contains(WidgetState.selected) && !states.contains(WidgetState.disabled)
-                  ? seed : null),
+          backgroundColor: WidgetStateProperty.resolveWith(
+            (states) =>
+                states.contains(WidgetState.selected) &&
+                    !states.contains(WidgetState.disabled)
+                ? selectionLime
+                : null,
+          ),
+          foregroundColor: WidgetStateProperty.resolveWith(
+            (states) =>
+                states.contains(WidgetState.selected) &&
+                    !states.contains(WidgetState.disabled)
+                ? seed
+                : null,
+          ),
         ),
       ),
       navigationBarTheme: NavigationBarThemeData(
@@ -231,7 +239,10 @@ class AppTheme {
           borderRadius: BorderRadius.circular(14),
           borderSide: BorderSide(color: scheme.primary, width: 2),
         ),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 15,
+        ),
         hintStyle: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
         labelStyle: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
       ),
@@ -273,11 +284,11 @@ class AppTheme {
       dialogTheme: DialogThemeData(
         backgroundColor: scheme.surface,
         surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(22),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
         titleTextStyle: text.titleLarge?.copyWith(color: scheme.onSurface),
-        contentTextStyle: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
+        contentTextStyle: text.bodyMedium?.copyWith(
+          color: scheme.onSurfaceVariant,
+        ),
       ),
       bottomSheetTheme: BottomSheetThemeData(
         backgroundColor: scheme.surface,
@@ -336,8 +347,8 @@ InputDecoration appInputDecoration(
       );
 
   return InputDecoration(
-    labelText: label,
-    hintText: hint,
+    labelText: context.trOrNull(label),
+    hintText: context.trOrNull(hint),
     prefixIcon: icon == null ? null : Icon(icon),
     suffixIcon: suffix,
     filled: true,
@@ -409,7 +420,7 @@ class SectionTitle extends StatelessWidget {
         ),
         const SizedBox(width: 10),
         Expanded(
-          child: Text(
+          child: AppText(
             text,
             style: Theme.of(
               context,

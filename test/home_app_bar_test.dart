@@ -265,7 +265,7 @@ void main() {
       await tester.tap(find.byKey(const Key('home-qr-attendance')));
       await tester.pumpAndSettle();
       expect(find.byType(HomeAppBar), findsNothing);
-      await tester.pageBack();
+      await pageBack(tester);
       await tester.pumpAndSettle();
 
       await tester.tap(find.widgetWithText(NavigationDestination, '내정보'));

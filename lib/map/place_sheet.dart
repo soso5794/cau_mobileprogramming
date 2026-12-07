@@ -1,3 +1,4 @@
+import 'package:exercise_assist/l10n/app_localizations.dart';
 import '../recruitment/recruitment_location.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -78,12 +79,12 @@ class _PlaceSheetState extends State<PlaceSheet> {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(
+            AppText(
               place.name,
               style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: 4),
-            Text(
+            AppText(
               [
                 place.area,
                 place.kind,
@@ -94,7 +95,7 @@ class _PlaceSheetState extends State<PlaceSheet> {
             ),
             if (place.note.isNotEmpty) ...[
               const SizedBox(height: 10),
-              Text(place.note, style: const TextStyle(fontSize: 13)),
+              AppText(place.note, style: const TextStyle(fontSize: 13)),
             ],
             const SizedBox(height: 14),
 
@@ -111,7 +112,7 @@ class _PlaceSheetState extends State<PlaceSheet> {
             const SizedBox(height: 18),
 
             // ── 내 운동 장소로 저장 (종목별 토글) ──
-            const Text(
+            const AppText(
               '내 운동 장소로 저장',
               style: TextStyle(fontWeight: FontWeight.w600),
             ),
@@ -130,12 +131,21 @@ class _PlaceSheetState extends State<PlaceSheet> {
                           ? sportSelectionForeground(sportColor(sport))
                           : sportColor(sport),
                     ),
-                    label: Text(sport),
+                    label: AppText(sport),
                     selected: app.locationsOf(sport).contains(place.name),
                     selectedColor: sportSelectionColor(sport),
-                    labelStyle: app.locationsOf(sport).contains(place.name) && sportSelectionColor(sport) != null
-                        ? TextStyle(color: sportSelectionForeground(sportSelectionColor(sport)!)) : null,
-                    checkmarkColor: sportSelectionColor(sport) == null ? null : sportSelectionForeground(sportSelectionColor(sport)!),
+                    labelStyle:
+                        app.locationsOf(sport).contains(place.name) &&
+                            sportSelectionColor(sport) != null
+                        ? TextStyle(
+                            color: sportSelectionForeground(
+                              sportSelectionColor(sport)!,
+                            ),
+                          )
+                        : null,
+                    checkmarkColor: sportSelectionColor(sport) == null
+                        ? null
+                        : sportSelectionForeground(sportSelectionColor(sport)!),
                     onSelected: app.members.busy
                         ? null
                         : (on) async {
@@ -149,7 +159,7 @@ class _PlaceSheetState extends State<PlaceSheet> {
                             if (!ok && context.mounted) {
                               ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(
-                                  content: Text(
+                                  content: AppText(
                                     app.members.error ?? '장소를 저장하지 못했어요.',
                                   ),
                                 ),
@@ -169,7 +179,7 @@ class _PlaceSheetState extends State<PlaceSheet> {
                   return const Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('이 장소의 날씨를 불러오는 중…'),
+                      AppText('이 장소의 날씨를 불러오는 중…'),
                       SizedBox(height: 8),
                       LinearProgressIndicator(),
                     ],
@@ -180,14 +190,17 @@ class _PlaceSheetState extends State<PlaceSheet> {
                   return Row(
                     children: [
                       Expanded(
-                        child: Text(
+                        child: AppText(
                           error is WeatherFailure
                               ? error.message
                               : '날씨를 불러오지 못했어요.',
                           style: TextStyle(color: scheme.error),
                         ),
                       ),
-                      TextButton(onPressed: _retry, child: const Text('다시 시도')),
+                      TextButton(
+                        onPressed: _retry,
+                        child: const AppText('다시 시도'),
+                      ),
                     ],
                   );
                 }
@@ -214,7 +227,7 @@ class _PlaceSheetState extends State<PlaceSheet> {
                   );
                 },
                 icon: const Icon(Icons.edit_outlined),
-                label: const Text('이 장소로 모집하기'),
+                label: const AppText('이 장소로 모집하기'),
               ),
             ),
             const SizedBox(height: 8),
@@ -226,11 +239,11 @@ class _PlaceSheetState extends State<PlaceSheet> {
                   context.go(AppRoutes.match);
                 },
                 icon: const Icon(Icons.groups_outlined),
-                label: const Text('이 근처 매치 보러 가기'),
+                label: const AppText('이 근처 매치 보러 가기'),
               ),
             ),
             const SizedBox(height: 6),
-            Text(
+            AppText(
               '지수는 수업용 규칙 기반 점수예요. 코트 예약·점유 상태는 표시하지 않아요.',
               style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
             ),
@@ -271,8 +284,8 @@ class _WeatherSummary extends StatelessWidget {
         children: [
           Icon(icon, size: 20, color: scheme.primary),
           const SizedBox(height: 3),
-          Text(value, style: const TextStyle(fontWeight: FontWeight.w600)),
-          Text(
+          AppText(value, style: const TextStyle(fontWeight: FontWeight.w600)),
+          AppText(
             label,
             style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
           ),
@@ -283,7 +296,7 @@ class _WeatherSummary extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
+        AppText(
           '현재 날씨 · ${koreanWeatherTime(now.time)} 기준',
           style: const TextStyle(fontWeight: FontWeight.w600),
         ),
@@ -305,7 +318,7 @@ class _WeatherSummary extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 5),
-        Text(
+        AppText(
           '예보 조회 시각: ${koreanWeatherTime(forecast.fetchedAt)} KST',
           style: TextStyle(fontSize: 10, color: scheme.onSurfaceVariant),
         ),
@@ -335,7 +348,7 @@ class _SportScoreRow extends StatelessWidget {
     if (sample == null) {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 6),
-        child: Text(
+        child: AppText(
           '$sport · 시간별 예보 조회 불가',
           style: TextStyle(
             color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -347,7 +360,7 @@ class _SportScoreRow extends StatelessWidget {
     final grade = conditionGrade(score);
     // 앞으로 12시간 중 지수가 가장 높은 시간 (동점이면 더 이른 시간)
     if (hours.isEmpty) {
-      return Text(
+      return AppText(
         '$sport · 향후 시간별 예보 조회 불가',
         style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
       );
@@ -368,9 +381,9 @@ class _SportScoreRow extends StatelessWidget {
           children: [
             Icon(sportIcon(sport), color: sportColor(sport), size: 20),
             const SizedBox(width: 6),
-            Text(sport, style: const TextStyle(fontWeight: FontWeight.w600)),
+            AppText(sport, style: const TextStyle(fontWeight: FontWeight.w600)),
             const Spacer(),
-            Text(
+            AppText(
               '$score점 · ${grade.label}',
               style: TextStyle(fontWeight: FontWeight.w600, color: grade.color),
             ),
@@ -387,17 +400,17 @@ class _SportScoreRow extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 4),
-        Text(
+        AppText(
           '운동 점수 기준: ${koreanWeatherTime(sample.time)} KST',
           style: const TextStyle(fontSize: 11),
         ),
-        Text(
+        AppText(
           '12시간 내 추천: ${koreanWeatherTime(best.time)} ($bestScore점)',
           style: const TextStyle(fontSize: 12),
         ),
         ExpansionTile(
           tilePadding: EdgeInsets.zero,
-          title: const Text('점수 산정 근거', style: TextStyle(fontSize: 12)),
+          title: const AppText('점수 산정 근거', style: TextStyle(fontSize: 12)),
           children: [
             for (final reason in ExerciseConditions.evaluate(
               sport,
@@ -407,7 +420,7 @@ class _SportScoreRow extends StatelessWidget {
                 alignment: Alignment.centerLeft,
                 child: Padding(
                   padding: const EdgeInsets.only(bottom: 5),
-                  child: Text(
+                  child: AppText(
                     '• $reason',
                     style: const TextStyle(fontSize: 11),
                   ),
@@ -445,7 +458,7 @@ class _PlaceDetails extends StatelessWidget {
     try {
       if (await launchUrl(uri)) return;
     } catch (_) {}
-    messenger.showSnackBar(SnackBar(content: Text('열 수 없어요: $uri')));
+    messenger.showSnackBar(SnackBar(content: AppText('열 수 없어요: $uri')));
   }
 
   @override
@@ -467,13 +480,13 @@ class _PlaceDetails extends StatelessWidget {
             const SizedBox(width: 8),
             SizedBox(
               width: 64,
-              child: Text(
+              child: AppText(
                 label,
                 style: const TextStyle(fontWeight: FontWeight.w600),
               ),
             ),
             Expanded(
-              child: Text(
+              child: AppText(
                 value.isEmpty ? _unknown : value,
                 style: TextStyle(
                   color: value.isEmpty
@@ -496,7 +509,7 @@ class _PlaceDetails extends StatelessWidget {
       key: ValueKey('place-details-${place.id}'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('장소 정보', style: TextStyle(fontWeight: FontWeight.w600)),
+        const AppText('장소 정보', style: TextStyle(fontWeight: FontWeight.w600)),
         const SizedBox(height: 8),
         // 사진: 공공데이터가 준 시설 사진만 쓴다 (없으면 '사진 없음', 실패하면 안내)
         ClipRRect(
@@ -538,7 +551,7 @@ class _PlaceDetails extends StatelessWidget {
         if (place.photoUrl.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 4),
-            child: Text(
+            child: AppText(
               '시설 제공 사진 · 눌러서 크게 보기',
               style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
             ),
@@ -573,7 +586,7 @@ class _PlaceDetails extends StatelessWidget {
           onTap: () => _open(context, Uri.parse(place.homepage)),
         ),
         const SizedBox(height: 2),
-        Text(
+        AppText(
           '출처: ${place.sourceLabel}\n'
           '날씨가 좋아도 코트가 비어 있거나 예약 가능하다는 뜻은 아니에요.',
           style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
@@ -599,7 +612,7 @@ class _PhotoPlaceholder extends StatelessWidget {
           children: [
             Icon(icon, color: scheme.onSurfaceVariant),
             const SizedBox(height: 4),
-            Text(
+            AppText(
               text,
               style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
             ),
@@ -632,13 +645,13 @@ class _PostsHere extends StatelessWidget {
       key: ValueKey('place-posts-${place.id}'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
+        AppText(
           '이 장소의 모집글 ${here.length}개',
           style: const TextStyle(fontWeight: FontWeight.w600),
         ),
         const SizedBox(height: 6),
         if (here.isEmpty)
-          Text(
+          AppText(
             '아직 이 장소에서 열린 모집이 없어요. 아래에서 첫 모집글을 써보세요.',
             style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant),
           ),
@@ -653,17 +666,19 @@ class _PostsHere extends StatelessWidget {
                 color: sportColor(post.sport),
               ),
               title: Text(
-                post.title,
+                post.isDemo || post.id.startsWith('sample-member-')
+                    ? context.tr(post.title)
+                    : post.title,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(fontWeight: FontWeight.w600),
               ),
-              subtitle: Text(
+              subtitle: AppText(
                 post.time,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
-              trailing: Text(
+              trailing: AppText(
                 post.peopleLabel,
                 style: const TextStyle(fontWeight: FontWeight.w600),
               ),

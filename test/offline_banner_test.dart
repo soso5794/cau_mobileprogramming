@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:exercise_assist/design/offline_banner.dart';
 import 'package:exercise_assist/shared/network_status.dart';
+import 'package:exercise_assist/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -34,6 +35,9 @@ void main() {
       MediaQuery(
         data: MediaQueryData(size: size, textScaler: TextScaler.linear(scale)),
         child: MaterialApp(
+          locale: const Locale('en'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: const [AppLocalizations.delegate],
           builder: (context, child) =>
               OfflineBanner(status: status, child: child!),
           home: const Scaffold(body: Center(child: Text('home'))),

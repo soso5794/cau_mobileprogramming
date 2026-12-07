@@ -1,3 +1,4 @@
+import 'package:exercise_assist/l10n/app_localizations.dart';
 import '../models/sport_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -50,7 +51,7 @@ class _SportRankingManagerState extends State<SportRankingManager> {
               child: Row(
                 children: [
                   const Expanded(
-                    child: Text(
+                    child: AppText(
                       '종목별 성적 관리',
                       style: TextStyle(
                         fontSize: 20,
@@ -69,7 +70,7 @@ class _SportRankingManagerState extends State<SportRankingManager> {
                 key: const Key('sport-rank-list'),
                 padding: const EdgeInsets.all(20),
                 children: [
-                  const Text(
+                  const AppText(
                     '팀 누적 성적과 개인 완주 기록을 등록합니다. 계정을 연결하면 해당 회원의 내 순위에 표시돼요.',
                   ),
                   const SizedBox(height: 12),
@@ -80,12 +81,24 @@ class _SportRankingManagerState extends State<SportRankingManager> {
                       for (final value in RankingSport.values)
                         ChoiceChip(
                           key: Key('manage-sport-${value.name}'),
-                          label: Text(value.label),
+                          label: AppText(value.label),
                           selected: sport == value,
-                    selectedColor: sportSelectionColor(value.label),
-                    labelStyle: sport == value && sportSelectionColor(value.label) != null
-                        ? TextStyle(color: sportSelectionForeground(sportSelectionColor(value.label)!)) : null,
-                    checkmarkColor: sportSelectionColor(value.label) == null ? null : sportSelectionForeground(sportSelectionColor(value.label)!),
+                          selectedColor: sportSelectionColor(value.label),
+                          labelStyle:
+                              sport == value &&
+                                  sportSelectionColor(value.label) != null
+                              ? TextStyle(
+                                  color: sportSelectionForeground(
+                                    sportSelectionColor(value.label)!,
+                                  ),
+                                )
+                              : null,
+                          checkmarkColor:
+                              sportSelectionColor(value.label) == null
+                              ? null
+                              : sportSelectionForeground(
+                                  sportSelectionColor(value.label)!,
+                                ),
                           onSelected: vm.busy
                               ? null
                               : (_) => setState(() {
@@ -102,7 +115,7 @@ class _SportRankingManagerState extends State<SportRankingManager> {
                         for (final value in RunningDistance.values)
                           ChoiceChip(
                             key: Key('manage-distance-${value.name}'),
-                            label: Text(value.label),
+                            label: AppText(value.label),
                             selected: distance == value,
                             onSelected: vm.busy
                                 ? null
@@ -115,17 +128,17 @@ class _SportRankingManagerState extends State<SportRankingManager> {
                     key: const Key('sport-rank-add'),
                     onPressed: vm.busy ? null : () => edit(),
                     icon: const Icon(Icons.add),
-                    label: const Text('성적 등록'),
+                    label: const AppText('성적 등록'),
                   ),
                   if (error != null)
-                    Text(
+                    AppText(
                       error!,
                       style: TextStyle(
                         color: Theme.of(context).colorScheme.error,
                       ),
                     ),
                   const SizedBox(height: 12),
-                  if (entries.isEmpty) const Text('등록된 성적이 없어요.'),
+                  if (entries.isEmpty) const AppText('등록된 성적이 없어요.'),
                   for (final entry in entries)
                     Card(
                       child: Padding(
@@ -133,20 +146,22 @@ class _SportRankingManagerState extends State<SportRankingManager> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            Text(
+                            AppText(
                               entry.name,
                               style: const TextStyle(
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
-                            Text('${entry.valueLabel} · ${entry.detailLabel}'),
-                            Text(entry.isDemo ? '예시 데이터' : '운영자 입력'),
+                            AppText(
+                              '${entry.valueLabel} · ${entry.detailLabel}',
+                            ),
+                            AppText(entry.isDemo ? '예시 데이터' : '운영자 입력'),
                             Wrap(
                               children: [
                                 TextButton(
                                   key: Key('sport-rank-edit-${entry.id}'),
                                   onPressed: vm.busy ? null : () => edit(entry),
-                                  child: const Text('수정'),
+                                  child: const AppText('수정'),
                                 ),
                                 TextButton(
                                   key: Key('sport-rank-delete-${entry.id}'),
@@ -156,20 +171,22 @@ class _SportRankingManagerState extends State<SportRankingManager> {
                                           final confirmed = await showDialog<bool>(
                                             context: context,
                                             builder: (c) => AlertDialog(
-                                              title: const Text('성적을 삭제할까요?'),
-                                              content: Text(
+                                              title: const AppText(
+                                                '성적을 삭제할까요?',
+                                              ),
+                                              content: AppText(
                                                 '${entry.name}의 기록을 삭제하고 순위를 다시 계산합니다.',
                                               ),
                                               actions: [
                                                 TextButton(
                                                   onPressed: () =>
                                                       Navigator.pop(c, false),
-                                                  child: const Text('취소'),
+                                                  child: const AppText('취소'),
                                                 ),
                                                 FilledButton(
                                                   onPressed: () =>
                                                       Navigator.pop(c, true),
-                                                  child: const Text('삭제'),
+                                                  child: const AppText('삭제'),
                                                 ),
                                               ],
                                             ),
@@ -186,7 +203,7 @@ class _SportRankingManagerState extends State<SportRankingManager> {
                                             );
                                           }
                                         },
-                                  child: const Text('삭제'),
+                                  child: const AppText('삭제'),
                                 ),
                               ],
                             ),
@@ -300,11 +317,12 @@ class _SportRankingEditorState extends State<SportRankingEditor> {
   Widget number(String key, String label) => Padding(
     padding: const EdgeInsets.only(bottom: 14),
     child: TextFormField(
+      errorBuilder: (context, error) => AppText(error),
       key: Key('sport-rank-$key'),
       controller: fields[key],
       enabled: !saving,
       keyboardType: TextInputType.number,
-      decoration: InputDecoration(labelText: label),
+      decoration: InputDecoration(labelText: context.tr(label)),
       maxLength: 4,
       validator: (v) => MemberValidation.number(v, 0, 9999, required: true),
     ),
@@ -322,7 +340,7 @@ class _SportRankingEditorState extends State<SportRankingEditor> {
     return PopScope(
       canPop: !saving,
       child: AlertDialog(
-        title: Text(widget.entry == null ? '종목별 성적 등록' : '종목별 성적 수정'),
+        title: AppText(widget.entry == null ? '종목별 성적 등록' : '종목별 성적 수정'),
         content: SizedBox(
           width: 480,
           child: SingleChildScrollView(
@@ -335,13 +353,13 @@ class _SportRankingEditorState extends State<SportRankingEditor> {
                   DropdownButtonFormField<RankingSport>(
                     key: const Key('sport-rank-sport'),
                     initialValue: sport,
-                    decoration: const InputDecoration(labelText: '종목'),
+                    decoration: InputDecoration(labelText: context.tr('종목')),
                     isExpanded: true,
                     items: [
                       for (final value in RankingSport.values)
                         DropdownMenuItem(
                           value: value,
-                          child: Text(value.label),
+                          child: AppText(value.label),
                         ),
                     ],
                     onChanged: saving || widget.entry != null
@@ -350,12 +368,13 @@ class _SportRankingEditorState extends State<SportRankingEditor> {
                   ),
                   const SizedBox(height: 14),
                   TextFormField(
+                    errorBuilder: (context, error) => AppText(error),
                     key: const Key('sport-rank-name'),
                     controller: name,
                     enabled: !saving,
                     maxLength: 30,
                     decoration: InputDecoration(
-                      labelText: running ? '러너 표시 이름' : '팀 이름',
+                      labelText: context.tr(running ? '러너 표시 이름' : '팀 이름'),
                     ),
                     validator: (v) =>
                         (v?.trim().length ?? 0) < 2 ||
@@ -367,13 +386,13 @@ class _SportRankingEditorState extends State<SportRankingEditor> {
                     DropdownButtonFormField<RunningDistance>(
                       key: const Key('sport-rank-distance'),
                       initialValue: distance,
-                      decoration: const InputDecoration(labelText: '거리'),
+                      decoration: InputDecoration(labelText: context.tr('거리')),
                       isExpanded: true,
                       items: [
                         for (final value in RunningDistance.values)
                           DropdownMenuItem(
                             value: value,
-                            child: Text(
+                            child: AppText(
                               '${value.label} · ${value.description}',
                             ),
                           ),
@@ -384,27 +403,29 @@ class _SportRankingEditorState extends State<SportRankingEditor> {
                     ),
                     const SizedBox(height: 14),
                     TextFormField(
+                      errorBuilder: (context, error) => AppText(error),
                       key: const Key('sport-rank-time'),
                       controller: fields['time'],
                       enabled: !saving,
                       maxLength: 8,
                       keyboardType: TextInputType.datetime,
-                      decoration: const InputDecoration(
-                        labelText: '완주 시간 (시:분:초)',
-                        hintText: '00:18:32',
+                      decoration: InputDecoration(
+                        labelText: context.tr('완주 시간 (시:분:초)'),
+                        hintText: context.tr('00:18:32'),
                       ),
                       validator: (v) => parseRunningTime(v ?? '') == null
                           ? '00:00:01~23:59:59로 입력해주세요.'
                           : null,
                     ),
                     TextFormField(
+                      errorBuilder: (context, error) => AppText(error),
                       key: const Key('sport-rank-date'),
                       controller: fields['date'],
                       enabled: !saving,
                       maxLength: 10,
                       keyboardType: TextInputType.datetime,
-                      decoration: const InputDecoration(
-                        labelText: '달성일 (YYYY-MM-DD)',
+                      decoration: InputDecoration(
+                        labelText: context.tr('달성일 (YYYY-MM-DD)'),
                       ),
                       validator: (v) {
                         final date = _date(v?.trim() ?? '');
@@ -426,22 +447,24 @@ class _SportRankingEditorState extends State<SportRankingEditor> {
                     DropdownButtonFormField<String>(
                       key: const Key('sport-rank-owner'),
                       initialValue: ownerId,
-                      decoration: const InputDecoration(labelText: '러너 계정 연결'),
+                      decoration: InputDecoration(
+                        labelText: context.tr('러너 계정 연결'),
+                      ),
                       isExpanded: true,
                       items: [
                         const DropdownMenuItem(
                           value: '',
-                          child: Text('계정 연결 안 함'),
+                          child: AppText('계정 연결 안 함'),
                         ),
                         if (ownerId.isNotEmpty && !people.containsKey(ownerId))
                           DropdownMenuItem(
                             value: ownerId,
-                            child: const Text('기존 연결 계정'),
+                            child: const AppText('기존 연결 계정'),
                           ),
                         for (final p in people.values)
                           DropdownMenuItem(
                             value: p.id,
-                            child: Text(
+                            child: AppText(
                               '${p.nickname}${p.isDemo ? ' (DEMO)' : ''}',
                               overflow: TextOverflow.ellipsis,
                             ),
@@ -452,7 +475,7 @@ class _SportRankingEditorState extends State<SportRankingEditor> {
                           : (v) => setState(() => ownerId = v ?? ''),
                     ),
                     const SizedBox(height: 8),
-                    const Text(
+                    const AppText(
                       '계정을 연결하면 거리별 최고 기록 1개로 집계해요. 연결하지 않은 항목은 각각 별도 러너로 표시됩니다.',
                     ),
                   ] else ...[
@@ -463,7 +486,7 @@ class _SportRankingEditorState extends State<SportRankingEditor> {
                       number('goalsFor', '득점'),
                       number('goalsAgainst', '실점'),
                     ],
-                    const Text('내 팀 순위를 표시할 회원 계정'),
+                    const AppText('내 팀 순위를 표시할 회원 계정'),
                     Wrap(
                       spacing: 6,
                       runSpacing: 6,
@@ -471,7 +494,7 @@ class _SportRankingEditorState extends State<SportRankingEditor> {
                         for (final p in people.values)
                           FilterChip(
                             key: Key('sport-rank-member-${p.id}'),
-                            label: Text(
+                            label: AppText(
                               '${p.nickname}${p.isDemo ? ' (DEMO)' : ''}',
                             ),
                             selected: memberIds.contains(p.id),
@@ -489,7 +512,7 @@ class _SportRankingEditorState extends State<SportRankingEditor> {
                           (id) => !people.containsKey(id),
                         ))
                           InputChip(
-                            label: const Text('기존 연결 계정'),
+                            label: const AppText('기존 연결 계정'),
                             onDeleted: saving
                                 ? null
                                 : () => setState(() => memberIds.remove(id)),
@@ -499,7 +522,7 @@ class _SportRankingEditorState extends State<SportRankingEditor> {
                   ],
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
-                    title: const Text('예시 데이터'),
+                    title: const AppText('예시 데이터'),
                     value: isDemo,
                     onChanged: saving
                         ? null
@@ -507,7 +530,7 @@ class _SportRankingEditorState extends State<SportRankingEditor> {
                   ),
                   if (error != null)
                     Text(
-                      error!,
+                      context.tr(error!),
                       key: const Key('sport-rank-save-error'),
                       style: TextStyle(
                         color: Theme.of(context).colorScheme.error,
@@ -521,7 +544,7 @@ class _SportRankingEditorState extends State<SportRankingEditor> {
         actions: [
           TextButton(
             onPressed: saving ? null : () => Navigator.pop(context),
-            child: const Text('취소'),
+            child: const AppText('취소'),
           ),
           FilledButton(
             key: const Key('sport-rank-save'),
@@ -550,7 +573,7 @@ class _SportRankingEditorState extends State<SportRankingEditor> {
                       });
                     }
                   },
-            child: Text(saving ? '저장 중…' : '성적 저장'),
+            child: AppText(saving ? '저장 중…' : '성적 저장'),
           ),
         ],
       ),

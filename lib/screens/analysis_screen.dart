@@ -1,3 +1,4 @@
+import 'package:exercise_assist/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -63,16 +64,27 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
               for (final item in sportsInDisplayOrder(app.selectedSports))
                 ChoiceChip(
                   key: Key('analysis-sport-$item'),
-                  avatar: Icon(sportIcon(item), size: 16,
+                  avatar: Icon(
+                    sportIcon(item),
+                    size: 16,
                     color: item == selectedSport
                         ? sportSelectionForeground(sportColor(item))
-                        : sportColor(item)),
-                  label: Text(item),
+                        : sportColor(item),
+                  ),
+                  label: AppText(item),
                   selected: item == selectedSport,
-                    selectedColor: sportSelectionColor(item),
-                    labelStyle: item == selectedSport && sportSelectionColor(item) != null
-                        ? TextStyle(color: sportSelectionForeground(sportSelectionColor(item)!)) : null,
-                    checkmarkColor: sportSelectionColor(item) == null ? null : sportSelectionForeground(sportSelectionColor(item)!),
+                  selectedColor: sportSelectionColor(item),
+                  labelStyle:
+                      item == selectedSport && sportSelectionColor(item) != null
+                      ? TextStyle(
+                          color: sportSelectionForeground(
+                            sportSelectionColor(item)!,
+                          ),
+                        )
+                      : null,
+                  checkmarkColor: sportSelectionColor(item) == null
+                      ? null
+                      : sportSelectionForeground(sportSelectionColor(item)!),
                   onSelected: (_) {
                     final locations = app.locationsOf(item);
                     if (locations.isNotEmpty) {
@@ -92,10 +104,13 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
                 key: const Key('analysis-location'),
                 initialValue: selectedLocation,
                 isExpanded: true,
-                decoration: const InputDecoration(labelText: '운동 장소'),
+                decoration: InputDecoration(labelText: context.tr('운동 장소')),
                 items: [
                   for (final place in app.locationsOf(selectedSport))
-                    DropdownMenuItem(value: place, child: Text(place, overflow: TextOverflow.ellipsis)),
+                    DropdownMenuItem(
+                      value: place,
+                      child: AppText(place, overflow: TextOverflow.ellipsis),
+                    ),
                 ],
                 onChanged: (value) {
                   if (value != null) app.selectTarget(selectedSport, value);
@@ -104,14 +119,17 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
             ),
             IconButton(
               key: const Key('analysis-refresh'),
-              tooltip: '예보 새로고침',
-              onPressed: () => setState(() => _ensureForecast(app, selectedLocation, refresh: true)),
+              tooltip: context.tr('예보 새로고침'),
+              onPressed: () => setState(
+                () => _ensureForecast(app, selectedLocation, refresh: true),
+              ),
               icon: const Icon(Icons.refresh),
             ),
             IconButton(
               key: const Key('analysis-manage-locations'),
-              tooltip: '장소 관리',
-              onPressed: () => context.push(AppRoutes.locationsPath(selectedSport)),
+              tooltip: context.tr('장소 관리'),
+              onPressed: () =>
+                  context.push(AppRoutes.locationsPath(selectedSport)),
               icon: const Icon(Icons.edit_location_alt_outlined),
             ),
           ],
@@ -123,9 +141,18 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const SectionTitle(icon: Icons.cloud_outlined, text: '실시간 예보 기반 운동 분석'),
+                const SectionTitle(
+                  icon: Icons.cloud_outlined,
+                  text: '실시간 예보 기반 운동 분석',
+                ),
                 const SizedBox(height: 6),
-                Text('같은 장소·시간·종목에는 지도와 주간 계획에서 동일한 예보와 산정 규칙을 사용합니다.', style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12)),
+                AppText(
+                  '같은 장소·시간·종목에는 지도와 주간 계획에서 동일한 예보와 산정 규칙을 사용합니다.',
+                  style: TextStyle(
+                    color: scheme.onSurfaceVariant,
+                    fontSize: 12,
+                  ),
+                ),
                 const SizedBox(height: 14),
                 FutureBuilder<WeatherForecast>(
                   future: _forecast,
@@ -145,12 +172,18 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
                         children: [
                           const Icon(Icons.cloud_off_outlined, size: 36),
                           const SizedBox(height: 8),
-                          Text(message, textAlign: TextAlign.center),
+                          AppText(message, textAlign: TextAlign.center),
                           const SizedBox(height: 10),
                           OutlinedButton.icon(
-                            onPressed: () => setState(() => _ensureForecast(app, selectedLocation, refresh: true)),
+                            onPressed: () => setState(
+                              () => _ensureForecast(
+                                app,
+                                selectedLocation,
+                                refresh: true,
+                              ),
+                            ),
                             icon: const Icon(Icons.refresh),
-                            label: const Text('다시 조회'),
+                            label: const AppText('다시 조회'),
                           ),
                         ],
                       );
@@ -168,9 +201,12 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
           ),
         ),
         const SizedBox(height: 12),
-        const Text('출처: Open-Meteo · CC BY 4.0 · 시간은 한국 표준시(KST) 기준입니다.'),
+        const AppText('출처: Open-Meteo · CC BY 4.0 · 시간은 한국 표준시(KST) 기준입니다.'),
         const SizedBox(height: 4),
-        Text('운동 환경지수는 기온·습도·바람·강수 조건을 이용한 앱 내부 참고 점수이며, 미세먼지·시설 운영·코트 상태를 보장하지 않습니다.', style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 11)),
+        AppText(
+          '운동 환경지수는 기온·습도·바람·강수 조건을 이용한 앱 내부 참고 점수이며, 미세먼지·시설 운영·코트 상태를 보장하지 않습니다.',
+          style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 11),
+        ),
       ],
     );
   }
@@ -183,15 +219,19 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.insights_outlined, size: 64, color: scheme.outlineVariant),
+            Icon(
+              Icons.insights_outlined,
+              size: 64,
+              color: scheme.outlineVariant,
+            ),
             const SizedBox(height: 12),
-            const Text('운동과 실제 좌표가 있는 장소를 등록해주세요.'),
+            const AppText('운동과 실제 좌표가 있는 장소를 등록해주세요.'),
             const SizedBox(height: 12),
             if (app.selectedSports.isEmpty)
               FilledButton.icon(
                 onPressed: () => context.push(AppRoutes.editProfile),
                 icon: const Icon(Icons.add),
-                label: const Text('운동 추가'),
+                label: const AppText('운동 추가'),
               )
             else
               Wrap(
@@ -200,7 +240,7 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
                   for (final s in sportsInDisplayOrder(app.selectedSports))
                     OutlinedButton(
                       onPressed: () => context.push(AppRoutes.locationsPath(s)),
-                      child: Text('$s 장소 등록'),
+                      child: AppText('$s 장소 등록'),
                     ),
                 ],
               ),
@@ -218,18 +258,30 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
   ) {
     final now = koreaNow();
     final selectedDate = DateTime(now.year, now.month, now.day + _selectedDay);
-    final sample = app.weatherAtKst(forecast, selectedDate, hour: app.weatherEvaluationHour);
+    final sample = app.weatherAtKst(
+      forecast,
+      selectedDate,
+      hour: app.weatherEvaluationHour,
+    );
     final scores = List<int?>.generate(7, (offset) {
       final day = DateTime(now.year, now.month, now.day + offset);
-      return app.exerciseScoreAtKst(sport, forecast, day, hour: app.weatherEvaluationHour);
+      return app.exerciseScoreAtKst(
+        sport,
+        forecast,
+        day,
+        hour: app.weatherEvaluationHour,
+      );
     });
     final scheme = Theme.of(context).colorScheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('${forecast.place.name} · ${koreanWeatherTime(forecast.fetchedAt)} 조회', style: const TextStyle(fontWeight: FontWeight.w600)),
+        AppText(
+          '${forecast.place.name} · ${koreanWeatherTime(forecast.fetchedAt)} 조회',
+          style: const TextStyle(fontWeight: FontWeight.w600),
+        ),
         const SizedBox(height: 12),
-        const Text('날짜 선택'),
+        const AppText('날짜 선택'),
         const SizedBox(height: 6),
         Wrap(
           spacing: 6,
@@ -238,21 +290,23 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
             for (var i = 0; i < 7; i++)
               ChoiceChip(
                 key: Key('analysis-day-$i'),
-                label: Text(_dayLabel(DateTime(now.year, now.month, now.day + i))),
+                label: AppText(
+                  _dayLabel(DateTime(now.year, now.month, now.day + i)),
+                ),
                 selected: _selectedDay == i,
                 onSelected: (_) => setState(() => _selectedDay = i),
               ),
           ],
         ),
         const SizedBox(height: 12),
-        const Text('운동 예정 시간 (KST)'),
+        const AppText('운동 예정 시간 (KST)'),
         const SizedBox(height: 6),
         Wrap(
           spacing: 6,
           children: [
             for (final hour in [9, 12, 15, 18, 21])
               ChoiceChip(
-                label: Text('${hour.toString().padLeft(2, '0')}:00'),
+                label: AppText('${hour.toString().padLeft(2, '0')}:00'),
                 selected: app.weatherEvaluationHour == hour,
                 onSelected: (_) => app.selectWeatherEvaluationHour(hour),
               ),
@@ -265,18 +319,40 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
               Expanded(
                 child: Column(
                   children: [
-                    Text(i == 0 ? '오늘' : _weekday(DateTime(now.year, now.month, now.day + i)), style: const TextStyle(fontSize: 11)),
+                    AppText(
+                      i == 0
+                          ? '오늘'
+                          : _weekday(
+                              DateTime(now.year, now.month, now.day + i),
+                            ),
+                      style: const TextStyle(fontSize: 11),
+                    ),
                     const SizedBox(height: 5),
                     Container(
                       width: 28,
                       height: 28,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
-                        color: scores[i] == null ? scheme.surfaceContainerHighest : ScoreColors.of(scores[i]!).withAlpha(35),
+                        color: scores[i] == null
+                            ? scheme.surfaceContainerHighest
+                            : ScoreColors.of(scores[i]!).withAlpha(35),
                         shape: BoxShape.circle,
-                        border: Border.all(color: scores[i] == null ? scheme.outlineVariant : ScoreColors.of(scores[i]!)),
+                        border: Border.all(
+                          color: scores[i] == null
+                              ? scheme.outlineVariant
+                              : ScoreColors.of(scores[i]!),
+                        ),
                       ),
-                      child: Text(scores[i]?.toString() ?? '—', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: scores[i] == null ? scheme.onSurfaceVariant : ScoreColors.of(scores[i]!))),
+                      child: AppText(
+                        scores[i]?.toString() ?? '—',
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w600,
+                          color: scores[i] == null
+                              ? scheme.onSurfaceVariant
+                              : ScoreColors.of(scores[i]!),
+                        ),
+                      ),
                     ),
                   ],
                 ),
@@ -285,43 +361,92 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
         ),
         const SizedBox(height: 14),
         if (sample == null)
-          const Card(child: Padding(padding: EdgeInsets.all(14), child: Text('선택한 날짜·시간은 예보 조회 범위 밖이거나 데이터가 없습니다. 점수를 생성하지 않았습니다.')))
-        else ...[
-          Builder(builder: (context) {
-            final evaluation = ExerciseConditions.evaluate(sport, sample);
-            final color = ScoreColors.of(evaluation.score);
-            return Card(
-              color: color.withAlpha(20),
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text('$sport · ${koreanWeatherTime(sample.time)} KST', style: const TextStyle(fontWeight: FontWeight.w600)),
-                    Text('${evaluation.score} / 100', style: Theme.of(context).textTheme.headlineMedium?.copyWith(color: color, fontWeight: FontWeight.w600)),
-                    Wrap(spacing: 6, runSpacing: 6, children: [
-                      _metric('기온', '${sample.temperature.toStringAsFixed(1)}°C'),
-                      _metric('습도', '${sample.humidity.round()}%'),
-                      _metric('바람', '${sample.wind.toStringAsFixed(1)}m/s'),
-                      _metric('강수', '${sample.precipitation.toStringAsFixed(1)}mm'),
-                      _metric('강수확률', '${sample.rainProbability?.round() ?? 0}%'),
-                    ]),
-                    const SizedBox(height: 10),
-                    const Text('점수 산정 근거', style: TextStyle(fontWeight: FontWeight.w600)),
-                    for (final reason in evaluation.reasons)
-                      Padding(padding: const EdgeInsets.only(top: 4), child: Text('• $reason', style: const TextStyle(fontSize: 12))),
-                  ],
-                ),
+          const Card(
+            child: Padding(
+              padding: EdgeInsets.all(14),
+              child: AppText(
+                '선택한 날짜·시간은 예보 조회 범위 밖이거나 데이터가 없습니다. 점수를 생성하지 않았습니다.',
               ),
-            );
-          }),
+            ),
+          )
+        else ...[
+          Builder(
+            builder: (context) {
+              final evaluation = ExerciseConditions.evaluate(sport, sample);
+              final color = ScoreColors.of(evaluation.score);
+              return Card(
+                color: color.withAlpha(20),
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      AppText(
+                        '$sport · ${koreanWeatherTime(sample.time)} KST',
+                        style: const TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                      AppText(
+                        '${evaluation.score} / 100',
+                        style: Theme.of(context).textTheme.headlineMedium
+                            ?.copyWith(
+                              color: color,
+                              fontWeight: FontWeight.w600,
+                            ),
+                      ),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: [
+                          _metric(
+                            '기온',
+                            '${sample.temperature.toStringAsFixed(1)}°C',
+                          ),
+                          _metric('습도', '${sample.humidity.round()}%'),
+                          _metric('바람', '${sample.wind.toStringAsFixed(1)}m/s'),
+                          _metric(
+                            '강수',
+                            '${sample.precipitation.toStringAsFixed(1)}mm',
+                          ),
+                          _metric(
+                            '강수확률',
+                            '${sample.rainProbability?.round() ?? 0}%',
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      const AppText(
+                        '점수 산정 근거',
+                        style: TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                      for (final reason in evaluation.reasons)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: AppText(
+                            '• $reason',
+                            style: const TextStyle(fontSize: 12),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
         ],
-        Text('예보 기준 시각: ${koreanWeatherTime(forecast.fetchedAt)} KST · 동일 장소의 주간 계획에서도 이 예보와 같은 점수 함수를 사용합니다.', style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant)),
+        AppText(
+          '예보 기준 시각: ${koreanWeatherTime(forecast.fetchedAt)} KST · 동일 장소의 주간 계획에서도 이 예보와 같은 점수 함수를 사용합니다.',
+          style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
+        ),
       ],
     );
   }
 
-  Widget _metric(String label, String value) => Chip(label: Text('$label $value'), visualDensity: VisualDensity.compact);
-  String _dayLabel(DateTime date) => '${date.month}/${date.day} ${_weekday(date)}';
-  String _weekday(DateTime date) => const ['월', '화', '수', '목', '금', '토', '일'][date.weekday - 1];
+  Widget _metric(String label, String value) => Chip(
+    label: AppText('$label $value'),
+    visualDensity: VisualDensity.compact,
+  );
+  String _dayLabel(DateTime date) =>
+      '${date.month}/${date.day} ${_weekday(date)}';
+  String _weekday(DateTime date) =>
+      const ['월', '화', '수', '목', '금', '토', '일'][date.weekday - 1];
 }

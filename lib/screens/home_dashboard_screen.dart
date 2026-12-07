@@ -1,3 +1,4 @@
+import 'package:exercise_assist/l10n/app_localizations.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -149,17 +150,17 @@ class HomeDashboardScreen extends StatelessWidget {
                               size: 30,
                             ),
                             const SizedBox(height: 12),
-                            const Text(
+                            const AppText(
                               '다가오는 운동 일정이 없어요.',
                               style: TextStyle(fontWeight: FontWeight.w600),
                             ),
                             const SizedBox(height: 6),
-                            const Text('캘린더에 다음 운동을 계획해보세요.'),
+                            const AppText('캘린더에 다음 운동을 계획해보세요.'),
                             const SizedBox(height: 12),
                             OutlinedButton(
                               key: const Key('home-add-schedule'),
                               onPressed: () => context.go(AppRoutes.me),
-                              child: const Text('일정 추가하러 가기'),
+                              child: const AppText('일정 추가하러 가기'),
                             ),
                           ],
                         ),
@@ -201,7 +202,7 @@ class HomeDashboardScreen extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
+                    AppText(
                       app.selectedSports.isEmpty
                           ? '관심 종목을 고르면 모집글을 추천해요.'
                           : '선택한 종목의 추천 모집글이 아직 없어요.',
@@ -209,7 +210,7 @@ class HomeDashboardScreen extends StatelessWidget {
                     const SizedBox(height: 12),
                     TextButton(
                       onPressed: () => context.go(AppRoutes.community),
-                      child: const Text('커뮤니티 둘러보기'),
+                      child: const AppText('커뮤니티 둘러보기'),
                     ),
                   ],
                 ),
@@ -294,13 +295,13 @@ class DashboardHeading extends StatelessWidget {
       crossAxisAlignment: WrapCrossAlignment.center,
       spacing: 12,
       children: [
-        Text(
+        AppText(
           title,
           style: Theme.of(
             context,
           ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600),
         ),
-        TextButton(onPressed: onTap, child: Text(action)),
+        TextButton(onPressed: onTap, child: AppText(action)),
       ],
     ),
   );
@@ -353,7 +354,7 @@ class _RankingSpotlightState extends State<RankingSpotlight> {
         .take(3)
         .toList();
     if (entries.isEmpty) {
-      return const SectionCard(child: Text('아직 등록된 랭킹이 없어요.'));
+      return const SectionCard(child: AppText('아직 등록된 랭킹이 없어요.'));
     }
     final index = _index % entries.length;
     final entry = entries[index];
@@ -367,12 +368,12 @@ class _RankingSpotlightState extends State<RankingSpotlight> {
             alignment: WrapAlignment.spaceBetween,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Text(
+              AppText(
                 entry.isDemo ? '주간 활동 랭킹 · 예시' : '주간 활동 랭킹 · 운영자 입력',
                 style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
               ),
               IconButton(
-                tooltip: _paused ? '랭킹 자동 전환 재생' : '랭킹 자동 전환 일시정지',
+                tooltip: context.tr(_paused ? '랭킹 자동 전환 재생' : '랭킹 자동 전환 일시정지'),
                 onPressed: () => setState(() => _paused = !_paused),
                 icon: Icon(
                   _paused ? Icons.play_arrow_rounded : Icons.pause_rounded,
@@ -391,7 +392,7 @@ class _RankingSpotlightState extends State<RankingSpotlight> {
                   CircleAvatar(
                     radius: 28,
                     backgroundColor: medal.$2,
-                    child: Text(
+                    child: AppText(
                       '${row.$3}위',
                       style: TextStyle(
                         color: const Color(0xFF171717),
@@ -407,13 +408,13 @@ class _RankingSpotlightState extends State<RankingSpotlight> {
                         key: ValueKey(_index),
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
+                          AppText(
                             row.$1,
                             style: Theme.of(context).textTheme.titleLarge
                                 ?.copyWith(fontWeight: FontWeight.w600),
                           ),
                           const SizedBox(height: 5),
-                          Text(row.$2),
+                          AppText(row.$2),
                         ],
                       ),
                     ),
@@ -428,7 +429,7 @@ class _RankingSpotlightState extends State<RankingSpotlight> {
             children: [
               for (var i = 0; i < entries.length; i++)
                 IconButton(
-                  tooltip: '${i + 1}위 보기',
+                  tooltip: context.tr('${i + 1}위 보기'),
                   onPressed: () => setState(() => _index = i),
                   icon: Icon(
                     index == i ? Icons.circle : Icons.circle_outlined,
@@ -467,19 +468,19 @@ class _ScheduleCard extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(
+              AppText(
                 event.title,
                 style: Theme.of(context).textTheme.headlineSmall,
               ),
               const SizedBox(height: 16),
-              Text(
+              AppText(
                 '${event.sport} · ${scheduleTime(event)} · ${event.minutes}분',
               ),
               const SizedBox(height: 12),
-              Text(event.place.isEmpty ? '장소 미정' : event.place),
+              AppText(event.place.isEmpty ? '장소 미정' : event.place),
               if (event.notes.isNotEmpty) ...[
                 const SizedBox(height: 16),
-                Text(event.notes),
+                AppText(event.notes),
               ],
               const SizedBox(height: 24),
               FilledButton(
@@ -487,7 +488,7 @@ class _ScheduleCard extends StatelessWidget {
                   Navigator.pop(sheetContext);
                   context.go(AppRoutes.me);
                 },
-                child: const Text('캘린더에서 관리'),
+                child: const AppText('캘린더에서 관리'),
               ),
             ],
           ),
@@ -507,7 +508,7 @@ class _ScheduleCard extends StatelessWidget {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Text(
+                      AppText(
                         '${event.start.month}월',
                         style: TextStyle(
                           fontSize: 12,
@@ -517,7 +518,7 @@ class _ScheduleCard extends StatelessWidget {
                           ).colorScheme.onPrimaryContainer,
                         ),
                       ),
-                      Text(
+                      AppText(
                         '${event.start.day}',
                         style: TextStyle(
                           fontSize: 26,
@@ -527,7 +528,7 @@ class _ScheduleCard extends StatelessWidget {
                           ).colorScheme.onPrimaryContainer,
                         ),
                       ),
-                      Text(
+                      AppText(
                         const [
                           '월',
                           '화',
@@ -556,7 +557,7 @@ class _ScheduleCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Text(
+                    AppText(
                       scheduleTime(event),
                       style: TextStyle(
                         color: Theme.of(context).colorScheme.primary,
@@ -564,7 +565,7 @@ class _ScheduleCard extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 4),
-                    Text(
+                    AppText(
                       event.title,
                       style: const TextStyle(
                         fontSize: 16,
@@ -572,7 +573,7 @@ class _ScheduleCard extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 4),
-                    Text(
+                    AppText(
                       '${event.sport} · ${event.place.isEmpty ? '장소 미정' : event.place}',
                       style: TextStyle(
                         fontSize: 13,

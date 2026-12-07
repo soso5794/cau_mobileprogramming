@@ -1,3 +1,4 @@
+import 'package:exercise_assist/l10n/app_localizations.dart';
 import '../map/map_attribution.dart';
 import 'dart:async';
 
@@ -198,7 +199,7 @@ class _PlacePickerScreenState extends State<PlacePickerScreen> {
     final markerPlaces = _placesNear(_center).take(150).toList();
     final places = _placesNear(_me ?? _center).take(30).toList();
     return Scaffold(
-      appBar: AppBar(title: const Text('운동 장소 선택')),
+      appBar: AppBar(title: const AppText('운동 장소 선택')),
       body: SafeArea(
         child: SingleChildScrollView(
           child: Column(
@@ -217,16 +218,16 @@ class _PlacePickerScreenState extends State<PlacePickerScreen> {
                         }),
                         textInputAction: TextInputAction.search,
                         onSubmitted: (_) => _search(),
-                        decoration: const InputDecoration(
+                        decoration: InputDecoration(
                           prefixIcon: Icon(Icons.search),
-                          hintText: '장소명 또는 주소 검색',
+                          hintText: context.tr('장소명 또는 주소 검색'),
                         ),
                       ),
                     ),
                     const SizedBox(width: 8),
                     FilledButton(
                       onPressed: _busy ? null : _search,
-                      child: const Text('검색'),
+                      child: const AppText('검색'),
                     ),
                   ],
                 ),
@@ -242,12 +243,12 @@ class _PlacePickerScreenState extends State<PlacePickerScreen> {
                       return ListTile(
                         dense: true,
                         leading: const Icon(Icons.place_outlined),
-                        title: Text(
+                        title: AppText(
                           r.name,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
-                        subtitle: Text(
+                        subtitle: AppText(
                           r.address,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -279,23 +280,42 @@ class _PlacePickerScreenState extends State<PlacePickerScreen> {
                                   key: ValueKey(
                                     'picker-layer-${sport ?? 'all'}',
                                   ),
-                                  label: Text(
+                                  label: AppText(
                                     sport == null
                                         ? '전체'
                                         : _layerLabel[sport] ?? sport,
                                   ),
                                   selected: _sport == sport,
-                                  selectedColor: filterSelectionColor(sport ?? '전체'),
-                                  labelStyle: _sport == sport && filterSelectionColor(sport ?? '전체') != null
-                                      ? TextStyle(color: sportSelectionForeground(filterSelectionColor(sport ?? '전체')!))
+                                  selectedColor: filterSelectionColor(
+                                    sport ?? '전체',
+                                  ),
+                                  labelStyle:
+                                      _sport == sport &&
+                                          filterSelectionColor(sport ?? '전체') !=
+                                              null
+                                      ? TextStyle(
+                                          color: sportSelectionForeground(
+                                            filterSelectionColor(
+                                              sport ?? '전체',
+                                            )!,
+                                          ),
+                                        )
                                       : null,
-                                  checkmarkColor: filterSelectionColor(sport ?? '전체') == null ? null : sportSelectionForeground(filterSelectionColor(sport ?? '전체')!),
+                                  checkmarkColor:
+                                      filterSelectionColor(sport ?? '전체') ==
+                                          null
+                                      ? null
+                                      : sportSelectionForeground(
+                                          filterSelectionColor(sport ?? '전체')!,
+                                        ),
                                   avatar: sport == null
                                       ? null
                                       : Icon(
                                           sportIcon(sport),
                                           color: _sport == sport
-                                              ? sportSelectionForeground(sportColor(sport))
+                                              ? sportSelectionForeground(
+                                                  sportColor(sport),
+                                                )
                                               : sportColor(sport),
                                           size: 18,
                                         ),
@@ -308,7 +328,7 @@ class _PlacePickerScreenState extends State<PlacePickerScreen> {
                       ),
                     ),
                     IconButton(
-                      tooltip: '내 위치',
+                      tooltip: context.tr('내 위치'),
                       onPressed: _locating ? null : _locate,
                       icon: _locating
                           ? const SizedBox(
@@ -428,12 +448,12 @@ class _PlacePickerScreenState extends State<PlacePickerScreen> {
                           sportIcon(_sport ?? place.sports.first),
                           color: sportColor(_sport ?? place.sports.first),
                         ),
-                        title: Text(
+                        title: AppText(
                           place.name,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
-                        subtitle: Text(
+                        subtitle: AppText(
                           [
                             place.area,
                             place.kind,
@@ -458,14 +478,14 @@ class _PlacePickerScreenState extends State<PlacePickerScreen> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
+                    AppText(
                       pin == null
                           ? '지도를 확대하거나 이동한 뒤 원하는 위치를 눌러주세요.'
                           : '선택한 좌표: ${pin.latitude.toStringAsFixed(5)}, ${pin.longitude.toStringAsFixed(5)}',
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
                     if (_address.isNotEmpty)
-                      Text(
+                      AppText(
                         _address,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
@@ -473,21 +493,21 @@ class _PlacePickerScreenState extends State<PlacePickerScreen> {
                     TextField(
                       controller: _name,
                       maxLength: 120,
-                      decoration: const InputDecoration(
-                        labelText: '모집글에 표시할 장소명',
-                        hintText: '예: 중앙대학교 농구장',
+                      decoration: InputDecoration(
+                        labelText: context.tr('모집글에 표시할 장소명'),
+                        hintText: context.tr('예: 중앙대학교 농구장'),
                       ),
                       onChanged: (_) => setState(() {}),
                     ),
                     if (_message != null)
-                      Text(
+                      AppText(
                         _message!,
                         maxLines: 3,
                         style: TextStyle(
                           color: Theme.of(context).colorScheme.error,
                         ),
                       ),
-                    const Text(
+                    const AppText(
                       '지도: OpenStreetMap · 검색: Geoapify',
                       style: TextStyle(fontSize: 11),
                     ),
@@ -496,7 +516,7 @@ class _PlacePickerScreenState extends State<PlacePickerScreen> {
                       onPressed: pin == null || _name.text.trim().isEmpty
                           ? null
                           : _confirm,
-                      child: const Text('이 장소로 설정하기'),
+                      child: const AppText('이 장소로 설정하기'),
                     ),
                   ],
                 ),

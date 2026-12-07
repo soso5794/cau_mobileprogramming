@@ -1,3 +1,4 @@
+import 'package:exercise_assist/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../shared/app_mode.dart';
@@ -15,7 +16,7 @@ class MapAttribution extends StatelessWidget {
     }
     if (context.mounted) {
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-        const SnackBar(content: Text('출처 링크를 열지 못했어요. 브라우저 설정을 확인해주세요.')),
+        const SnackBar(content: AppText('출처 링크를 열지 못했어요. 브라우저 설정을 확인해주세요.')),
       );
     }
   }
@@ -34,7 +35,7 @@ class MapAttribution extends StatelessWidget {
               InkWell(
                 onTap: () =>
                     _open(context, 'https://www.openstreetmap.org/copyright'),
-                child: const Text(
+                child: const AppText(
                   '© OpenStreetMap contributors',
                   style: TextStyle(
                     fontSize: 10,
@@ -46,7 +47,7 @@ class MapAttribution extends StatelessWidget {
               if (mapTileUrl.contains('cartocdn'))
                 InkWell(
                   onTap: () => _open(context, 'https://carto.com/attributions'),
-                  child: const Text(
+                  child: const AppText(
                     '© CARTO',
                     style: TextStyle(
                       fontSize: 10,
@@ -58,7 +59,7 @@ class MapAttribution extends StatelessWidget {
               if (useServer)
                 InkWell(
                   onTap: () => _open(context, 'https://www.geoapify.com/'),
-                  child: const Text(
+                  child: const AppText(
                     '검색: Geoapify',
                     style: TextStyle(
                       fontSize: 10,

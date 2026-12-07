@@ -1,3 +1,4 @@
+import 'package:exercise_assist/l10n/app_localizations.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -207,29 +208,32 @@ class _RunningSessionScreenState extends State<RunningSessionScreen>
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('휴대폰 GPS 러닝', style: Theme.of(context).textTheme.titleLarge),
+              AppText(
+                '휴대폰 GPS 러닝',
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
               const SizedBox(height: 12),
-              const Text(
+              const AppText(
                 '이 화면을 열어둔 동안 측정해요. 화면 잠금·다른 앱 전환·화면 나가기 시 일시정지하며, 돌아와 직접 재개할 수 있어요.',
               ),
               const SizedBox(height: 12),
-              const Text(
+              const AppText(
                 '기록은 현재 계정의 기기에 보관돼요. Android는 앱 데이터, 웹은 현재 브라우저에 저장하며 다른 기기와 동기화하지 않아요.',
               ),
               const SizedBox(height: 12),
-              const Text(
+              const AppText(
                 '운동 시간·평균 페이스는 일시정지를 제외한 시간 기준이에요. 신호 단절·일시정지 구간은 직선으로 연결하지 않아요. 회색 점은 마지막으로 확인한 위치예요.',
               ),
               const SizedBox(height: 12),
-              const Text(
+              const AppText(
                 '나침반 버튼으로 진행 방향·정북 고정을 전환해요. 이동 방향을 확인하기 전에는 북쪽을 위로 표시해요. 지도를 직접 조작하면 마지막 조작 후 5초 뒤 내 위치로 복귀해요.',
               ),
               const SizedBox(height: 12),
-              const Text(
+              const AppText(
                 '위치 점의 부채꼴은 휴대폰 화면 위쪽이 향하는 방향이에요. 멈춰 있어도 회전하며 GPS 이동 방향과 다를 수 있어요. 방향 센서가 없거나 신호를 읽지 못하면 숨겨요. 웹에서 표시되지 않으면 나침반 버튼을 눌러 센서 권한을 허용해주세요.',
               ),
               if (c.session != null)
-                Text('오차·중복으로 제외한 위치 ${c.session!.excluded}개'),
+                AppText('오차·중복으로 제외한 위치 ${c.session!.excluded}개'),
             ],
           ),
         ),
@@ -255,7 +259,7 @@ class _RunningSessionScreenState extends State<RunningSessionScreen>
     if (mounted && c.error != null) {
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text(c.error!)));
+      ).showSnackBar(SnackBar(content: AppText(c.error!)));
     }
   }
 
@@ -287,16 +291,16 @@ class _RunningSessionScreenState extends State<RunningSessionScreen>
     final yes = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('측정 중인 기록을 버릴까요?'),
-        content: const Text('이 임시 기록의 시간·거리·경로가 삭제돼요. 저장된 다른 러닝 기록은 유지돼요.'),
+        title: const AppText('측정 중인 기록을 버릴까요?'),
+        content: const AppText('이 임시 기록의 시간·거리·경로가 삭제돼요. 저장된 다른 러닝 기록은 유지돼요.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('계속 보관'),
+            child: const AppText('계속 보관'),
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('기록 버리기'),
+            child: const AppText('기록 버리기'),
           ),
         ],
       ),
@@ -317,15 +321,15 @@ class _RunningSessionScreenState extends State<RunningSessionScreen>
       },
       child: Scaffold(
         appBar: AppBar(
-          title: Text(review ? '러닝 기록 확인' : '러닝 측정'),
+          title: AppText(review ? '러닝 기록 확인' : '러닝 측정'),
           leading: IconButton(
-            tooltip: '홈으로',
+            tooltip: context.tr('홈으로'),
             icon: const Icon(Icons.arrow_back),
             onPressed: c.busy ? null : () => _leave(c),
           ),
           actions: [
             IconButton(
-              tooltip: '측정 안내',
+              tooltip: context.tr('측정 안내'),
               onPressed: () => _showInfo(c),
               icon: const Icon(Icons.info_outline),
             ),
@@ -344,7 +348,7 @@ class _RunningSessionScreenState extends State<RunningSessionScreen>
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     if (c.busy) const LinearProgressIndicator(),
-                    if (_locating) const Text('현재 위치를 확인하고 있어요…'),
+                    if (_locating) const AppText('현재 위치를 확인하고 있어요…'),
                     if (_locationError != null && c.error == null)
                       _Message(_locationError!),
                     if (c.notice != null) _Message(c.notice!),
@@ -354,7 +358,7 @@ class _RunningSessionScreenState extends State<RunningSessionScreen>
                     if (!c.ready)
                       OutlinedButton(
                         onPressed: c.busy ? null : c.retryLoad,
-                        child: const Text('측정 저장소 다시 불러오기'),
+                        child: const AppText('측정 저장소 다시 불러오기'),
                       ),
                     const SizedBox(height: 8),
                     Semantics(
@@ -377,7 +381,7 @@ class _RunningSessionScreenState extends State<RunningSessionScreen>
                       ),
                     ),
                     const SizedBox(height: 12),
-                    Text(
+                    AppText(
                       s == null
                           ? '준비 · GPS 위치를 확인하고 시작해요.'
                           : c.running
@@ -393,7 +397,9 @@ class _RunningSessionScreenState extends State<RunningSessionScreen>
                         key: const Key('running-title'),
                         maxLength: 60,
                         inputFormatters: [LengthLimitingTextInputFormatter(60)],
-                        decoration: const InputDecoration(labelText: '기록 제목'),
+                        decoration: InputDecoration(
+                          labelText: context.tr('기록 제목'),
+                        ),
                       ),
                       FilledButton.icon(
                         key: const Key('save-running-session'),
@@ -409,11 +415,11 @@ class _RunningSessionScreenState extends State<RunningSessionScreen>
                                 }
                               },
                         icon: const Icon(Icons.save_outlined),
-                        label: const Text('러닝 기록 저장'),
+                        label: const AppText('러닝 기록 저장'),
                       ),
                       TextButton(
                         onPressed: c.busy ? null : c.returnToPaused,
-                        child: const Text('측정으로 돌아가기'),
+                        child: const AppText('측정으로 돌아가기'),
                       ),
                     ] else ...[
                       Row(
@@ -425,11 +431,13 @@ class _RunningSessionScreenState extends State<RunningSessionScreen>
                                   ? 'pause-running-session'
                                   : 'start-running-session',
                             ),
-                            tooltip: c.running
-                                ? '일시정지'
-                                : s == null
-                                ? '러닝 시작'
-                                : '측정 재개',
+                            tooltip: context.tr(
+                              c.running
+                                  ? '일시정지'
+                                  : s == null
+                                  ? '러닝 시작'
+                                  : '측정 재개',
+                            ),
                             style: IconButton.styleFrom(
                               backgroundColor: const Color(0xFFFC4C02),
                               foregroundColor: Colors.white,
@@ -456,7 +464,7 @@ class _RunningSessionScreenState extends State<RunningSessionScreen>
                             const SizedBox(width: 24),
                             IconButton.filled(
                               key: const Key('finish-running-session'),
-                              tooltip: '측정 종료',
+                              tooltip: context.tr('측정 종료'),
                               style: IconButton.styleFrom(
                                 backgroundColor: const Color(0xFF202124),
                                 foregroundColor: Colors.white,
@@ -474,12 +482,12 @@ class _RunningSessionScreenState extends State<RunningSessionScreen>
                     if (c.hasDraft)
                       TextButton(
                         onPressed: c.busy ? null : () => _discard(c),
-                        child: const Text('기록 버리기'),
+                        child: const AppText('기록 버리기'),
                       ),
                     if (c.error != null || _locationError != null)
                       TextButton(
                         onPressed: c.busy ? null : c.openSettings,
-                        child: const Text('위치 권한 설정 안내'),
+                        child: const AppText('위치 권한 설정 안내'),
                       ),
                     TextButton(
                       onPressed: c.busy
@@ -494,7 +502,7 @@ class _RunningSessionScreenState extends State<RunningSessionScreen>
                                 context.go(AppRoutes.runningRecords);
                               }
                             },
-                      child: const Text('저장된 러닝 기록 · Health Connect 가져오기'),
+                      child: const AppText('저장된 러닝 기록 · Health Connect 가져오기'),
                     ),
                   ],
                 ),
@@ -514,8 +522,8 @@ class _Metric extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Text(label),
-      Text(value, style: Theme.of(context).textTheme.headlineSmall),
+      AppText(label),
+      AppText(value, style: Theme.of(context).textTheme.headlineSmall),
     ],
   );
 }
@@ -525,6 +533,6 @@ class _Message extends StatelessWidget {
   final String text;
   @override
   Widget build(BuildContext context) => Card(
-    child: Padding(padding: const EdgeInsets.all(12), child: Text(text)),
+    child: Padding(padding: const EdgeInsets.all(12), child: AppText(text)),
   );
 }

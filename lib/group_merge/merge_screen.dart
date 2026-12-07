@@ -1,3 +1,4 @@
+import 'package:exercise_assist/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../community/community_data.dart';
@@ -29,7 +30,7 @@ class MergeRecommendations extends StatelessWidget {
         : recommendGroups(source, vm.operations.posts);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('AI 모임 병합 추천'),
+        title: const AppText('AI 모임 병합 추천'),
         actions: const [MergeRefreshButton()],
       ),
       body: ListView(
@@ -119,7 +120,7 @@ class _MergeSourceHeader extends StatelessWidget {
                     Icon(sportIcon(sport), size: 16, color: Colors.white70),
                     const SizedBox(width: 6),
                     Flexible(
-                      child: Text(
+                      child: AppText(
                         '내 모집글 · ${sportDisplayName(sport)}',
                         style: const TextStyle(
                           color: Colors.white70,
@@ -132,7 +133,7 @@ class _MergeSourceHeader extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 40),
-                Text(
+                AppText(
                   title,
                   style: const TextStyle(
                     color: Colors.white,
@@ -158,7 +159,7 @@ class _MergeSourceHeader extends StatelessWidget {
                             horizontal: 10,
                             vertical: 4,
                           ),
-                          child: Text(
+                          child: AppText(
                             t,
                             style: const TextStyle(
                               color: Colors.white,
@@ -198,14 +199,14 @@ class _MergeSectionTitle extends StatelessWidget {
       spacing: 8,
       children: [
         Icon(icon, size: 20, color: scheme.primary),
-        Text(
+        AppText(
           title,
           style: Theme.of(
             context,
           ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
         ),
         if (caption != null)
-          Text(
+          AppText(
             caption!,
             style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 13),
           ),
@@ -237,7 +238,7 @@ class _CriteriaChip extends StatelessWidget {
             Icon(icon, size: 15, color: scheme.primary),
             const SizedBox(width: 5),
             Flexible(
-              child: Text(
+              child: AppText(
                 text,
                 style: TextStyle(
                   fontSize: 12.5,
@@ -274,7 +275,7 @@ class _MergeNotice extends StatelessWidget {
             Icon(Icons.info_outline, size: 18, color: scheme.primary),
             const SizedBox(width: 8),
             Expanded(
-              child: Text(
+              child: AppText(
                 text,
                 style: TextStyle(
                   color: scheme.onSurfaceVariant,
@@ -303,7 +304,7 @@ class _NoCandidates extends StatelessWidget {
         children: [
           Icon(Icons.check_circle_outline, size: 16, color: scheme.primary),
           const SizedBox(width: 6),
-          Expanded(child: Text(t, style: const TextStyle(fontSize: 13))),
+          Expanded(child: AppText(t, style: const TextStyle(fontSize: 13))),
         ],
       ),
     );
@@ -331,7 +332,7 @@ class _NoCandidates extends StatelessWidget {
                 ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: Text(
+                  child: AppText(
                     '현재 조건을 충족하는 모임이 없어요.',
                     style: TextStyle(
                       fontWeight: FontWeight.w600,
@@ -342,7 +343,7 @@ class _NoCandidates extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 10),
-            Text(
+            AppText(
               '이런 것들을 확인해주세요',
               style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 13),
             ),
@@ -374,7 +375,7 @@ class _CandidateCard extends StatelessWidget {
         Icon(icon, size: 14, color: scheme.onSurfaceVariant),
         const SizedBox(width: 3),
         Flexible(
-          child: Text(
+          child: AppText(
             text,
             style: TextStyle(fontSize: 12.5, color: scheme.onSurfaceVariant),
           ),
@@ -400,7 +401,7 @@ class _CandidateCard extends StatelessWidget {
                 ),
                 child: Column(
                   children: [
-                    Text(
+                    AppText(
                       '${c.score}',
                       style: TextStyle(
                         color: color,
@@ -408,7 +409,7 @@ class _CandidateCard extends StatelessWidget {
                         fontWeight: FontWeight.w600,
                       ),
                     ),
-                    Text('점', style: TextStyle(color: color, fontSize: 11)),
+                    AppText('점', style: TextStyle(color: color, fontSize: 11)),
                   ],
                 ),
               ),
@@ -417,7 +418,7 @@ class _CandidateCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
+                    AppText(
                       c.posts.skip(1).map((p) => p.title).join(' + '),
                       style: TextStyle(
                         fontWeight: FontWeight.w600,
@@ -443,7 +444,7 @@ class _CandidateCard extends StatelessWidget {
                       ],
                     ),
                     const SizedBox(height: 6),
-                    Text(
+                    AppText(
                       c.extras.where((e) => e.isNotEmpty).length <= 1
                           ? '추가 조건 수용 확인'
                           : '추가 조건 AI 분석 가능',
@@ -481,24 +482,29 @@ class MergeFacts extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
+                  AppText(
                     '모임 ${i + 1}: ${c.posts[i].title}',
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
-                  Text(
+                  AppText(
                     '${c.posts[i].peopleLabel} · ${c.posts[i].time} · ${c.posts[i].place}',
                   ),
-                  Text('추가 사항 원문: ${c.extras[i].isEmpty ? '없음' : c.extras[i]}'),
+                  AppText(
+                    '추가 사항 원문: ${c.extras[i].isEmpty ? '없음' : c.extras[i]}',
+                  ),
                 ],
               ),
             ),
           ),
         const Divider(),
-        Text('병합 시 제안하는 정형 조건', style: Theme.of(context).textTheme.titleMedium),
-        Text(
+        AppText(
+          '병합 시 제안하는 정형 조건',
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
+        AppText(
           '${c.input.sport} · ${c.members.length}/${c.input.maxPeople}명 (최소 ${c.input.minPeople}명)\n${c.input.schedule}\n${c.input.place}\n강도: ${c.input.intensity}\n${c.input.fields.entries.map((e) => '${e.key}: ${e.value}').join(' · ')}',
         ),
-        const Text(
+        const AppText(
           '공통 시간과 요청자 모임 장소·강도를 기준으로 제안합니다. 이동 및 경기 방식, 실제 역할은 참가자들이 확인해주세요.',
         ),
       ],
@@ -534,6 +540,7 @@ class _MergeProposalScreenState extends State<MergeProposalScreen> {
     try {
       final result = await MergeAi.review(
         widget.candidate.extras,
+        languageCode: Localizations.localeOf(context).languageCode,
         proposal: _terms.text == widget.candidate.originalTerms
             ? ''
             : _terms.text,
@@ -574,13 +581,13 @@ class _MergeProposalScreenState extends State<MergeProposalScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('병합 조건 제안')),
+    appBar: AppBar(title: const AppText('병합 조건 제안')),
     body: ListView(
       padding: const EdgeInsets.all(16),
       children: [
         MergeFacts(candidate: widget.candidate),
         const SizedBox(height: 12),
-        Text(
+        AppText(
           widget.candidate.extras.where((e) => e.isNotEmpty).length <= 1
               ? '추가 사항이 없는 쪽에도 조건 수용 여부를 요청합니다.'
               : '원문 조건을 비교하여 통합 조건과 충돌 시 협상안을 제안합니다.',
@@ -589,15 +596,15 @@ class _MergeProposalScreenState extends State<MergeProposalScreen> {
           OutlinedButton.icon(
             onPressed: _busy ? null : _analyse,
             icon: const Icon(Icons.auto_awesome),
-            label: const Text('AI 추가 사항 분석'),
+            label: const AppText('AI 추가 사항 분석'),
           ),
         if (_review != null) ...[
-          Text(_review!.summary),
-          for (final s in _review!.conflicts) Text('충돌: $s'),
+          AppText(_review!.summary),
+          for (final s in _review!.conflicts) AppText('충돌: $s'),
           for (final p in _review!.proposals)
             Card(
               child: ListTile(
-                title: Text(p),
+                title: AppText(p),
                 trailing: const Icon(Icons.check),
                 onTap: _busy ? null : () => setState(() => _terms.text = p),
               ),
@@ -609,20 +616,22 @@ class _MergeProposalScreenState extends State<MergeProposalScreen> {
           maxLength: 1000,
           minLines: 3,
           maxLines: 8,
-          decoration: const InputDecoration(
-            labelText: '최종 제안할 추가 조건 (직접 수정 가능)',
+          decoration: InputDecoration(
+            labelText: context.tr('최종 제안할 추가 조건 (직접 수정 가능)'),
           ),
         ),
-        const Text('제안은 자동 확정이 아닙니다. 기존 원문과 변경된 조건을 모든 참가자가 확인한 후 동의해야 합니다.'),
+        const AppText(
+          '제안은 자동 확정이 아닙니다. 기존 원문과 변경된 조건을 모든 참가자가 확인한 후 동의해야 합니다.',
+        ),
         if (_error != null)
-          Text(
+          AppText(
             _error!,
             style: TextStyle(color: Theme.of(context).colorScheme.error),
           ),
         if (_busy) const LinearProgressIndicator(),
         FilledButton(
           onPressed: _busy ? null : _send,
-          child: const Text('조건 확인 및 병합 요청 보내기'),
+          child: const AppText('조건 확인 및 병합 요청 보내기'),
         ),
       ],
     ),
@@ -637,8 +646,13 @@ class MergeInbox extends StatelessWidget {
     final vm = context.watch<AppState>().members;
     final id = vm.profile?.id;
     final requests = vm.operations.mergeRequests
-        .where((r) => r.requiredIds.contains(id) &&
-            (postId == null || r.postIds.contains(postId) || postId == 'merged-${r.id}'))
+        .where(
+          (r) =>
+              r.requiredIds.contains(id) &&
+              (postId == null ||
+                  r.postIds.contains(postId) ||
+                  postId == 'merged-${r.id}'),
+        )
         .toList();
     String label(MergeRequest r) => switch (r.state) {
       'completed' => '병합 완료',
@@ -651,13 +665,13 @@ class MergeInbox extends StatelessWidget {
     };
     return Scaffold(
       appBar: AppBar(
-        title: const Text('모임 병합 관리'),
+        title: const AppText('모임 병합 관리'),
         actions: const [MergeRefreshButton()],
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Text(
+          AppText(
             vm.sharedMode
                 ? (vm.profile?.isDemo == true
                       ? 'DEMO 전용 서버 공간에 저장된 병합 요청입니다. 예시 회원의 수락은 시연용으로 자동 처리됩니다.'
@@ -666,17 +680,17 @@ class MergeInbox extends StatelessWidget {
           ),
           for (final sent in [false, true]) ...[
             const SizedBox(height: 16),
-            Text(
+            AppText(
               sent ? '보낸 요청' : '받은 요청',
               style: Theme.of(context).textTheme.titleLarge,
             ),
             if (!requests.any((r) => (r.initiator == id) == sent))
-              const Text('요청 없음'),
+              const AppText('요청 없음'),
             for (final r in requests.where((r) => (r.initiator == id) == sent))
               Card(
                 child: ListTile(
-                  title: Text('${r.postIds.length}개 모임 병합 · ${label(r)}'),
-                  subtitle: Text(
+                  title: AppText('${r.postIds.length}개 모임 병합 · ${label(r)}'),
+                  subtitle: AppText(
                     '제안 ${r.revision}차 · 동의 ${r.approvedIds.length}/${r.requiredIds.length}명\n${r.terms.isEmpty ? '추가 사항 없음' : r.terms}',
                     maxLines: 4,
                     overflow: TextOverflow.ellipsis,
@@ -740,7 +754,11 @@ class _MergeRequestScreenState extends State<MergeRequestScreen> {
       _error = null;
     });
     try {
-      final review = await MergeAi.review(c.extras, proposal: _counter.text);
+      final review = await MergeAi.review(
+        c.extras,
+        proposal: _counter.text,
+        languageCode: Localizations.localeOf(context).languageCode,
+      );
       if (mounted) setState(() => _review = review);
     } catch (_) {
       if (mounted) setState(() => _error = 'AI 분석을 사용할 수 없어요. 직접 협의해주세요.');
@@ -758,62 +776,64 @@ class _MergeRequestScreenState extends State<MergeRequestScreen> {
         .firstOrNull;
     final c = r?.currentCandidate(vm.operations.posts);
     if (r == null) {
-      return const Scaffold(body: Center(child: Text('요청을 찾을 수 없어요.')));
+      return const Scaffold(body: Center(child: AppText('요청을 찾을 수 없어요.')));
     }
     return Scaffold(
       appBar: AppBar(
-        title: const Text('병합 요청 및 협의'),
+        title: const AppText('병합 요청 및 협의'),
         actions: const [MergeRefreshButton()],
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Text(
+          AppText(
             '제안 ${r.revision}차 · 동의 ${r.approvedIds.length}/${r.requiredIds.length}명',
             style: Theme.of(context).textTheme.titleLarge,
           ),
           if (c != null) MergeFacts(candidate: c),
           const Divider(),
-          Text('현재 합의 제안: ${r.terms.isEmpty ? '추가 사항 없음' : r.terms}'),
+          AppText('현재 합의 제안: ${r.terms.isEmpty ? '추가 사항 없음' : r.terms}'),
           if (r.state == 'completed')
-            const Text('모든 참가자 동의 완료. 커뮤니티에 병합 확정 모임이 등록되었습니다.')
+            const AppText('모든 참가자 동의 완료. 커뮤니티에 병합 확정 모임이 등록되었습니다.')
           else if (r.state != 'pending' || c == null)
-            const Text('거절되었거나 인원·일정 변경으로 만료된 요청입니다.')
+            const AppText('거절되었거나 인원·일정 변경으로 만료된 요청입니다.')
           else ...[
             if (r.approvedIds.contains(id))
-              const Text('현재 제안에 동의했습니다. 다른 참가자 동의를 기다리고 있어요.'),
+              const AppText('현재 제안에 동의했습니다. 다른 참가자 동의를 기다리고 있어요.'),
             FilledButton(
               onPressed: _busy || r.approvedIds.contains(id)
                   ? null
                   : () => _respond(r, 'accept'),
-              child: const Text('이 조건에 동의'),
+              child: const AppText('이 조건에 동의'),
             ),
             OutlinedButton(
               onPressed: _busy ? null : () => _respond(r, 'reject'),
-              child: const Text('병합 거절 / 동의 철회'),
+              child: const AppText('병합 거절 / 동의 철회'),
             ),
             if (c.posts.any((p) => p.authorId == id)) ...[
               const Divider(),
-              const Text('모집자 수정 제안 · 새 제안 시 기존 동의는 초기화됩니다.'),
+              const AppText('모집자 수정 제안 · 새 제안 시 기존 동의는 초기화됩니다.'),
               TextField(
                 controller: _counter,
                 enabled: !_busy,
                 maxLength: 1000,
                 minLines: 3,
                 maxLines: 6,
-                decoration: const InputDecoration(labelText: '전체 추가 조건 수정 제안'),
+                decoration: InputDecoration(
+                  labelText: context.tr('전체 추가 조건 수정 제안'),
+                ),
               ),
               OutlinedButton.icon(
                 onPressed: _busy ? null : () => _analyse(c),
                 icon: const Icon(Icons.auto_awesome),
-                label: const Text('AI 재분석'),
+                label: const AppText('AI 재분석'),
               ),
               if (_review != null) ...[
-                Text(_review!.summary),
-                for (final s in _review!.conflicts) Text('충돌: $s'),
+                AppText(_review!.summary),
+                for (final s in _review!.conflicts) AppText('충돌: $s'),
                 for (final p in _review!.proposals)
                   ListTile(
-                    title: Text(p),
+                    title: AppText(p),
                     onTap: _busy
                         ? null
                         : () => setState(() => _counter.text = p),
@@ -821,13 +841,13 @@ class _MergeRequestScreenState extends State<MergeRequestScreen> {
               ],
               FilledButton(
                 onPressed: _busy ? null : () => _respond(r, 'counter'),
-                child: const Text('수정 조건 제안하기'),
+                child: const AppText('수정 조건 제안하기'),
               ),
             ],
           ],
           if (_busy) const LinearProgressIndicator(),
           if (_error != null)
-            Text(
+            AppText(
               _error!,
               style: TextStyle(color: Theme.of(context).colorScheme.error),
             ),
@@ -850,7 +870,7 @@ class RecruitmentMergeActions extends StatelessWidget {
         id == null ||
         vm.isOperator ||
         post.isDemo) {
-      return const FilledButton(onPressed: null, child: Text('참가 신청 준비 중'));
+      return const FilledButton(onPressed: null, child: AppText('참가 신청 준비 중'));
     }
     final owner = post.authorId == id,
         joined = post.attendees.contains(id),
@@ -858,21 +878,21 @@ class RecruitmentMergeActions extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('현재 ${post.peopleLabel} · 최소 ${input.minPeople}명'),
+        AppText('현재 ${post.peopleLabel} · 최소 ${input.minPeople}명'),
         if (post.merged)
-          const Text('병합 확정 · 모집 종료')
+          const AppText('병합 확정 · 모집 종료')
         else if (!future)
-          const Text('운동 시간이 지났어요.')
+          const AppText('운동 시간이 지났어요.')
         else if (owner) ...[
-          const Text('내 모집글 · 모집자는 기본 참가자입니다.'),
+          const AppText('내 모집글 · 모집자는 기본 참가자입니다.'),
           if (isShortGroup(post, DateTime.now()))
             FilledButton.icon(
               onPressed: () => openMergeRecommendations(context, post.id),
               icon: const Icon(Icons.auto_awesome),
-              label: const Text('AI 모임 병합 추천'),
+              label: const AppText('AI 모임 병합 추천'),
             ),
           if (input.allowMerge && input.location == null)
-            const Text('병합 추천에는 지도 좌표가 필요합니다.'),
+            const AppText('병합 추천에는 지도 좌표가 필요합니다.'),
         ] else
           FilledButton(
             onPressed:
@@ -882,23 +902,25 @@ class RecruitmentMergeActions extends StatelessWidget {
                     final ok = await vm.changeParticipation(post.id, !joined);
                     if (context.mounted && !ok) {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text(vm.error ?? '처리할 수 없어요.')),
+                        SnackBar(content: AppText(vm.error ?? '처리할 수 없어요.')),
                       );
                     }
                   },
-            child: Text(
+            child: AppText(
               joined
                   ? '참가 취소'
                   : post.attendees.length >= input.maxPeople
                   ? '모집 마감'
                   : (vm.sharedMode
-                        ? (vm.profile?.isDemo == true ? '참가하기 (DEMO 서버)' : '참가하기')
+                        ? (vm.profile?.isDemo == true
+                              ? '참가하기 (DEMO 서버)'
+                              : '참가하기')
                         : '참가하기 (내 기기)'),
             ),
           ),
         OutlinedButton(
           onPressed: () => openMergeInbox(context, postId: post.id),
-          child: const Text('모임 병합 관리'),
+          child: const AppText('모임 병합 관리'),
         ),
       ],
     );
@@ -915,7 +937,7 @@ class MergeRefreshButton extends StatelessWidget {
       return const SizedBox.shrink();
     }
     return IconButton(
-      tooltip: '공용 데이터 새로고침',
+      tooltip: context.tr('공용 데이터 새로고침'),
       icon: const Icon(Icons.refresh),
       onPressed: vm.busy
           ? null
@@ -923,7 +945,7 @@ class MergeRefreshButton extends StatelessWidget {
               final ok = await vm.refresh();
               if (context.mounted && !ok) {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text(vm.error ?? '새로고침에 실패했어요.')),
+                  SnackBar(content: AppText(vm.error ?? '새로고침에 실패했어요.')),
                 );
               }
             },

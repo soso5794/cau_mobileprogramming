@@ -1,3 +1,4 @@
+import 'package:exercise_assist/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -96,7 +97,7 @@ class _ProfileEditorScreenState extends State<ProfileEditorScreen> {
       context.go(target);
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(const SnackBar(content: Text('운동 프로필을 저장했어요.')));
+      ).showSnackBar(const SnackBar(content: AppText('운동 프로필을 저장했어요.')));
     }
   }
 
@@ -108,12 +109,13 @@ class _ProfileEditorScreenState extends State<ProfileEditorScreen> {
   }) => Padding(
     padding: const EdgeInsets.only(top: 16),
     child: TextFormField(
+      errorBuilder: (context, error) => AppText(error),
       key: ValueKey('common-$key'),
       initialValue: draft.common[key] ?? '',
       keyboardType: number ? TextInputType.number : TextInputType.text,
       maxLines: lines,
       maxLength: key == 'bio' ? 200 : null,
-      decoration: memberInput(label),
+      decoration: memberInput(context, label),
       onChanged: (v) => draft.setCommon(key, v),
     ),
   );
@@ -142,7 +144,7 @@ class _ProfileEditorScreenState extends State<ProfileEditorScreen> {
         },
         child: Scaffold(
           appBar: AppBar(
-            title: Text(
+            title: AppText(
               widget.managedProfile != null
                   ? '회원 프로필 관리'
                   : widget.onboarding
@@ -150,7 +152,7 @@ class _ProfileEditorScreenState extends State<ProfileEditorScreen> {
                   : '프로필 편집',
             ),
             leading: IconButton(
-              tooltip: '뒤로',
+              tooltip: context.tr('뒤로'),
               onPressed: exit,
               icon: const Icon(Icons.arrow_back),
             ),
@@ -158,7 +160,7 @@ class _ProfileEditorScreenState extends State<ProfileEditorScreen> {
               if (widget.onboarding)
                 TextButton(
                   onPressed: vm.busy ? null : exit,
-                  child: const Text('나중에'),
+                  child: const AppText('나중에'),
                 ),
             ],
           ),
@@ -177,7 +179,7 @@ class _ProfileEditorScreenState extends State<ProfileEditorScreen> {
                         value: (draft.step + 1) / draft.steps.length,
                       ),
                       const SizedBox(height: 12),
-                      Text('${draft.step + 1} / ${draft.steps.length}'),
+                      AppText('${draft.step + 1} / ${draft.steps.length}'),
                       const SizedBox(height: 12),
                       MemberHeading(
                         draft.steps[draft.step],
@@ -187,9 +189,10 @@ class _ProfileEditorScreenState extends State<ProfileEditorScreen> {
                       ),
                       if (draft.step == 0) ...[
                         TextFormField(
+                          errorBuilder: (context, error) => AppText(error),
                           key: const Key('profile-nickname'),
                           initialValue: draft.nickname,
-                          decoration: memberInput('닉네임'),
+                          decoration: memberInput(context, '닉네임'),
                           onChanged: draft.setName,
                         ),
                         commonChoice('성별 (선택)', 'gender', [
@@ -201,7 +204,7 @@ class _ProfileEditorScreenState extends State<ProfileEditorScreen> {
                         field('나이 (선택)', 'age', number: true),
                         field('키 · cm (선택)', 'height', number: true),
                         const SizedBox(height: 12),
-                        const Text('성별·나이·키는 선택 정보이며 팀에 자동 공개하지 않아요.'),
+                        const AppText('성별·나이·키는 선택 정보이며 팀에 자동 공개하지 않아요.'),
                       ] else if (draft.step == 1) ...[
                         ChoiceGroup(
                           label: '함께할 운동',
@@ -215,8 +218,10 @@ class _ProfileEditorScreenState extends State<ProfileEditorScreen> {
                           Padding(
                             padding: const EdgeInsets.only(top: 4),
                             child: Text(
-                              '새로 추가한 운동(${draft.sports.where((e) => !draft.original.sports.contains(e)).join(', ')})은 '
-                              '다음 단계에서 실력·횟수 같은 정보를 입력해요.',
+                              context.tr(
+                                '새로 추가한 운동(${draft.sports.where((e) => !draft.original.sports.contains(e)).join(', ')})은 '
+                                '다음 단계에서 실력·횟수 같은 정보를 입력해요.',
+                              ),
                               key: const Key('new-sport-hint'),
                               style: TextStyle(
                                 color: Theme.of(context).colorScheme.primary,
@@ -244,7 +249,9 @@ class _ProfileEditorScreenState extends State<ProfileEditorScreen> {
                         SportQuestions(
                           sport: draft.displaySports[draft.step - 2],
                           answers:
-                              draft.answers[draft.displaySports[draft.step - 2]] ?? {},
+                              draft.answers[draft.displaySports[draft.step -
+                                  2]] ??
+                              {},
                           onChanged: (k, v) => draft.setAnswer(
                             draft.displaySports[draft.step - 2],
                             k,
@@ -260,27 +267,27 @@ class _ProfileEditorScreenState extends State<ProfileEditorScreen> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(
+                                AppText(
                                   draft.nickname,
                                   style: Theme.of(context).textTheme.titleLarge,
                                 ),
-                                Text(draft.displaySports.join(' · ')),
-                                Text(draft.common['region'] ?? ''),
-                                Text(draft.common['times'] ?? ''),
+                                AppText(draft.displaySports.join(' · ')),
+                                AppText(draft.common['region'] ?? ''),
+                                AppText(draft.common['times'] ?? ''),
                                 for (final sport in draft.displaySports)
-                                  Text(
+                                  AppText(
                                     '$sport · ${draft.answers[sport]?['frequency'] ?? ''} · ${draft.answers[sport]?['duration'] ?? ''}',
                                   ),
                               ],
                             ),
                           ),
                         ),
-                        const Text('알림은 가입 후 내정보 → 설정에서 바꿀 수 있어요.'),
+                        const AppText('알림은 가입 후 내정보 → 설정에서 바꿀 수 있어요.'),
                       ],
                       if (draft.error != null)
                         Padding(
                           padding: const EdgeInsets.only(top: 16),
-                          child: Text(
+                          child: AppText(
                             draft.error!,
                             style: TextStyle(
                               color: Theme.of(context).colorScheme.error,
@@ -296,7 +303,7 @@ class _ProfileEditorScreenState extends State<ProfileEditorScreen> {
                             : draft.step == draft.steps.length - 1
                             ? save
                             : draft.next,
-                        child: Text(
+                        child: AppText(
                           vm.busy
                               ? '저장 중…'
                               : draft.step == draft.steps.length - 1
@@ -307,7 +314,7 @@ class _ProfileEditorScreenState extends State<ProfileEditorScreen> {
                       if (draft.step > 0)
                         TextButton(
                           onPressed: vm.busy ? null : draft.back,
-                          child: const Text('이전 질문'),
+                          child: const AppText('이전 질문'),
                         ),
                     ],
                   ),

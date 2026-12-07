@@ -11,6 +11,8 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  flutter_localizations:
+    sdk: flutter
   cupertino_icons: ^1.0.8
   # 5강 State Management에서 배운 Provider 패턴 (ChangeNotifierProvider, context.watch/read)
   provider: ^6.1.2
