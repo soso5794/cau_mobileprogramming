@@ -1,0 +1,63 @@
+import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'resilient_tile_layer.dart';
+
+/// Keep attribution visible, including at large text sizes, without a popup.
+class MapAttribution extends StatelessWidget {
+  const MapAttribution({super.key});
+
+  Future<void> _open(BuildContext context, String address) async {
+    try {
+      if (await launchUrl(Uri.parse(address))) return;
+    } catch (_) {
+      // Some desktop/device environments have no browser registered.
+    }
+    if (context.mounted) {
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+        const SnackBar(content: Text('출처 링크를 열지 못했어요. 브라우저 설정을 확인해주세요.')),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => SafeArea(
+    child: Align(
+      alignment: Alignment.bottomRight,
+      child: Material(
+        type: MaterialType.transparency,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+          child: Wrap(
+            spacing: 10,
+            children: [
+              InkWell(
+                onTap: () =>
+                    _open(context, 'https://www.openstreetmap.org/copyright'),
+                child: const Text(
+                  '© OpenStreetMap contributors',
+                  style: TextStyle(
+                    fontSize: 10,
+                    color: Color(0xFF616161),
+                    decoration: TextDecoration.underline,
+                  ),
+                ),
+              ),
+              if (mapTileUrl.contains('cartocdn'))
+                InkWell(
+                  onTap: () => _open(context, 'https://carto.com/attributions'),
+                  child: const Text(
+                    '© CARTO',
+                    style: TextStyle(
+                      fontSize: 10,
+                      color: Color(0xFF616161),
+                      decoration: TextDecoration.underline,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}

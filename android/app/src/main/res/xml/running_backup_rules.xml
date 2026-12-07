@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <exclude domain="database" path="running_records.db" />
+    <exclude domain="database" path="running_records.db-journal" />
+    <exclude domain="database" path="running_records.db-wal" />
+    <exclude domain="database" path="running_records.db-shm" />
+</full-backup-content>
