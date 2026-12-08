@@ -8,13 +8,13 @@
 ---
 ## Contributors
 
-|  | GitHub ID | Name | Student ID |
-| --- | --- | --- | --- |
-| [<img src="https://wsrv.nl/?url=github.com%2Fsoso5794.png&amp;w=96&amp;h=96&amp;fit=cover&amp;mask=circle&amp;output=png" width="48" height="48" alt="soso5794 GitHub 프로필">](https://github.com/soso5794) | [@soso5794](https://github.com/soso5794) | 김재경 | 20256900 |
-| [<img src="https://wsrv.nl/?url=github.com%2Feunjaemin.png&amp;w=96&amp;h=96&amp;fit=cover&amp;mask=circle&amp;output=png" width="48" height="48" alt="eunjaemin GitHub 프로필">](https://github.com/eunjaemin) | [@eunjaemin](https://github.com/eunjaemin) | 은재민 | 20252660 |
-| [<img src="https://wsrv.nl/?url=github.com%2Fju-lchan.png&amp;w=96&amp;h=96&amp;fit=cover&amp;mask=circle&amp;output=png" width="48" height="48" alt="ju-lchan GitHub 프로필">](https://github.com/ju-lchan) | [@ju-lchan](https://github.com/ju-lchan) | 주이찬 | 20251831 |
-| [<img src="https://wsrv.nl/?url=github.com%2Fjany0426.png&amp;w=96&amp;h=96&amp;fit=cover&amp;mask=circle&amp;output=png" width="48" height="48" alt="jany0426 GitHub 프로필">](https://github.com/jany0426) | [@jany0426](https://github.com/jany0426) | 최지한 | 20252926 |
-| [<img src="https://wsrv.nl/?url=github.com%2FCircusHan.png&amp;w=96&amp;h=96&amp;fit=cover&amp;mask=circle&amp;output=png" width="48" height="48" alt="CircusHan GitHub 프로필">](https://github.com/CircusHan) | [@CircusHan](https://github.com/CircusHan) | 한상민 | 20250026 |
+| GitHub ID | Name | Student ID |
+| --- | --- | --- |
+| [<img src="https://wsrv.nl/?url=github.com%2Fsoso5794.png&amp;w=96&amp;h=96&amp;fit=cover&amp;mask=circle&amp;output=png" width="32" height="32" align="middle" alt="soso5794 GitHub 프로필">](https://github.com/soso5794)&nbsp; [@soso5794](https://github.com/soso5794) | 김재경 | 20256900 |
+| [<img src="https://wsrv.nl/?url=github.com%2Feunjaemin.png&amp;w=96&amp;h=96&amp;fit=cover&amp;mask=circle&amp;output=png" width="32" height="32" align="middle" alt="eunjaemin GitHub 프로필">](https://github.com/eunjaemin)&nbsp; [@eunjaemin](https://github.com/eunjaemin) | 은재민 | 20252660 |
+| [<img src="https://wsrv.nl/?url=github.com%2Fju-lchan.png&amp;w=96&amp;h=96&amp;fit=cover&amp;mask=circle&amp;output=png" width="32" height="32" align="middle" alt="ju-lchan GitHub 프로필">](https://github.com/ju-lchan)&nbsp; [@ju-lchan](https://github.com/ju-lchan) | 주이찬 | 20251831 |
+| [<img src="https://wsrv.nl/?url=github.com%2Fjany0426.png&amp;w=96&amp;h=96&amp;fit=cover&amp;mask=circle&amp;output=png" width="32" height="32" align="middle" alt="jany0426 GitHub 프로필">](https://github.com/jany0426)&nbsp; [@jany0426](https://github.com/jany0426) | 최지한 | 20252926 |
+| [<img src="https://wsrv.nl/?url=github.com%2FCircusHan.png&amp;w=96&amp;h=96&amp;fit=cover&amp;mask=circle&amp;output=png" width="32" height="32" align="middle" alt="CircusHan GitHub 프로필">](https://github.com/CircusHan)&nbsp; [@CircusHan](https://github.com/CircusHan) | 한상민 | 20250026 |
 
 ---
 
