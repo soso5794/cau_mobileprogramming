@@ -1,140 +1,153 @@
 <p align="center">
-  <img src="web/icons/Icon-512.png" alt="Link UP app icon" width="112" />
+  <img src="web/icons/Icon-512.png" alt="Link UP logo" width="104" />
 </p>
 
 <h1 align="center">LINK UP</h1>
 
 <p align="center">
   <strong>Find your people. Play your game. Level up together.</strong><br />
-  A sports community app that connects people through meetups, workout partners, teams, and personal progress.
+  A sports community app for discovering activities, finding workout partners, building teams, and tracking progress.
 </p>
 
 <p align="center">
   <a href="https://flutter.dev"><img src="https://img.shields.io/badge/Flutter-3.44%2B-02569B?logo=flutter&logoColor=white" alt="Flutter 3.44 or later" /></a>
   <a href="https://dart.dev"><img src="https://img.shields.io/badge/Dart-3.12%2B-0175C2?logo=dart&logoColor=white" alt="Dart 3.12 or later" /></a>
-  <img src="https://img.shields.io/badge/Platform-Android%20%7C%20Web-2E7D32" alt="Android and Web" />
-  <a href="https://openrouter.ai/"><img src="https://img.shields.io/badge/AI-DeepSeek%20V4.1%20Flash-171717" alt="DeepSeek V4.1 Flash" /></a>
-  <img src="https://img.shields.io/badge/Storage-Local--first-14866D" alt="Local-first storage" />
+  <img src="https://img.shields.io/badge/Platform-Android%20%7C%20Web-202020" alt="Android and Web" />
+  <a href="https://openrouter.ai/"><img src="https://img.shields.io/badge/AI-DeepSeek%20V4.1%20Flash-202020" alt="DeepSeek V4.1 Flash" /></a>
+  <img src="https://img.shields.io/badge/Storage-Local--First-C8F542?logoColor=111111" alt="Local-first storage" />
 </p>
 
 <p align="center">
-  <a href="#app-preview">App Preview</a> ·
   <a href="#features">Features</a> ·
   <a href="#how-it-works">How It Works</a> ·
   <a href="#getting-started">Getting Started</a> ·
   <a href="#demo-mode">Demo Mode</a> ·
-  <a href="#testing">Testing</a>
+  <a href="#technology-stack">Tech Stack</a> ·
+  <a href="#team">Team</a>
 </p>
 
 ---
 
-## About
+## About Link UP
 
+<<<<<<< HEAD
 **Link UP** brings the full workout journey into one place: discover sports activities, meet compatible workout partners, organize teams, plan sessions, and track progress.
 
 Whether you play basketball, soccer, or run, Link UP helps turn individual workouts into shared experiences.
 
 > **Built around local-first use.** Profiles, meetups, teams, tournaments, calendars, and workout records are stored on the current device or browser. AI-assisted tools connect to OpenRouter when an API key is configured.
 
+=======
+**Link UP** brings sports communities and personal fitness into one place. Discover basketball, soccer, and running activities, meet compatible workout partners, organize teams and competitions, and keep your workout journey moving.
+
+<p align="center">
+  <strong>Discover&nbsp; · &nbsp;Connect&nbsp; · &nbsp;Play&nbsp; · &nbsp;Progress</strong>
+</p>
+
+> **Local-first by design:** profiles, meetups, teams, competitions, calendars, and workout records are saved in the current device or browser. AI-powered features use OpenRouter when an API key is configured.
+
+---
+>>>>>>> b2460b6 (docs: redesign README2)
 
 ## Features
 
-The core experience is organized around six connected parts of an active lifestyle. Each preview below uses a real screen from the app.
+<p align="center"><sub>Explore the main Link UP experience. Select any screenshot to open it at full size.</sub></p>
 
 <table>
   <tr>
     <td width="50%" align="center" valign="top">
-      <img src="docs/screenshots/screen-community.jpg" alt="Screenshot of the Link UP community feed with sports categories and meetup posts" width="200" />
+      <a href="docs/screenshots/home-dashboard.png"><img src="docs/screenshots/home-dashboard.png" alt="Link UP home dashboard with sports discovery cards and quick actions" width="400" /></a>
+      <h3>🏠 Home & Activity Discovery</h3>
+      <p>See sports that match your interests, jump into a run or group activity, and check weekly highlights from one dashboard.</p>
+      <p><sub>Personalized home · Sports discovery · Quick actions</sub></p>
+    </td>
+    <td width="50%" align="center" valign="top">
+      <a href="docs/screenshots/community.png"><img src="docs/screenshots/community.png" alt="Community screen showing sports groups, filters, and meetup posts" width="400" /></a>
       <h3>🏀 Community & Meetups</h3>
-      <p>Discover basketball, soccer, and running meetups. Create posts, join activities, and manage participation.</p>
-      <sub>Sports feeds · Meetup posts · Participation</sub>
+      <p>Discover basketball, running, and soccer meetups. Filter activities, publish a post, and manage your participation.</p>
+      <p><sub>Sports groups · Meetup posts · Activity filters</sub></p>
     </td>
+  </tr>
+  <tr>
     <td width="50%" align="center" valign="top">
-      <img src="docs/screenshots/screen-matching.jpg" alt="Screenshot of workout-mate matching with preferences and recommended profiles" width="200" />
+      <a href="docs/screenshots/mate-matching.png"><img src="docs/screenshots/mate-matching.png" alt="Workout mate matching screen with personal preferences and recommended profiles" width="400" /></a>
       <h3>🤝 Workout-Mate Matching</h3>
-      <p>Find compatible people by sport, skill, location, schedule, and goals, with AI-assisted compatibility insights.</p>
-      <sub>Personal preferences · Recommendations · AI analysis</sub>
+      <p>Find people by sport, skill, activity area, availability, and goals. AI explains compatibility and suggests people to work out with.</p>
+      <p><sub>Profile-based matching · Recommendations · AI insights</sub></p>
     </td>
-  </tr>
-  <tr>
     <td width="50%" align="center" valign="top">
-      <img src="docs/screenshots/screen-map.jpg" alt="Screenshot of the map showing meetups, sports facilities, and running spots" width="200" />
+      <a href="docs/screenshots/sports-map.png"><img src="docs/screenshots/sports-map.png" alt="Map screen with nearby meetups, basketball courts, running spots, and soccer fields" width="400" /></a>
       <h3>🗺️ Map & Sports Places</h3>
-      <p>Explore nearby meetups, sports facilities, and running spots. Check weather conditions before planning an activity.</p>
-      <sub>Map discovery · Sports facilities · Weather</sub>
-    </td>
-    <td width="50%" align="center" valign="top">
-      <img src="docs/screenshots/screen-calendar.jpg" alt="Screenshot of the personal workout calendar and scheduled activities" width="200" />
-      <h3>📅 Workout Planning</h3>
-      <p>Organize your workout calendar, review AI-assisted weekly plans, record GPS runs, and import supported Android Health Connect sessions.</p>
-      <sub>Calendar · Weekly plans · Running records</sub>
+      <p>Explore meetups, basketball courts, soccer fields, and running spots on a map. Check weather conditions before heading out.</p>
+      <p><sub>Map discovery · Sports facilities · Weather</sub></p>
     </td>
   </tr>
   <tr>
     <td width="50%" align="center" valign="top">
-      <p>
-        <img src="docs/screenshots/screen-teams.jpg" alt="Screenshot of team discovery and team management" width="145" />
-        &nbsp;
-        <img src="docs/screenshots/screen-tournaments.jpg" alt="Screenshot of tournament management and match schedules" width="145" />
-      </p>
-      <h3>🏆 Teams & Competitions</h3>
-      <p>Create teams, manage members, join competitions, and follow match schedules.</p>
-      <sub>Team management · Tournaments · Match schedules</sub>
+      <a href="docs/screenshots/rankings.png"><img src="docs/screenshots/rankings.png" alt="Sport-specific ranking screen with personal bests and ranked runners" width="400" /></a>
+      <h3>🥇 Rankings</h3>
+      <p>Compare sport-specific performance and personal bests, and follow your position on the leaderboard.</p>
+      <p><sub>Sports rankings · Personal records · Leaderboards</sub></p>
     </td>
     <td width="50%" align="center" valign="top">
-      <p>
-        <img src="docs/screenshots/screen-profile.jpg" alt="Screenshot of the profile, workout history, and personal tier" width="145" />
-        &nbsp;
-        <img src="docs/screenshots/screen-rankings.jpg" alt="Screenshot of sport-specific rankings" width="145" />
-      </p>
-      <h3>⚡ Progress & Rankings</h3>
-      <p>Verify workout attendance with QR, earn XP, progress through five personal tiers, and compare sport-specific rankings.</p>
-      <sub>QR verification · Personal tiers · Rankings</sub>
+      <a href="docs/screenshots/competitions.png"><img src="docs/screenshots/competitions.png" alt="Competition screen showing tournament creation, tournament list, and match schedules" width="400" /></a>
+      <h3>🏆 Teams & Competitions</h3>
+      <p>Create and manage teams, join competitions, and keep track of tournament status, match schedules, and results.</p>
+      <p><sub>Team management · Tournaments · Match schedules</sub></p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <a href="docs/screenshots/profile-progress.png"><img src="docs/screenshots/profile-progress.png" alt="Profile screen showing activity summary, completed workouts, and personal tier progress" width="400" /></a>
+      <h3>⚡ Profile & Progress</h3>
+      <p>Review your activity, completed workouts, and XP. Verify workout attendance with QR and progress through five personal tiers.</p>
+      <p><sub>Workout history · QR verification · Personal tiers</sub></p>
+    </td>
+    <td width="50%" align="center" valign="top">
+      <a href="docs/screenshots/workout-calendar.png"><img src="docs/screenshots/workout-calendar.png" alt="Workout calendar showing monthly events, completed sessions, and weather" width="400" /></a>
+      <h3>📅 Workout Calendar & Planning</h3>
+      <p>Plan activities in a personal calendar, review AI-assisted weekly plans, record GPS runs, and import supported Android Health Connect sessions.</p>
+      <p><sub>Workout calendar · AI weekly plan · GPS running</sub></p>
     </td>
   </tr>
 </table>
 
 ### AI-powered tools
 
-| Tool | Purpose |
+| Tool | What it helps with |
 |---|---|
-| **AI Coach** | Workout Q&A and personalized guidance |
-| **Poster Scan** | Extract meetup details from an image |
-| **Post Assistant** | Draft recruitment titles and descriptions |
-| **Mate Analysis** | Explain workout-partner compatibility |
-| **Weekly Planner** | Review and explain a personalized workout plan |
-| **Group-Merge Review** | Compare meetup conditions and suggest compromises |
+| **AI Coach** | Workout questions and personalized guidance |
+| **Mate Analysis** | Compatibility explanations and partner recommendations |
+| **Weekly Planner** | Reviewing and explaining a personalized workout plan |
+| **Poster Scan** | Extracting meetup details from a poster image |
+| **Post Assistant** | Drafting meetup titles and descriptions |
+| **Group-Merge Review** | Comparing meetup conditions and suggesting compromises |
+
+---
 
 ## How It Works
 
-Link UP keeps everyday app data on the device and uses external services only for the features that need them.
+Link UP combines local app data with connected services for AI, maps, weather, and device features.
 
 ```mermaid
 flowchart LR
-    U([User]) --> APP
-
-    subgraph APP[Link UP · Flutter App]
-        UI[App screens]
-        STORE[(Local device / browser storage)]
-        AI[AI-assisted features]
-        GPS[GPS & device features]
-    end
-
-    UI --> STORE
+    U([You]) --> APP[Link UP · Flutter]
+    APP <--> LOCAL[(Local device / browser data)]
+    APP --> AI[AI-assisted features]
     AI --> OR[OpenRouter]
     OR --> DS[DeepSeek V4.1 Flash]
-    UI --> WX[Open-Meteo weather]
-    UI --> MAP[OpenStreetMap data]
-    GPS --> UI
-    HC[Android Health Connect] --> UI
+    APP --> WX[Open-Meteo]
+    APP --> MAP[OpenStreetMap]
+    GPS[GPS & Camera] <--> APP
+    HC[Android Health Connect] --> APP
 ```
 
-### Data & AI
+- **Your app data:** Accounts, profiles, meetups, teams, competitions, calendars, and workout records are stored locally on the current device or browser.
+- **AI features:** Selected task details are sent to OpenRouter and processed with DeepSeek V4.1 Flash when a key is configured.
+- **Maps & weather:** Map information uses OpenStreetMap and public sports-facility data. Weather forecasts use Open-Meteo.
+- **Device integration:** GPS supports running records, the camera supports QR scanning, and Android Health Connect can provide supported workout sessions.
 
-- **Local app data:** Accounts, profiles, meetups, team and competition data, calendars, and workout records are stored in the current device or browser workspace.
-- **AI requests:** AI features send the information needed for the selected task to OpenRouter, using DeepSeek V4.1 Flash.
-- **Weather & maps:** Weather information comes from Open-Meteo; map tiles and place data use OpenStreetMap and public sports-facility data.
-- **Device features:** GPS supports running records, QR scanning uses the device camera, and Android Health Connect can provide supported workout records.
+---
 
 ## Getting Started
 
@@ -144,10 +157,10 @@ flowchart LR
 |---|---|
 | Flutter | 3.44.0 or later |
 | Dart | 3.12.0 or later (included with Flutter) |
-| Android development | Android Studio and Android SDK |
-| Web development | Google Chrome |
+| Android | Android Studio and Android SDK |
+| Web | Google Chrome |
 
-### 1. Clone the repository
+### 1. Get the project
 
 ```bash
 git clone https://github.com/soso5794/cau_mobileprogramming.git
@@ -155,19 +168,21 @@ cd cau_mobileprogramming
 flutter pub get
 ```
 
-### 2. Run without AI
+### 2. Run the app
 
-The app can be launched without an AI key. Local features remain available, and AI-assisted features use their fallback behavior when no key is configured.
+Run on Chrome:
 
 ```bash
 flutter run -d chrome
 ```
 
-To run on a connected Android device or emulator:
+Run on a connected Android device or emulator:
 
 ```bash
 flutter run
 ```
+
+Core local features are available without an AI key. AI-assisted tools use their fallback behavior until a key is configured.
 
 ### 3. Enable AI features
 
@@ -195,7 +210,7 @@ Add your OpenRouter API key to `ai_keys.json`:
 }
 ```
 
-Run the app with AI enabled:
+Run with AI enabled:
 
 ```bash
 flutter run -d chrome --dart-define-from-file=ai_keys.json
@@ -208,33 +223,37 @@ flutter run --dart-define-from-file=ai_keys.json
 ```
 
 > [!IMPORTANT]
-> Never commit `ai_keys.json`. It is excluded by `.gitignore`. A key included in an Android or Web build can be extracted from the application, so use a restricted key, set a spending limit, and monitor its usage. Everyone using a build with the same key shares that key's usage allowance.
+> Never commit `ai_keys.json`. It is excluded by `.gitignore`. A key included in an Android or Web build can be extracted from the application. Use a restricted key, set a spending limit, and monitor usage. Builds that contain the same key share that key's usage allowance.
+
+---
 
 ## Demo Mode
 
-Try Link UP without creating an account. On the login screen, select **Explore with a DEMO account**, then choose one of the sample profiles.
+Explore Link UP without creating an account. On the login screen, select **Explore with a DEMO account**, then choose a sample profile.
 
 <table>
   <tr>
-    <td width="50%" align="center" valign="middle">
-      <img src="docs/screenshots/screen-login.jpg" alt="Link UP login screen with demo entry" width="145" />
-      <p align="center"><sub>1 · Choose the DEMO option on the login screen</sub></p>
+    <td width="50%" align="center" valign="top">
+      <a href="docs/screenshots/demo-login.png"><img src="docs/screenshots/demo-login.png" alt="Link UP login screen with the Explore with a DEMO account option" width="400" /></a>
+      <p><strong>01 · Open Demo Mode</strong><br /><sub>Select “Explore with a DEMO account” on the login screen.</sub></p>
     </td>
-    <td width="50%" align="center" valign="middle">
-      <img src="docs/screenshots/screen-demo-accounts.jpg" alt="Choose a DEMO account screen" width="145" />
-      <p align="center"><sub>2 · Select a sample sports profile</sub></p>
+    <td width="50%" align="center" valign="top">
+      <a href="docs/screenshots/demo-account-picker.png"><img src="docs/screenshots/demo-account-picker.png" alt="Demo account picker showing Court Mate, Dawn Runner, Weekend Futsal, and All-Round Mate" width="400" /></a>
+      <p><strong>02 · Choose a profile</strong><br /><sub>Select a sample sports profile to enter the app.</sub></p>
     </td>
   </tr>
 </table>
 
-| Demo profile | Sports | Sample location |
+| Demo profile | Sports | Sample area |
 |---|---|---|
 | **Court Mate** | Basketball · Running | Dongjak-gu, Seoul |
 | **Dawn Runner** | Running | Songpa-gu, Seoul |
 | **Weekend Futsal** | Soccer | Mapo-gu, Seoul |
 | **All-Round Mate** | Basketball · Running · Soccer | Dongjak-gu, Seoul |
 
-These are built-in sample profiles with fictional activity data for exploring the app. Choose **Explore with this account** to enter; no email or password is required. You can also create your own local account from the sign-up screen.
+These are fictional sample profiles and activity records for exploring the app. Choose **Explore with this account** to enter; no email or password is required. You can also create your own local account from the sign-up screen.
+
+---
 
 ## Build
 
@@ -267,8 +286,6 @@ flutter analyze
 flutter test
 ```
 
-The test suite includes coverage for navigation, local persistence, recruitment, workout-mate matching, rankings, weather, calendar behavior, running records, QR-related flows, and AI request handling.
-
 ## Technology Stack
 
 | Area | Technology |
@@ -289,15 +306,17 @@ cau_mobileprogramming/
 ├── android/          # Android application configuration
 ├── assets/           # Branding, sports images, and sample assets
 ├── docs/             # Feature notes and project documentation
+│   └── screenshots/  # README app screenshots
 ├── lib/
 │   ├── ai/            # AI integration
 │   ├── calendar/      # Workout calendar
 │   ├── community/     # Community and meetup features
-│   ├── features/      # Matching, weekly plans, QR, and tiers
-│   ├── group_merge/   # Meetup merge workflow
+│   ├── features/      # Matching and weekly plans
+│   ├── league/        # Teams and competitions
 │   ├── map/           # Maps, places, and location
-│   ├── members/       # Accounts, profiles, teams, and settings
+│   ├── members/       # Accounts, profiles, and settings
 │   ├── ranking/       # Sport rankings
+│   ├── running/       # GPS running records
 │   ├── screens/       # App screens
 │   ├── shared/        # Shared models and local storage
 │   └── weather/       # Weather and forecasts
