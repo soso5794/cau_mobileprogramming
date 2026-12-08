@@ -44,21 +44,15 @@
 
 ## How to Install
 
-Download the latest Android version of Link UP from GitHub Releases.
+Download the latest Android version of Link UP from apk file.
 
-<p align="center">
-  <a href="https://github.com/soso5794/cau_mobileprogramming/releases">
-    <img src="https://img.shields.io/badge/Download%20APK-GitHub%20Releases-181717?style=for-the-badge&logo=github" alt="Download APK from GitHub Releases">
-  </a>
-</p>
+
 
 ### Installation Steps
 
-1. Open the GitHub Releases page using the button above.
-2. Select the latest release.
-3. Download the APK file from the **Assets** section.
-4. Open the downloaded APK on your Android device.
-5. Follow the installation instructions.
+1. Download the APK file.
+2. Open the downloaded APK on your Android device.
+3. Follow the installation instructions.
 
 > **Note:** Link UP is currently distributed as an Android APK.
 
