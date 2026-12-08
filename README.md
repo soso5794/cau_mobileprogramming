@@ -36,12 +36,6 @@ Whether you play basketball, soccer, or run, Link UP helps turn individual worko
 
 > **Built around local-first use.** Profiles, meetups, teams, tournaments, calendars, and workout records are stored on the current device or browser. AI-assisted tools connect to OpenRouter when an API key is configured.
 
-## App Preview
-
-<p align="center">
-  <img src="docs/screenshots/screen-home.jpg" alt="Link UP home screen showing sports discovery, quick actions, and weekly highlights" width="220" />
-</p>
-<p align="center"><sub>One place to discover activities, connect with workout partners, and track progress.</sub></p>
 
 ## Features
 
