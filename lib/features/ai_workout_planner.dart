@@ -207,8 +207,7 @@ class _AiWorkoutPlannerCardState extends State<AiWorkoutPlannerCard> {
   Future<void> _generate(AppState app) async {
     final profile = app.members.profile;
     if (profile == null || _generating || _saving) return;
-    final isEnglish =
-        AppLocalizations.of(context).locale.languageCode == 'en';
+    final isEnglish = AppLocalizations.of(context).locale.languageCode == 'en';
     final replyLanguage = isEnglish
         ? AiReplyLanguage.english
         : AiReplyLanguage.korean;
@@ -331,10 +330,9 @@ $encodedPlans'''
 
 확정된 후보 일정:
 $encodedPlans''';
-          aiSummary = await app.aiGateway.answer(
-            [AiTurn(prompt, fromUser: true)],
-            replyLanguage: replyLanguage,
-          );
+          aiSummary = await app.aiGateway.answer([
+            AiTurn(prompt, fromUser: true),
+          ], replyLanguage: replyLanguage);
         } on AiFailure catch (error) {
           message += isEnglish
               ? ' AI explanation failed: ${context.tr(error.message)} The rule-based weather schedule is still available.'
@@ -359,14 +357,19 @@ $encodedPlans''';
       _selectedPlanIds.clear();
       _message = app.members.profile?.id == profile.id ? message : null;
       _aiSummary = app.members.profile?.id == profile.id ? aiSummary : null;
-      _forecastFetchedAt = app.members.profile?.id == profile.id ? latestFetch : null;
+      _forecastFetchedAt = app.members.profile?.id == profile.id
+          ? latestFetch
+          : null;
     });
   }
 
   Future<void> _save(AppState app) async {
     final profile = app.members.profile;
-    if (profile == null || profile.id != _previewOwnerId ||
-        _saving || _generating) return;
+    if (profile == null ||
+        profile.id != _previewOwnerId ||
+        _saving ||
+        _generating)
+      return;
     final selected = _preview
         .where((plan) => _selectedPlanIds.contains(plan.event.id))
         .toList(growable: false);
@@ -378,8 +381,9 @@ $encodedPlans''';
       final current = app.members.profile;
       if (current == null || current.id != profile.id) break;
       // Recheck against the live calendar, including league/running entries.
-      if (app.calendarEvents.any((event) =>
-          event.id == plan.event.id || event.overlaps(plan.event))) {
+      if (app.calendarEvents.any(
+        (event) => event.id == plan.event.id || event.overlaps(plan.event),
+      )) {
         skipped++;
         continue;
       }
@@ -392,8 +396,7 @@ $encodedPlans''';
     }
     if (!mounted) return;
     final error = app.members.error;
-    final isEnglish =
-        AppLocalizations.of(context).locale.languageCode == 'en';
+    final isEnglish = AppLocalizations.of(context).locale.languageCode == 'en';
     final sameAccount = app.members.profile?.id == profile.id;
     setState(() {
       _saving = false;
@@ -421,9 +424,9 @@ $encodedPlans''';
       if (_preview.isEmpty) _aiSummary = null;
     });
     if (sameAccount) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: AppText(_message!)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: AppText(_message!)));
     }
   }
 
@@ -498,10 +501,12 @@ $encodedPlans''';
               ),
               IconButton(
                 tooltip: context.tr('$sport 장소 관리'),
-                onPressed: _saving || _generating ? null : () async {
-                  await context.push(AppRoutes.locationsPath(sport));
-                  if (mounted) setState(() {});
-                },
+                onPressed: _saving || _generating
+                    ? null
+                    : () async {
+                        await context.push(AppRoutes.locationsPath(sport));
+                        if (mounted) setState(() {});
+                      },
                 icon: const Icon(Icons.edit_location_alt_outlined),
               ),
             ],
@@ -519,14 +524,17 @@ $encodedPlans''';
     );
   }
 
-  String _dateLabel(DateTime date) =>
-      '${date.month}.${date.day} (${const ['월', '화', '수', '목', '금', '토', '일'][date.weekday - 1]})';
+  String _dateLabel(BuildContext context, DateTime date) {
+    final weekday = const ['월', '화', '수', '목', '금', '토', '일'][date.weekday - 1];
+    return '${date.month}.${date.day} (${context.tr(weekday)})';
+  }
 
   @override
   Widget build(BuildContext context) {
     final app = context.watch<AppState>();
     final profile = app.members.profile;
     final scheme = Theme.of(context).colorScheme;
+    final isEnglish = AppLocalizations.of(context).locale.languageCode == 'en';
     if (profile == null) return const SizedBox.shrink();
     return Card(
       child: Padding(
@@ -560,9 +568,11 @@ $encodedPlans''';
               style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12),
             ),
             const SizedBox(height: 12),
-            for (final sport in sportsInDisplayOrder(profile.sports.where(
-              (sport) => ExerciseConditions.sports.contains(sport),
-            )))
+            for (final sport in sportsInDisplayOrder(
+              profile.sports.where(
+                (sport) => ExerciseConditions.sports.contains(sport),
+              ),
+            ))
               _sportLocationSelector(context, app, sport),
             const SizedBox(height: 8),
             FilledButton.icon(
@@ -583,7 +593,8 @@ $encodedPlans''';
                           : 'AI 주간 운동 계획 생성'),
               ),
             ),
-            if (_message != null && (_previewOwnerId == null || _previewOwnerId == profile.id)) ...[
+            if (_message != null &&
+                (_previewOwnerId == null || _previewOwnerId == profile.id)) ...[
               const SizedBox(height: 8),
               AppText(
                 _message!,
@@ -635,19 +646,24 @@ $encodedPlans''';
                   ),
                   TextButton(
                     key: const Key('weekly-plan-select-all'),
-                    onPressed: _saving || _generating ? null : () {
-                      setState(() {
-                        if (_selectedPlanIds.length == _preview.length) {
-                          _selectedPlanIds.clear();
-                        } else {
-                          _selectedPlanIds.addAll(
-                            _preview.map((plan) => plan.event.id),
-                          );
-                        }
-                      });
-                    },
-                    child: AppText(_selectedPlanIds.length == _preview.length
-                        ? '전체 해제' : '전체 선택'),
+                    onPressed: _saving || _generating
+                        ? null
+                        : () {
+                            setState(() {
+                              if (_selectedPlanIds.length == _preview.length) {
+                                _selectedPlanIds.clear();
+                              } else {
+                                _selectedPlanIds.addAll(
+                                  _preview.map((plan) => plan.event.id),
+                                );
+                              }
+                            });
+                          },
+                    child: AppText(
+                      _selectedPlanIds.length == _preview.length
+                          ? '전체 해제'
+                          : '전체 선택',
+                    ),
                   ),
                 ],
               ),
@@ -695,13 +711,17 @@ $encodedPlans''';
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     AppText(
-                                      '${_dateLabel(plan.event.start)} · ${plan.event.start.hour.toString().padLeft(2, '0')}:00 · ${plan.event.sport}',
+                                      '${_dateLabel(context, plan.event.start)} · ${plan.event.start.hour.toString().padLeft(2, '0')}:00 · ${context.tr(plan.event.sport)}',
+                                      translate: false,
                                       style: const TextStyle(
                                         fontWeight: FontWeight.w600,
                                       ),
                                     ),
                                     AppText(
-                                      '${plan.event.place} · ${plan.event.minutes}분 · ${plan.reason}',
+                                      // Translate each value before joining: splitting the
+                                      // complete row would break the reason's template.
+                                      '${context.tr(plan.event.place)} · ${plan.event.minutes}${isEnglish ? ' min' : '분'} · ${context.tr(plan.reason)}',
+                                      translate: false,
                                       style: TextStyle(
                                         color: scheme.onSurfaceVariant,
                                         fontSize: 11,
@@ -727,7 +747,8 @@ $encodedPlans''';
               FilledButton.icon(
                 key: const Key('weekly-plan-save-selected'),
                 onPressed: _saving || _generating || _selectedPlanIds.isEmpty
-                    ? null : () => _save(app),
+                    ? null
+                    : () => _save(app),
                 icon: _saving
                     ? const SizedBox(
                         width: 16,
@@ -735,9 +756,11 @@ $encodedPlans''';
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
                     : const Icon(Icons.calendar_month_rounded),
-                label: AppText(_saving
-                    ? '캘린더 저장 중...'
-                    : '선택한 ${_selectedPlanIds.length}개 일정을 캘린더에 저장'),
+                label: AppText(
+                  _saving
+                      ? '캘린더 저장 중...'
+                      : '선택한 ${_selectedPlanIds.length}개 일정을 캘린더에 저장',
+                ),
               ),
             ],
             const SizedBox(height: 4),
