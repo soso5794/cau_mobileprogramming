@@ -17,14 +17,16 @@
   <img src="https://img.shields.io/badge/Storage-Local--First-C8F542?logoColor=111111" alt="Local-first storage" />
 </p>
 
+
 <p align="center">
   <a href="#features">Features</a> ·
   <a href="#how-it-works">How It Works</a> ·
-  <a href="#getting-started">Getting Started</a> ·
+  <a href="#how-to-install">How to Install</a> ·
   <a href="#demo-mode">Demo Mode</a> ·
   <a href="#technology-stack">Tech Stack</a> ·
   <a href="#team">Team</a>
 </p>
+
 
 ---
 
@@ -38,6 +40,27 @@
 </p>
 
 > **Local-first by design:** Profiles, meetups, teams, competitions, calendars, and workout records are saved on the current device or browser. AI-powered features use OpenRouter when an API key is configured.
+---
+
+## How to Install
+
+Download the latest Android version of Link UP from GitHub Releases.
+
+<p align="center">
+  <a href="https://github.com/soso5794/cau_mobileprogramming/releases">
+    <img src="https://img.shields.io/badge/Download%20APK-GitHub%20Releases-181717?style=for-the-badge&logo=github" alt="Download APK from GitHub Releases">
+  </a>
+</p>
+
+### Installation Steps
+
+1. Open the GitHub Releases page using the button above.
+2. Select the latest release.
+3. Download the APK file from the **Assets** section.
+4. Open the downloaded APK on your Android device.
+5. Follow the installation instructions.
+
+> **Note:** Link UP is currently distributed as an Android APK.
 
 ---
 
