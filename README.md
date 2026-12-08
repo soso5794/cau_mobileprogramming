@@ -345,13 +345,13 @@ Found a bug or have an idea for Link UP? Please [open an issue](https://github.c
 
 **Mobile Programming · Chung-Ang University**
 
-| GitHub | Contributor |
-|---|---|
-| [@soso5794](https://github.com/soso5794) | 김재경 |
-| [@eunjaemin](https://github.com/eunjaemin) | 은재민 |
-| [@ju-lchan](https://github.com/ju-lchan) | 주이찬 |
-| [@jany0426](https://github.com/jany0426) | 최지한 |
-| [@CircusHan](https://github.com/CircusHan) | 한상민 |
+| GitHub ID | Contributor | Student ID |
+|---|---|---|
+| [@soso5794](https://github.com/soso5794) | 김재경 | 20256900 |
+| [@eunjaemin](https://github.com/eunjaemin) | 은재민 | 20252660 |
+| [@ju-lchan](https://github.com/ju-lchan) | 주이찬 | 20251831 |
+| [@jany0426](https://github.com/jany0426) | 최지한 | 20252926 |
+| [@CircusHan](https://github.com/CircusHan) | 한상민 | 20250026 |
 
 ## Acknowledgements
 
