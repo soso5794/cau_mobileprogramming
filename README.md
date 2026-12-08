@@ -31,7 +31,8 @@
 6. [Error handling](#error-handling)
 7. [Tests](#tests)
 8. [Project structure](#project-structure)
-9. [Credits](#credits)
+9. [Individual contributions](#individual-contributions)
+10. [Credits](#credits)
 
 ---
 
@@ -142,6 +143,158 @@ lib/
 test/            widget and unit tests
 docs/            feature documents (some in Korean), Korean development log: docs/README_KO.md
 ```
+
+## Individual contributions
+
+<details>
+<summary><b>Jaemin Eun (은재민) — @eunjaemin</b></summary>
+
+### 1. AI-Powered Recruitment Post Generation
+
+- Implemented AI-powered automatic recruitment post generation.
+- Designed a structured input system for sports, dates, times, locations, participant limits, exercise intensity, and sport-specific requirements.
+- Implemented automatic generation of recruitment titles, descriptions, and additional requirements based on user inputs.
+- Enabled users to edit AI-generated recruitment posts or create posts manually.
+- Structured recruitment data for subsequent matchmaking and group merging.
+- Integrated map-based sports venue selection and address search functionality.
+- Implemented latitude and longitude storage for recruitment locations.
+- Integrated recruitment post creation with sport-specific community screens.
+
+### 2. AI-Assisted Group Merging System
+
+- Designed and implemented a recommendation algorithm for merging sports groups with insufficient participants.
+- Implemented compatibility checks based on sport, geographical distance, exercise time, participant limits, exercise intensity, and sport-specific requirements.
+- Implemented weighted compatibility scoring and candidate ranking based on distance, time compatibility, and exercise intensity.
+- Developed group-merging recommendations involving combinations of two or three recruitment groups.
+- Implemented AI-assisted analysis of conflicts between free-text requirements.
+- Implemented AI-powered condition negotiation and compromise generation.
+- Developed workflows for merge requests, acceptance, rejection, and revised proposals.
+- Designed a consent-based group-merging process.
+- Implemented validation to prevent duplicate participants, incompatible merges, and expired merge requests.
+- Implemented final group consolidation once all required participants provide their consent.
+
+### 3. Community and Recruitment Matching
+
+- Implemented recruitment post filtering based on sport, date, and detailed requirements.
+- Implemented profile-based recruitment recommendations and sorting.
+- Developed recommendation explanations based on user preferences and matching criteria.
+- Organized community features into sections for finding groups, managing personal groups, finding workout mates, and viewing previous workout mates.
+- Implemented personal recruitment and participation history.
+- Implemented recent workout-mate history based on QR attendance records.
+- Improved access to group-merging recommendations and merge request management.
+
+### 4. Recruitment Post Management
+
+- Implemented recruitment post deletion for post owners.
+- Implemented deletion confirmation and ownership validation.
+- Prevented unauthorized deletion of other users' recruitment posts.
+- Implemented expiration handling for pending merge requests associated with deleted recruitment posts.
+- Implemented notifications for participants affected by recruitment post deletion.
+
+### 5. In-App Notification System
+
+- Designed and implemented the in-app notification center.
+- Implemented notification icons and unread notification counters.
+- Implemented notifications for group-merge requests, revised proposals, acceptance, rejection, expiration, and final confirmation.
+- Implemented notifications for recruitment participation and cancellation.
+- Implemented separate views for all notifications and unread notifications.
+- Implemented individual and bulk read-state management.
+- Enabled navigation from notifications to relevant recruitment posts and merge request screens.
+- Implemented account-specific notification persistence and duplicate notification prevention.
+- Implemented notification preferences for recruitment and group-merging activities.
+
+### 6. Calendar and AI Workout Planner Improvements
+
+- Implemented collapsible sections for workout schedules and weather information.
+- Configured workout schedule and weather sections to be collapsed by default when entering the calendar.
+- Integrated manual workout scheduling and AI weekly workout planning into the schedule section.
+- Implemented selective saving of AI-generated weekly workout recommendations.
+- Implemented individual selection, select-all, and deselection functionality.
+- Preserved existing workout schedules when saving selected AI recommendations.
+- Implemented duplicate detection and scheduling-conflict checks when saving recommended workouts.
+
+### 7. Map Filtering Improvements
+
+- Removed the redundant all-sports filter.
+- Implemented multi-selection functionality for basketball, running, and soccer recruitment filters.
+- Enabled independent selection and deselection of individual sports.
+- Configured the map to display all recruitment posts when no specific sport is selected.
+- Preserved independent operation of recruitment and sports facility filters.
+- Applied consistent filtering to map markers, recruitment post lists, and recruitment counts.
+
+### 8. Application-Wide UI/UX and Brand Design
+
+#### Overall Design System
+
+- Applied a consistent monochrome visual identity throughout the application.
+- Established a unified light-mode design system.
+- Applied lime green as the primary accent color for selection states and interactive elements.
+- Established sport-specific color schemes: orange for basketball, blue for running, and green for soccer.
+- Standardized buttons, cards, selection states, typography, spacing, and visual hierarchy.
+- Improved the design of home, community, recruitment, map, ranking, calendar, profile, and settings screens.
+- Improved sports photography selection and image placement.
+- Improved responsive UI layouts to accommodate different screen sizes and orientations.
+
+#### Bottom Navigation
+
+- Implemented a translucent, glass-style floating bottom navigation bar.
+- Implemented animated navigation selection indicators.
+- Applied background blur and transparency effects.
+- Optimized navigation icon sizes, label sizes, spacing, and screen utilization.
+
+#### Community and Recruitment Design
+
+- Redesigned the community and recruitment discovery interfaces.
+- Refined sport-selection cards and date-selection interfaces.
+- Improved recruitment card imagery, colors, and information layouts.
+- Applied a consistent floating recruitment creation button.
+- Improved access to QR attendance functionality and redesigned the workout QR ticket interface.
+
+#### Ranking Design
+
+- Improved the visual presentation of individual and team ranking screens.
+- Standardized gold, silver, and bronze indicators for the top three positions.
+- Refined ranking cards, summary sections, medals, and trophy designs.
+- Improved the running distance selection interface.
+- Maintained consistent sport-specific accent colors throughout ranking screens.
+
+#### Calendar and AI Workout Planner Design
+
+- Redesigned the workout calendar interface and date-selection states.
+- Reorganized the calendar layout to prioritize workout schedules over weather information.
+- Improved the placement of manual workout scheduling and AI weekly workout planning buttons.
+- Applied lime green selection states to selected AI-generated workout recommendations.
+- Refined weather-related instructions and layouts.
+
+#### Map Design
+
+- Changed recruitment marker backgrounds to white.
+- Applied sport-specific colors to recruitment marker text and icons.
+- Improved visual consistency between recruitment and sports facility filters.
+
+#### Brand Identity — Link UP
+
+- Developed the final application name, **Link UP**, representing connections between people through sports.
+- Designed a custom high-five logo symbolizing friendship, teamwork, and shared physical activity.
+- Refined the logo's body proportions, line thickness, and minimalist visual style.
+- Rebranded the application from Exercise Assist to Link UP.
+- Developed a horizontal brand composition combining the high-five logo and the Link UP wordmark.
+- Optimized wordmark typography, font weight, and letter spacing.
+- Redesigned Android launcher icons and web application icons.
+- Implemented Android Adaptive Icons featuring a white background and a black logo.
+- Redesigned the application startup and splash screens.
+- Updated application display names and branding-related resources.
+
+#### Login Screen Design
+
+- Redesigned the login screen to align with the Link UP brand identity.
+- Integrated the high-five logo and Link UP wordmark into the login screen.
+- Refined the size and appearance of Korean and English language-selection controls.
+- Removed unnecessary character counters while preserving input length validation.
+- Reduced the visual prominence of local prototype instructions and administrator login controls.
+- Preserved existing login, registration, password reset, and DEMO account functionality.
+
+</details>
 
 ## Credits
 
