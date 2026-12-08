@@ -28,26 +28,19 @@
 
 ---
 
+
 ## About Link UP
 
-<<<<<<< HEAD
-**Link UP** brings the full workout journey into one place: discover sports activities, meet compatible workout partners, organize teams, plan sessions, and track progress.
-
-Whether you play basketball, soccer, or run, Link UP helps turn individual workouts into shared experiences.
-
-> **Built around local-first use.** Profiles, meetups, teams, tournaments, calendars, and workout records are stored on the current device or browser. AI-assisted tools connect to OpenRouter when an API key is configured.
-
-=======
 **Link UP** brings sports communities and personal fitness into one place. Discover basketball, soccer, and running activities, meet compatible workout partners, organize teams and competitions, and keep your workout journey moving.
 
 <p align="center">
-  <strong>Discover&nbsp; · &nbsp;Connect&nbsp; · &nbsp;Play&nbsp; · &nbsp;Progress</strong>
+  <strong>Discover · Connect · Play · Progress</strong>
 </p>
 
-> **Local-first by design:** profiles, meetups, teams, competitions, calendars, and workout records are saved in the current device or browser. AI-powered features use OpenRouter when an API key is configured.
+> **Local-first by design:** Profiles, meetups, teams, competitions, calendars, and workout records are saved on the current device or browser. AI-powered features use OpenRouter when an API key is configured.
 
 ---
->>>>>>> b2460b6 (docs: redesign README2)
+
 
 ## Features
 
